@@ -317,6 +317,7 @@
                 })
                 : confirm(t('Are you sure you want to delete dataset "{name}"?').replace('{name}', dsTitle));
             if (!ok) return;
+            setBusy(btn, true);
             try {
                 await api(`/datasets/api/${encodeURIComponent(dsName)}`, { method: 'DELETE' });
                 toast(t('Dataset deleted'), 'success');
@@ -337,6 +338,7 @@
                     window.location.reload();
                 }
             } catch (err) {
+                setBusy(btn, false);
                 toast(err.message, 'danger');
             }
         });
@@ -872,15 +874,19 @@
             tone: 'danger',
         });
         if (!ok) return;
+        const delSelBtn = document.getElementById('btn-delete-selected');
+        setBusy(delSelBtn, true);
         try {
             await api(`/datasets/api/${encodeURIComponent(name)}/images/delete`, { method: 'POST', json: { images } });
             window.location.reload();
         } catch (err) {
+            setBusy(delSelBtn, false);
             toast(err.message, 'danger');
         }
     });
 
-    document.getElementById('btn-delete-dataset')?.addEventListener('click', async () => {
+    document.getElementById('btn-delete-dataset')?.addEventListener('click', async (e) => {
+        const delDsBtn = e.currentTarget;
         const dsTitle = (detail && (detail.dataset.displayName || detail.dataset.name)) || name;
         const ok = await window.appConfirm({
             title: t('Delete dataset'),
@@ -889,11 +895,13 @@
             tone: 'danger',
         });
         if (!ok) return;
+        setBusy(delDsBtn, true);
         try {
             await api(`/datasets/api/${encodeURIComponent(name)}`, { method: 'DELETE' });
             toast(t('Dataset deleted'), 'success');
             window.location.href = '/datasets';
         } catch (err) {
+            setBusy(delDsBtn, false);
             toast(err.message, 'danger');
         }
     });
@@ -913,6 +921,7 @@
             tone: 'danger',
         });
         if (!ok) return;
+        setBusy(btn, true);
         try {
             await api(`/datasets/api/${encodeURIComponent(name)}/images/delete`, { method: 'POST', json: { images: [imageName] } });
             toast(t('Image deleted'), 'success');
@@ -926,6 +935,7 @@
                 window.location.reload();
             }
         } catch (err) {
+            setBusy(btn, false);
             toast(err.message, 'danger');
         }
     });

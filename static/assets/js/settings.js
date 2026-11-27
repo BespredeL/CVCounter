@@ -965,6 +965,7 @@
             if (switchApi) {
                 switchApi.addEventListener('change', function () {
                     var enabled = switchApi.checked;
+                    switchApi.disabled = true;
                     fetch('/settings/api/toggle', {
                         method: 'POST',
                         headers: {'Content-Type': 'application/json'},
@@ -984,11 +985,18 @@
                             }
                         } else {
                             switchApi.checked = !enabled;
-                            alert(data.error || 'Failed to update status');
+                            var msg = data.error || t('Failed to update status');
+                            if (typeof window.showToast === 'function') window.showToast(msg, 'danger');
+                            else if (typeof window.appAlert === 'function') window.appAlert(msg, {title: t('Error'), tone: 'danger'});
                         }
                     })
-                    .catch(function () {
+                    .catch(function (err) {
                         switchApi.checked = !enabled;
+                        var msg = (err && err.message) || t('Failed to update status');
+                        if (typeof window.showToast === 'function') window.showToast(msg, 'danger');
+                    })
+                    .finally(function () {
+                        switchApi.disabled = false;
                     });
                 });
             }
@@ -1178,12 +1186,16 @@
                         }
                     } else {
                         btn.disabled = false;
-                        alert(data.error || 'Failed to delete key');
+                        var delMsg = data.error || t('Failed to delete key');
+                        if (typeof window.showToast === 'function') window.showToast(delMsg, 'danger');
+                        else if (typeof window.appAlert === 'function') window.appAlert(delMsg, {title: t('Error'), tone: 'danger'});
                     }
                 })
                 .catch(function (err) {
                     btn.disabled = false;
-                    alert(String(err));
+                    var errMsg = (err && err.message) || String(err);
+                    if (typeof window.showToast === 'function') window.showToast(errMsg, 'danger');
+                    else if (typeof window.appAlert === 'function') window.appAlert(errMsg, {title: t('Error'), tone: 'danger'});
                 });
             });
         }

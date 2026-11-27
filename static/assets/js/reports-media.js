@@ -279,6 +279,7 @@
 
         if (!confirmed) return;
 
+        if (btnEl) btnEl.disabled = true;
         try {
             const res = await fetch(deleteUrl, {
                 method: "POST",
@@ -309,6 +310,8 @@
             }
         } catch (err) {
             toast(err.message || t("Failed to delete media file"), "danger");
+        } finally {
+            if (btnEl) btnEl.disabled = false;
         }
     }
 

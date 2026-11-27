@@ -91,6 +91,27 @@
     border-color: rgba(148, 163, 184, 0.2);
 }
 
+[data-bs-theme="light"] .badge-task--detect {
+    color: #0369a1 !important;
+}
+
+[data-bs-theme="light"] .badge-task--segment {
+    color: #4338ca !important;
+}
+
+[data-bs-theme="light"] .badge-task--classify,
+[data-bs-theme="light"] .badge-pct--success {
+    color: #047857 !important;
+}
+
+[data-bs-theme="light"] .badge-task--pose {
+    color: #b45309 !important;
+}
+
+[data-bs-theme="light"] .badge-pct--primary {
+    color: #1d4ed8;
+}
+
 
 .dataset-tab-hint {
     font-size: 0.875rem;
@@ -649,8 +670,8 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    background: rgba(0, 0, 0, 0.55);
-    color: var(--bs-body-color);
+    background: rgba(0, 0, 0, 0.62);
+    color: #f8f9fa;
     padding: 1rem;
 }
 

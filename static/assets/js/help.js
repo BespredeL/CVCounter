@@ -61,7 +61,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const visibleChildren = group.querySelectorAll('.help-searchable-item:not([style*="display: none"])');
             const categoryMatch = activeCategory === 'all' || group.id === activeCategory;
             const isWorkflow = group.id === 'sec-workflow';
-            const workflowMatch = isWorkflow && categoryMatch && (!query || 'workflow общая схема'.includes(query));
+            const workflowMatch = isWorkflow && categoryMatch && (!query || (group.innerText || '').toLowerCase().includes(query) || 'workflow общая схема'.includes(query));
             const bareSection = items.length === 0 && categoryMatch && !query;
 
             if (!categoryMatch && !query) {
@@ -334,7 +334,7 @@ document.addEventListener('DOMContentLoaded', function () {
             navigator.clipboard.writeText(textToCopy).then(() => {
                 const originalHTML = this.innerHTML;
                 this.classList.add('copied');
-                this.innerHTML = `<span>${textToCopy}</span> <span class="bi bi-check-lg text-success"></span>`;
+                this.innerHTML = `<span>${textToCopy}</span> <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-check-lg text-success" viewBox="0 0 16 16"><path d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"/></svg>`;
                 setTimeout(() => {
                     this.classList.remove('copied');
                     this.innerHTML = originalHTML;
@@ -361,15 +361,25 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         // TOC Active tracking
-        const sections = document.querySelectorAll('.help-section');
+        const sections = Array.from(document.querySelectorAll('.help-section')).filter(
+            (s) => s.style.display !== 'none'
+        );
         let currentSectionId = '';
 
-        sections.forEach(function (section) {
-            const rect = section.getBoundingClientRect();
-            if (rect.top <= 120 && rect.bottom >= 120) {
-                currentSectionId = section.id;
+        const atBottom = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 24);
+        if (atBottom && sections.length > 0) {
+            currentSectionId = sections[sections.length - 1].id;
+        } else {
+            sections.forEach(function (section) {
+                const rect = section.getBoundingClientRect();
+                if (rect.top <= 160) {
+                    currentSectionId = section.id;
+                }
+            });
+            if (!currentSectionId && sections.length > 0) {
+                currentSectionId = sections[0].id;
             }
-        });
+        }
 
         if (currentSectionId) {
             tocLinks.forEach(function (link) {
@@ -383,6 +393,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     window.addEventListener('scroll', handleScroll, {passive: true});
+    handleScroll();
 
     if (backToTopBtn) {
         backToTopBtn.addEventListener('click', function () {

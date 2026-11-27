@@ -50,7 +50,7 @@
     width: 100vw !important;
     height: 100vh !important;
     max-height: 100vh !important;
-    z-index: 1050 !important;
+    z-index: 1045 !important;
     border-radius: 0 !important;
 }
 
@@ -161,7 +161,7 @@
     justify-content: center;
     background: rgba(10, 12, 16, 0.78);
     backdrop-filter: blur(4px);
-    color: var(--bs-body-color);
+    color: #f8f9fa;
 }
 
 .counting-area-loading.d-none {
@@ -192,7 +192,7 @@
 
 .ca-zone-card {
     padding: 0.65rem 0.75rem;
-    background: rgba(255, 255, 255, 0.02);
+    background: transparent;
     border: 1px solid var(--cv-border);
     border-radius: 8px;
     transition: all 0.15s ease-in-out;
@@ -200,7 +200,7 @@
 }
 
 .ca-zone-card:hover {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--cv-hover-overlay);
     border-color: var(--cv-border-strong);
 }
 
@@ -237,12 +237,12 @@
 
 .ca-color-chip:hover {
     transform: scale(1.18);
-    border-color: #fff;
+    border-color: var(--bs-body-color);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
 }
 
 .ca-color-chip.active {
-    border-color: #fff;
+    border-color: var(--bs-body-color);
     transform: scale(1.15);
     box-shadow: 0 0 0 2px var(--chip-color);
 }

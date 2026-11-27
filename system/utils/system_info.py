@@ -73,6 +73,7 @@ def get_system_info() -> dict[str | Any, str | int | Any]:
     virtual_memory = psutil.virtual_memory()._asdict()
     swap_memory = psutil.swap_memory()._asdict()
     disk_usages = disk_usage(get_project_root())._asdict()
+    disk_percent = round((disk_usages['used'] / disk_usages['total']) * 100, 1) if disk_usages['total'] > 0 else 0.0
 
     sys_info = {
         "python_version": platform.python_version(),
@@ -82,7 +83,7 @@ def get_system_info() -> dict[str | Any, str | int | Any]:
         "machine": platform.machine(),
         "processor": platform.processor(),
         "cpu_count": psutil.cpu_count(logical=False),
-        "cpu_percent": f"{psutil.cpu_percent(interval=None)} %",
+        "cpu_percent": f"{psutil.cpu_percent(interval=0.2)} %",
 
         "nvidia_smi_version": nvidia_info["nvidia_smi_version"],
         "driver_version": nvidia_info["driver_version"],
@@ -109,7 +110,8 @@ def get_system_info() -> dict[str | Any, str | int | Any]:
         "disk_usage": {
             "total": format_bytes(disk_usages['total']),
             "used": format_bytes(disk_usages['used']),
-            "free": format_bytes(disk_usages['free'])
+            "free": format_bytes(disk_usages['free']),
+            "percent": f"{disk_percent} %"
         }
     }
 

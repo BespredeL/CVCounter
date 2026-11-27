@@ -5,6 +5,29 @@
 {% block head_assets %}
     <link href="{{ url_for('static', filename='assets/css/modules/reports.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='assets/css/print-report.css') }}" rel="stylesheet">
+    <style>
+        @media print {
+            @page {
+                margin: 10mm 12mm 16mm 12mm;
+                @bottom-left {
+                    content: "ID: #{{ counter.id }} \2022  {{ location|striptags|replace('"', '\\"') }}";
+                    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                    font-size: 8pt;
+                    color: #64748b;
+                    vertical-align: top;
+                    padding-top: 3mm;
+                }
+                @bottom-right {
+                    content: "{{ trans('Page') }} " counter(page) " / " counter(pages);
+                    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                    font-size: 8pt;
+                    color: #64748b;
+                    vertical-align: top;
+                    padding-top: 3mm;
+                }
+            }
+        }
+    </style>
 {% endblock %}
 
 {% block header %}

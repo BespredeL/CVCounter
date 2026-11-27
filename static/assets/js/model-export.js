@@ -332,7 +332,9 @@
             btnStartExport.addEventListener('click', function () {
                 var weightsVal = exportSourceInput ? exportSourceInput.value.trim() : '';
                 if (!weightsVal) {
-                    alert(t('Please specify the source weights path.'));
+                    var msg = t('Please specify the source weights path.');
+                    if (typeof window.appAlert === 'function') window.appAlert(msg, {title: t('Validation'), tone: 'warning'});
+                    else if (typeof window.showToast === 'function') window.showToast(msg, 'warning');
                     if (exportSourceInput) exportSourceInput.focus();
                     return;
                 }

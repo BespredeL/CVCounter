@@ -305,7 +305,7 @@
                                 </select>
                             </div>
                             <div class="col-md-5 col-sm-12">
-                                <div class="d-flex gap-2">
+                                <div class="d-flex flex-wrap gap-2">
                                     <button type="button" class="btn btn-primary flex-grow-1 d-flex align-items-center justify-content-center gap-2 shadow-sm" id="btn-direct-cam-snapshot">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-camera-fill" viewBox="0 0 16 16"><path d="M10.5 8.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0"/><path d="M2 4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1.172a2 2 0 0 1-1.414-.586l-.828-.828A2 2 0 0 0 9.172 2H6.828a2 2 0 0 0-1.414.586l-.828.828A2 2 0 0 1 3.172 4zm.5 2a.5.5 0 1 1 0-1 .5.5 0 0 1 0 1m9 2.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0"/></svg>
                                         <span>{{ trans('Take Snapshot') }}</span>
@@ -1087,8 +1087,8 @@
                                     <div class="col-md-6">
                                         <label class="form-label">{{ trans('Reassign class') }}</label>
                                         <div class="input-group">
-                                            <input class="form-control" id="reassign-from" placeholder="{{ trans('from') }}">
-                                            <input class="form-control" id="reassign-to" placeholder="{{ trans('to') }}">
+                                            <input class="form-control" id="reassign-from" placeholder="{{ trans('from') }}" aria-label="{{ trans('From class') }}">
+                                            <input class="form-control" id="reassign-to" placeholder="{{ trans('to') }}" aria-label="{{ trans('To class') }}">
                                             <button type="button" class="btn btn-outline-secondary" id="btn-reassign" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ trans('Rename a class on all shapes.') }}">{{ trans('Reassign') }}</button>
                                         </div>
                                     </div>

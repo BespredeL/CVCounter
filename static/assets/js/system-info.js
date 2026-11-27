@@ -64,13 +64,13 @@
     function cardShell(options) {
         return `
             <div class="col-12 col-md-6 col-xl-3">
-                <div class="card h-100 border rounded-3 p-3 d-flex flex-column" style="background: var(--cv-surface-elevated, #1e2128); border-color: var(--cv-border, rgba(255,255,255,0.08)) !important;">
+                <div class="card h-100 border rounded-3 p-3 d-flex flex-column bg-surface-elevated">
                     <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
                         <span class="fw-bold d-flex align-items-center gap-2 text-body">${options.icon}<span>${escapeHtml(options.title)}</span></span>
                         ${options.badge}
                     </div>
                     <div class="mb-3">${options.body}</div>
-                    <div class="pt-2 border-top mt-auto" style="border-color: var(--cv-border, rgba(255,255,255,0.08)) !important;">
+                    <div class="pt-2 border-top mt-auto">
                         ${options.footer}
                     </div>
                 </div>
@@ -138,7 +138,7 @@
             if (p === 'DmlExecutionProvider') return '<span class="badge bg-info-subtle text-info border border-info-subtle me-1 mb-1">DirectML</span>';
             if (p === 'OpenVINOExecutionProvider') return '<span class="badge bg-info-subtle text-info border border-info-subtle me-1 mb-1">OpenVINO</span>';
             if (p === 'CPUExecutionProvider') return '<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle me-1 mb-1">CPU</span>';
-            return `<span class="badge bg-light text-dark border me-1 mb-1">${escapeHtml(p.replace('ExecutionProvider', ''))}</span>`;
+            return `<span class="badge bg-secondary-subtle text-body border border-secondary-subtle me-1 mb-1">${escapeHtml(p.replace('ExecutionProvider', ''))}</span>`;
         }).join('');
     }
 
@@ -543,22 +543,21 @@
                 if (match) {
                     const ts = escapeHtml(match[1]);
                     const level = match[2];
-                    let msg = escapeHtml(match[3]);
 
-                    let levelStyle = 'color: #94a3b8; background: rgba(148,163,184,0.12);';
+                    let levelClass = 'cv-log-level--default';
                     if (level === 'INFO') {
-                        levelStyle = 'color: #38bdf8; background: rgba(56,189,248,0.14);';
+                        levelClass = 'cv-log-level--info';
                     } else if (level === 'WARNING') {
-                        levelStyle = 'color: #fbbf24; background: rgba(251,191,36,0.16);';
+                        levelClass = 'cv-log-level--warning';
                     } else if (level === 'ERROR') {
-                        levelStyle = 'color: #f87171; background: rgba(248,113,113,0.18); font-weight: 700;';
+                        levelClass = 'cv-log-level--error';
                     } else if (level === 'DEBUG') {
-                        levelStyle = 'color: #a78bfa; background: rgba(167,139,250,0.14);';
+                        levelClass = 'cv-log-level--debug';
                     }
 
-                    const rawMsg = m[3];
+                    const rawMsg = match[3];
                     const msgHtml = searchQ ? highlightRawText(rawMsg, searchQ) : escapeHtml(rawMsg);
-                    return `<div class="cv-log-row py-0.5"><span class="text-secondary opacity-75 me-2">${ts}</span><span class="badge font-monospace px-1.5 py-0.5 me-2" style="${levelStyle}">${level}</span><span>${msgHtml}</span></div>`;
+                    return `<div class="cv-log-row py-0.5"><span class="text-secondary opacity-75 me-2">${ts}</span><span class="badge font-monospace px-1.5 py-0.5 me-2 ${levelClass}">${escapeHtml(level)}</span><span>${msgHtml}</span></div>`;
                 } else {
                     const lineHtml = searchQ ? highlightRawText(line, searchQ) : escapeHtml(line);
                     return `<div class="cv-log-row py-0.5 text-body-secondary">${lineHtml}</div>`;
@@ -575,7 +574,7 @@
                     if (match.index > lastIndex) {
                         out += escapeHtml(rawText.slice(lastIndex, match.index));
                     }
-                    out += `<mark style="background:#fef08a;color:#1e293b;padding:0 2px;border-radius:2px;">${escapeHtml(match[0])}</mark>`;
+                    out += `<mark class="cv-log-highlight">${escapeHtml(match[0])}</mark>`;
                     lastIndex = match.index + match[0].length;
                     if (match[0].length === 0) break;
                 }
@@ -699,10 +698,14 @@
                         if (data.ok) {
                             fetchLogs(false);
                         } else {
-                            alert(data.error || t('Failed to clear log file'));
+                            const errMsg = data.error || t('Failed to clear log file');
+                            if (typeof window.showToast === 'function') window.showToast(errMsg, 'danger');
+                            else if (typeof window.appAlert === 'function') window.appAlert(errMsg, { title: t('Error'), tone: 'danger' });
                         }
                     } catch (err) {
-                        alert(err.message || t('Request error'));
+                        const errMsg = err.message || t('Request error');
+                        if (typeof window.showToast === 'function') window.showToast(errMsg, 'danger');
+                        else if (typeof window.appAlert === 'function') window.appAlert(errMsg, { title: t('Error'), tone: 'danger' });
                     } finally {
                         clearLogsBtn.disabled = false;
                     }
