@@ -61,7 +61,7 @@ def api_not_found(error):
 
 @api_v1_bp.errorhandler(500)
 def api_internal_error(error):
-    msg = str(error) if hasattr(error, 'description') else "Internal server error"
+    msg = error.description if hasattr(error, 'description') and error.description else "Internal server error"
     return jsonify({
         'success': False,
         'error': {

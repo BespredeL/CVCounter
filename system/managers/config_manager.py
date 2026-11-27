@@ -11,6 +11,8 @@ import logging
 import os
 from pathlib import Path
 import re
+import tempfile
+import threading
 from typing import Any, Dict, Optional, Union
 
 from system.detection.registry import get_supported_architectures
@@ -28,21 +30,50 @@ class ConfigManager:
     _instance: Optional['ConfigManager'] = None
     _init_path: Optional[str] = None
     _config = None
+    _lock: threading.RLock = threading.RLock()
+    _ALLOWED_SECTIONS = frozenset({
+        'general', 'server', 'datasets', 'users', 'db',
+        'telemetry', 'form', 'detection_default', 'detections', 'api',
+        'recording', 'notifications',
+    })
+    _STRING_ONLY_KEYS = frozenset({
+        'users', 'password', 'role', 'label', 'video_path', 'weights_path',
+        'secret_key', 'hmac_secret', 'uri', 'host', 'default_language',
+    })
 
     def __new__(cls, config_path: Union[str, Path]) -> 'ConfigManager':
-        if cls._instance is None:
-            cls._instance = super(ConfigManager, cls).__new__(cls)
-            if not os.path.isabs(config_path):
-                project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-                config_path = os.path.join(project_root, config_path)
-            cls._instance._config_path = str(config_path)
-            cls._instance.project_root = project_root_from_config_path(str(config_path))
-            set_project_root(cls._instance.project_root)
-            cls._instance._config = cls._instance.read_config()
-            cls._init_path = str(config_path)
-        elif str(config_path) != cls._init_path:
-            raise ValueError("Cannot instantiate ConfigManager with a different config path")
-        return cls._instance
+        with cls._lock:
+            if cls._instance is None:
+                cls._instance = super(ConfigManager, cls).__new__(cls)
+                if not os.path.isabs(config_path):
+                    project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+                    config_path = os.path.join(project_root, config_path)
+                cls._instance._config_path = str(config_path)
+                cls._instance.project_root = project_root_from_config_path(str(config_path))
+                set_project_root(cls._instance.project_root)
+                cls._instance._config = cls._instance.read_config()
+                cls._init_path = str(config_path)
+            elif str(config_path) != cls._init_path:
+                raise ValueError("Cannot instantiate ConfigManager with a different config path")
+            return cls._instance
+
+    @staticmethod
+    def _atomic_write_json(path: str, data: Dict[str, Any]) -> None:
+        target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp_path = tempfile.mkstemp(prefix='.cfg_', suffix='.tmp', dir=str(target.parent))
+        try:
+            with os.fdopen(fd, 'w', encoding='utf-8') as f:
+                json.dump(data, f, indent=4, ensure_ascii=False)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp_path, target)
+        except Exception:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+            raise
 
     def read_config(self) -> Dict[str, Any]:
         """
@@ -76,8 +107,7 @@ class ConfigManager:
                 if changed or migrated:
                     config_data = aligned_data
                     try:
-                        with open(self._config_path, 'w', encoding='utf-8') as config_file_w:
-                            json.dump(config_data, config_file_w, indent=4, ensure_ascii=False)
+                        self._atomic_write_json(self._config_path, config_data)
                     except Exception:
                         pass
                 else:
@@ -96,72 +126,52 @@ class ConfigManager:
     def get(self, keys: str, default: Optional[Any] = None) -> Any:
         """
         Returns a value from the config
-
-        Args:
-            keys (str): The path to the value.
-            default (Optional[Any]): The default value if the value is not found.
-
-        Returns:
-            Any: The value.
         """
-        keys_list = keys.split('.')
-        val = self._config
-        try:
-            for key in keys_list:
-                val = val[key]
-            return val
-        except (KeyError, TypeError):
-            return default
+        with self._lock:
+            keys_list = keys.split('.')
+            val = self._config
+            try:
+                for key in keys_list:
+                    val = val[key]
+                return val
+            except (KeyError, TypeError):
+                return default
 
     def set(self, keys: str, value: Any) -> None:
         """
         Sets a value in the config
-
-        Args:
-            keys (str): The path to the value.
-            value (Any): The value.
-
-        Returns:
-            None
         """
-        keys_list = keys.split('.')
-        val = self._config
-        for key in keys_list[:-1]:
-            val = val.setdefault(key, {})
-        val[keys_list[-1]] = value
+        with self._lock:
+            keys_list = keys.split('.')
+            val = self._config
+            for key in keys_list[:-1]:
+                val = val.setdefault(key, {})
+            val[keys_list[-1]] = value
 
     def delete(self, keys: str) -> None:
         """
         Deletes a value from the config.
-
-        Args:
-            keys (str): The path to the value.
-
-        Returns:
-            None
         """
-        keys_list = keys.split('.')
-        val = self._config
-        try:
-            for key in keys_list[:-1]:
-                val = val[key]
-            del val[keys_list[-1]]
-        except (KeyError, TypeError):
-            raise KeyError(f"Key '{keys}' not found in configuration")
+        with self._lock:
+            keys_list = keys.split('.')
+            val = self._config
+            try:
+                for key in keys_list[:-1]:
+                    val = val[key]
+                del val[keys_list[-1]]
+            except (KeyError, TypeError):
+                raise KeyError(f"Key '{keys}' not found in configuration")
 
     def save_config(self) -> None:
         """
-        Save the current configuration to file.
-
-        Returns:
-            None
+        Save the current configuration to file atomically.
         """
-        try:
-            with open(self._config_path, 'w', encoding='utf-8') as config_file:
-                json.dump(self._config, config_file, indent=4, ensure_ascii=False)
-        except Exception as e:
-            logging.error(f"Error saving configuration: {str(e)}")
-            raise ConfigError(f"Failed to save configuration: {str(e)}")
+        with self._lock:
+            try:
+                self._atomic_write_json(self._config_path, self._config)
+            except Exception as e:
+                logging.error(f"Error saving configuration: {str(e)}")
+                raise ConfigError(f"Failed to save configuration: {str(e)}")
 
     @staticmethod
     def _split_form_key(key: str, current_config: Dict[str, Any]) -> list[str]:
@@ -181,8 +191,12 @@ class ConfigManager:
 
         users = current_config.get('users')
         if isinstance(users, dict) and key.startswith('users-'):
-            username = key[len('users-'):]
-            return ['users', username]
+            rest = key[len('users-'):]
+            for suffix in ('-password', '-role'):
+                if rest.endswith(suffix):
+                    username = rest[:-len(suffix)]
+                    return ['users', username, suffix[1:]]
+            return ['users', rest]
 
         return key.split('-')
 
@@ -200,141 +214,148 @@ class ConfigManager:
             InvalidConfigError: If the merged configuration fails validation.
             ConfigError: If the configuration cannot be saved.
         """
-        previous_config = copy.deepcopy(self._config)
-        try:
-            current_config = self.read_config()
+        with self._lock:
+            previous_config = copy.deepcopy(self._config)
+            try:
+                current_config = self.read_config()
 
             # Pre-process structured class form entries
-            # e.g. detections-<loc>-classes-<id>-name and detections-<loc>-classes-<id>-enabled
-            structured_classes = {}
-            for key in list(form_data.keys()):
-                if '-classes-' in key:
-                    parts = self._split_form_key(key, current_config)
-                    if len(parts) >= 3 and parts[-3] == 'classes' and parts[-1] in ('name', 'enabled'):
-                        prefix_path = tuple(parts[:-3])
-                        cls_id = str(parts[-2])
-                        if prefix_path not in structured_classes:
-                            structured_classes[prefix_path] = {}
-                        if cls_id not in structured_classes[prefix_path]:
-                            structured_classes[prefix_path][cls_id] = {'name': '', 'enabled': False}
-                        if parts[-1] == 'name':
-                            structured_classes[prefix_path][cls_id]['name'] = str(form_data[key])
-                        elif parts[-1] == 'enabled':
-                            val = form_data[key]
-                            is_on = (val in (True, 'true', 'on', '1', 1) if not isinstance(val, str) else val.lower() in ('true', 'on', '1'))
-                            structured_classes[prefix_path][cls_id]['enabled'] = is_on
+                # e.g. detections-<loc>-classes-<id>-name and detections-<loc>-classes-<id>-enabled
+                structured_classes = {}
+                for key in list(form_data.keys()):
+                    if '-classes-' in key:
+                        parts = self._split_form_key(key, current_config)
+                        if len(parts) >= 3 and parts[-3] == 'classes' and parts[-1] in ('name', 'enabled'):
+                            prefix_path = tuple(parts[:-3])
+                            cls_id = str(parts[-2])
+                            if prefix_path not in structured_classes:
+                                structured_classes[prefix_path] = {}
+                            if cls_id not in structured_classes[prefix_path]:
+                                structured_classes[prefix_path][cls_id] = {'name': '', 'enabled': False}
+                            if parts[-1] == 'name':
+                                structured_classes[prefix_path][cls_id]['name'] = str(form_data[key])
+                            elif parts[-1] == 'enabled':
+                                val = form_data[key]
+                                is_on = (val in (True, 'true', 'on', '1', 1) if not isinstance(val, str) else val.lower() in ('true', 'on', '1'))
+                                structured_classes[prefix_path][cls_id]['enabled'] = is_on
 
-            for key, value in form_data.items():
-                keys = self._split_form_key(key, current_config)
-                if keys and keys[0] == 'detections' and keys[-1] in (
-                        'counting_area', 'counting_area_color', 'counting_areas', 'counting_area_direction'
-                ):
-                    continue
+                for key, value in form_data.items():
+                    keys = self._split_form_key(key, current_config)
+                    if not keys or keys[0] not in self._ALLOWED_SECTIONS:
+                        continue
+                    if keys and keys[0] == 'detections' and keys[-1] in (
+                            'counting_area', 'counting_area_color', 'counting_areas', 'counting_area_direction'
+                    ):
+                        continue
 
-                if keys and len(keys) >= 3 and keys[-3] == 'classes' and keys[-1] in ('name', 'enabled'):
-                    continue
+                    if keys and len(keys) >= 3 and keys[-3] == 'classes' and keys[-1] in ('name', 'enabled'):
+                        continue
 
-                current_level = current_config
+                    current_level = current_config
 
-                for part in keys[:-1]:
-                    current_level = current_level.setdefault(part, {})
+                    for part in keys[:-1]:
+                        current_level = current_level.setdefault(part, {})
 
-                if isinstance(value, str):
-                    try:
-                        parsed_value = ast.literal_eval(value)
-                        if isinstance(parsed_value, (list, dict, int, float, bool)):
-                            value = parsed_value
-                    except (ValueError, SyntaxError):
-                        pass
-                    if isinstance(value, str) and value.lower() in ['true', 'false', 'on', 'off']:
-                        value = value.lower() in ['true', 'on']
-
-                if keys and keys[-1] == 'socketio_transports':
-                    if isinstance(value, str):
-                        if ',' in value:
-                            value = [x.strip().strip("'\"") for x in value.split(',') if x.strip()]
-                        elif value.strip():
-                            value = [value.strip().strip("'\"")]
-                    if isinstance(value, (list, tuple)):
-                        value = [str(x) for x in value if str(x).strip()]
-                    elif isinstance(value, str) and value:
-                        value = [value]
-                    elif not value:
-                        value = ['polling', 'websocket']
-
-                if keys and (keys[-1] in ('indicator_detected_color', 'indicator_counted_color') or keys[-1].endswith('_color')):
-                    try:
-                        from system.utils.validators import normalize_color_value
-                        value = normalize_color_value(value, label=keys[-1])
-                    except Exception:
-                        pass
-
-                if keys and keys[-1] == 'options' and 'custom_fields' in keys:
-                    if isinstance(value, str):
+                    is_string_field = (
+                        keys[0] in self._STRING_ONLY_KEYS
+                        or keys[-1] in self._STRING_ONLY_KEYS
+                    )
+                    if isinstance(value, str) and not is_string_field:
                         try:
-                            parsed_opts = json.loads(value)
-                            if isinstance(parsed_opts, list):
-                                value = [str(x).strip() for x in parsed_opts if str(x).strip()]
-                            else:
-                                raise ValueError()
+                            parsed_value = ast.literal_eval(value)
+                            if isinstance(parsed_value, (list, dict, int, float, bool)):
+                                value = parsed_value
+                        except (ValueError, SyntaxError):
+                            pass
+                        if isinstance(value, str) and value.lower() in ['true', 'false', 'on', 'off']:
+                            value = value.lower() in ['true', 'on']
+
+                    if keys and keys[-1] == 'socketio_transports':
+                        if isinstance(value, str):
+                            if ',' in value:
+                                value = [x.strip().strip("'\"") for x in value.split(',') if x.strip()]
+                            elif value.strip():
+                                value = [value.strip().strip("'\"")]
+                        if isinstance(value, (list, tuple)):
+                            value = [str(x) for x in value if str(x).strip()]
+                        elif isinstance(value, str) and value:
+                            value = [value]
+                        elif not value:
+                            value = ['polling', 'websocket']
+
+                    if keys and (keys[-1] in ('indicator_detected_color', 'indicator_counted_color') or keys[-1].endswith('_color')):
+                        try:
+                            from system.utils.validators import normalize_color_value
+                            value = normalize_color_value(value, label=keys[-1])
                         except Exception:
-                            lines = [x.strip() for x in value.replace('\r\n', '\n').split('\n') if x.strip()]
-                            if len(lines) == 1 and ',' in lines[0]:
-                                lines = [x.strip() for x in lines[0].split(',') if x.strip()]
-                            value = lines
-                    elif isinstance(value, (list, tuple)):
-                        value = [str(x).strip() for x in value if str(x).strip()]
+                            pass
 
-                current_level[keys[-1]] = value
+                    if keys and keys[-1] == 'options' and 'custom_fields' in keys:
+                        if isinstance(value, str):
+                            try:
+                                parsed_opts = json.loads(value)
+                                if isinstance(parsed_opts, list):
+                                    value = [str(x).strip() for x in parsed_opts if str(x).strip()]
+                                else:
+                                    raise ValueError()
+                            except Exception:
+                                lines = [x.strip() for x in value.replace('\r\n', '\n').split('\n') if x.strip()]
+                                if len(lines) == 1 and ',' in lines[0]:
+                                    lines = [x.strip() for x in lines[0].split(',') if x.strip()]
+                                value = lines
+                        elif isinstance(value, (list, tuple)):
+                            value = [str(x).strip() for x in value if str(x).strip()]
 
-            # Apply structured classes
-            for prefix_path, classes_dict in structured_classes.items():
-                target = current_config
-                for part in prefix_path:
-                    target = target.setdefault(part, {})
-                target['classes'] = classes_dict
+                    current_level[keys[-1]] = value
 
-            # Clean up non-select options and sync renamed field keys in custom_fields
-            def _clean_and_sync_custom_fields(cf_dict):
-                if not isinstance(cf_dict, dict):
-                    return
-                for fname, fcfg in list(cf_dict.items()):
-                    if isinstance(fcfg, dict):
-                        ftype = fcfg.get('type')
-                        if ftype != 'select' and 'options' in fcfg:
-                            fcfg.pop('options', None)
-                        new_name = fcfg.get('name')
-                        if new_name and new_name != fname and isinstance(new_name, str) and re.match(r'^[a-zA-Z0-9_]+$', new_name):
-                            cf_dict[new_name] = cf_dict.pop(fname)
+                # Apply structured classes
+                for prefix_path, classes_dict in structured_classes.items():
+                    target = current_config
+                    for part in prefix_path:
+                        target = target.setdefault(part, {})
+                    target['classes'] = classes_dict
 
-            if 'form' in current_config and isinstance(current_config['form'], dict):
-                _clean_and_sync_custom_fields(current_config['form'].get('custom_fields'))
-            if 'detections' in current_config and isinstance(current_config['detections'], dict):
-                for cam in current_config['detections'].values():
-                    if isinstance(cam, dict):
-                        _clean_and_sync_custom_fields(cam.get('custom_fields'))
+                # Clean up non-select options and sync renamed field keys in custom_fields
+                def _clean_and_sync_custom_fields(cf_dict):
+                    if not isinstance(cf_dict, dict):
+                        return
+                    for fname, fcfg in list(cf_dict.items()):
+                        if isinstance(fcfg, dict):
+                            ftype = fcfg.get('type')
+                            if ftype != 'select' and 'options' in fcfg:
+                                fcfg.pop('options', None)
+                            new_name = fcfg.get('name')
+                            if new_name and new_name != fname and isinstance(new_name, str) and re.match(r'^[a-zA-Z0-9_]+$', new_name):
+                                cf_dict[new_name] = cf_dict.pop(fname)
 
-            from system.utils.camera_schema import align_full_config
-            current_config, _ = align_full_config(current_config)
+                if 'form' in current_config and isinstance(current_config['form'], dict):
+                    _clean_and_sync_custom_fields(current_config['form'].get('custom_fields'))
+                if 'detections' in current_config and isinstance(current_config['detections'], dict):
+                    for cam in current_config['detections'].values():
+                        if isinstance(cam, dict):
+                            _clean_and_sync_custom_fields(cam.get('custom_fields'))
 
-            validate_config(current_config, self._config_path, raise_on_error=True,
-                            supported_model_types=get_supported_architectures)
-            self._config = current_config
-            try:
-                self.save_config()
-            except Exception:
+                from system.utils.camera_schema import align_full_config
+                current_config, _ = align_full_config(current_config)
+
+                validate_config(current_config, self._config_path, raise_on_error=True,
+                                supported_model_types=get_supported_architectures)
+                self._config = current_config
+                try:
+                    self.save_config()
+                except Exception:
+                    self._config = previous_config
+                    raise
+            except InvalidConfigError:
                 self._config = previous_config
                 raise
-        except InvalidConfigError:
-            self._config = previous_config
-            raise
-        except ConfigError:
-            self._config = previous_config
-            raise
-        except Exception as e:
-            self._config = previous_config
-            logging.error(f"Error saving configuration: {str(e)}")
-            raise ConfigError(f"Failed to save configuration: {str(e)}")
+            except ConfigError:
+                self._config = previous_config
+                raise
+            except Exception as e:
+                self._config = previous_config
+                logging.error(f"Error saving configuration: {str(e)}")
+                raise ConfigError(f"Failed to save configuration: {str(e)}")
 
     def resolve_path(self, relative_path: Optional[str]) -> Optional[str]:
         """
@@ -393,7 +414,6 @@ def init_config(config_path: str = "config/config.json") -> ConfigManager:
     global config
     if config is None:
         config = ConfigManager(config_path)
-        config.read_config()
         ensure_storage_layout(config.project_root)
         Logger.configure_from_config(config)
     return config

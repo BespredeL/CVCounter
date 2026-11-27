@@ -125,6 +125,36 @@ def resolve_project_path(relative_path: Optional[str], project_root: Optional[st
     return os.path.normpath(os.path.join(root, relative_path))
 
 
+def resolve_confined_path(
+    raw_path: Optional[str],
+    allowed_roots: list[Path | str],
+    project_root: Optional[str] = None,
+) -> Optional[str]:
+    """
+    Resolve a path and verify it stays within one of ``allowed_roots``.
+
+    Returns None if ``raw_path`` is empty or escapes all allowed roots.
+    """
+    if not raw_path:
+        return None
+    root = project_root or get_project_root()
+    candidate = Path(raw_path)
+    if not candidate.is_absolute():
+        candidate = Path(root) / candidate
+    try:
+        resolved = candidate.resolve()
+    except OSError:
+        return None
+    for allowed in allowed_roots:
+        try:
+            allowed_resolved = Path(allowed).resolve()
+            if resolved.is_relative_to(allowed_resolved):
+                return str(resolved)
+        except OSError:
+            continue
+    return None
+
+
 def ensure_dir(path: Optional[str]) -> None:
     """
     Ensure a directory exists.

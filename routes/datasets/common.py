@@ -340,7 +340,7 @@ def _resolve_detector_cfg(detector: str | None = None) -> tuple[dict, str | None
 
     location = (detector or '').strip()
     if location.startswith('model:'):
-        model_name = location[6:]
+        model_name = Path(location[6:]).name
         models_dir = resolve_training_paths(get_project_root())[1]
         for mdir in [models_dir, Path(get_project_root()) / 'config' / 'models']:
             cand = mdir / model_name
@@ -465,7 +465,13 @@ def _resolve_autolabel_weights(
         Path | None: Resolved weights Path
     """
     if explicit_weights:
-        path = resolve_project_path(explicit_weights)
+        from system.utils.paths import resolve_confined_path
+        root = Path(get_project_root())
+        path = resolve_confined_path(
+            explicit_weights,
+            [root / 'models', root / 'config', root / 'storage'],
+            project_root=str(root),
+        )
         if path and Path(path).is_file():
             return Path(path)
 
@@ -473,7 +479,7 @@ def _resolve_autolabel_weights(
     detections = _get_detections_config(context)
     location = (detector or meta.get('autolabel_detector') or '').strip()
     if location.startswith('model:'):
-        model_name = location[6:]
+        model_name = Path(location[6:]).name
         models_dir = resolve_training_paths(get_project_root())[1]
         for mdir in [models_dir, Path(get_project_root()) / 'config' / 'models']:
             cand = mdir / model_name

@@ -122,12 +122,19 @@ class RFDETRAdapter(IDetector):
 
     def _load_onnx(self, weights_path: str) -> None:
         from system.detection.backends.onnx import ONNXSession
-        from system.detection.metadata import load_model_manifest
+        from system.detection.metadata import extract_model_classes, load_model_manifest
 
         session = ONNXSession()
         session.load(weights_path, device=self.device)
         self._onnx_session = session
         self.backend = "onnx"
+
+        try:
+            classes_dict, _ = extract_model_classes(weights_path)
+            if classes_dict:
+                self.classes_map = {int(k): str(v) for k, v in classes_dict.items()}
+        except Exception:
+            pass
 
         # Check sidecar manifest for output format if not explicitly configured
         if self.output_format is None:
@@ -140,7 +147,7 @@ class RFDETRAdapter(IDetector):
                     elif manifest.decoder == "detr_outputs":
                         self.output_format = "detr_logits_boxes"
                     elif manifest.decoder in ("yolo_outputs", "end2end"):
-                        self.output_format = "yolo_e2e" if manifest.is_end2end else "yolo_raw"
+                        self.output_format = "yolo_e2e" if manifest.decoder == "end2end" else "yolo_raw"
             except Exception:
                 pass
 

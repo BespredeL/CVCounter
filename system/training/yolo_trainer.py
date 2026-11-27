@@ -709,8 +709,14 @@ def train_model(
             'device': str(device),
         })
 
+    train_data = str(data_yaml)
+    if task == 'classify':
+        cls_root = read_dataset_root(data_yaml)
+        if cls_root is not None and cls_root.is_dir():
+            train_data = str(cls_root)
+
     model.train(
-        data=str(data_yaml),
+        data=train_data,
         imgsz=img_size,
         epochs=epochs,
         batch=batch,

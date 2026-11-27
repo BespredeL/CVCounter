@@ -1072,15 +1072,38 @@
                 });
             }
 
+            function copyTextToClipboard(text) {
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    return navigator.clipboard.writeText(text);
+                }
+                return new Promise(function (resolve, reject) {
+                    try {
+                        var ta = document.createElement('textarea');
+                        ta.value = text;
+                        ta.setAttribute('readonly', '');
+                        ta.style.position = 'fixed';
+                        ta.style.opacity = '0';
+                        document.body.appendChild(ta);
+                        ta.select();
+                        var ok = document.execCommand('copy');
+                        document.body.removeChild(ta);
+                        if (ok) resolve();
+                        else reject(new Error('execCommand copy failed'));
+                    } catch (err) {
+                        reject(err);
+                    }
+                });
+            }
+
             if (btnCopyKey && rawKeyInput) {
                 btnCopyKey.addEventListener('click', function () {
                     if (!rawKeyInput.value) return;
-                    navigator.clipboard.writeText(rawKeyInput.value).then(function () {
+                    copyTextToClipboard(rawKeyInput.value).then(function () {
                         if (btnCopyText) btnCopyText.textContent = t('Copied!');
                         setTimeout(function () {
                             if (btnCopyText) btnCopyText.textContent = t('Copy');
                         }, 2000);
-                    });
+                    }).catch(function () {});
                 });
             }
 
@@ -1090,12 +1113,12 @@
             if (btnCopyAllCurl && allCurlEl) {
                 btnCopyAllCurl.addEventListener('click', function () {
                     var text = allCurlEl.value !== undefined ? allCurlEl.value : allCurlEl.textContent;
-                    navigator.clipboard.writeText(text.trim()).then(function () {
+                    copyTextToClipboard(text.trim()).then(function () {
                         if (btnCopyAllCurlText) btnCopyAllCurlText.textContent = t('Copied!');
                         setTimeout(function () {
                             if (btnCopyAllCurlText) btnCopyAllCurlText.textContent = t('Copy all');
                         }, 2000);
-                    });
+                    }).catch(function () {});
                 });
             }
 
@@ -1106,12 +1129,12 @@
                 if (!rawCmd) return;
                 var spanText = btnSingle.querySelector('span');
                 var originalText = spanText ? spanText.textContent : '';
-                navigator.clipboard.writeText(rawCmd.trim()).then(function () {
+                copyTextToClipboard(rawCmd.trim()).then(function () {
                     if (spanText) spanText.textContent = t('Copied!');
                     setTimeout(function () {
                         if (spanText) spanText.textContent = originalText || t('Copy');
                     }, 2000);
-                });
+                }).catch(function () {});
             });
 
             document.addEventListener('click', async function (e) {

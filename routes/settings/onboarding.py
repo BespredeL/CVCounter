@@ -6,7 +6,7 @@ import re
 from flask import jsonify, request
 
 from routes.settings import settings_bp
-from system.auth import is_admin_user, login_required
+from system.auth import admin_required, is_admin_user
 from system.services.counter_readiness import (
     build_onboarding_readiness,
     validate_counter_readiness,
@@ -23,7 +23,7 @@ from system.utils.runtimes import resolve_bundles_for_inference
 
 
 @settings_bp.route('/setup')
-@login_required
+@admin_required
 def setup_wizard_page():
     from flask import render_template
 
@@ -49,7 +49,7 @@ def setup_wizard_page():
 
 
 @settings_bp.route('/settings/api/onboarding/state', methods=['GET'])
-@login_required
+@admin_required
 def api_onboarding_state():
     context = get_app_context()
     payload = onboarding_payload(context['config'])
@@ -58,7 +58,7 @@ def api_onboarding_state():
 
 
 @settings_bp.route('/settings/api/onboarding/scenario', methods=['POST'])
-@login_required
+@admin_required
 def api_onboarding_scenario():
     context = get_app_context()
     config = context['config']
@@ -84,7 +84,7 @@ def api_onboarding_scenario():
 
 
 @settings_bp.route('/settings/api/onboarding/readiness', methods=['GET'])
-@login_required
+@admin_required
 def api_onboarding_readiness():
     context = get_app_context()
     scenario = (request.args.get('scenario') or '').strip() or None
@@ -100,7 +100,7 @@ def api_onboarding_readiness():
 
 
 @settings_bp.route('/settings/api/onboarding/draft', methods=['POST'])
-@login_required
+@admin_required
 def api_onboarding_draft():
     """Validate a draft counter configuration without persisting detections."""
     data = request.get_json(silent=True) or {}
@@ -122,7 +122,7 @@ def api_onboarding_draft():
 
 
 @settings_bp.route('/settings/api/onboarding/fields', methods=['POST'])
-@login_required
+@admin_required
 def api_onboarding_fields():
     """Store the typed wizard values so a post-install restart does not lose the draft."""
     context = get_app_context()
@@ -187,7 +187,7 @@ def _create_counter_from_wizard(config, data: dict) -> dict:
 
 
 @settings_bp.route('/settings/api/onboarding/complete', methods=['POST'])
-@login_required
+@admin_required
 def api_onboarding_complete():
     context = get_app_context()
     config = context['config']
@@ -210,7 +210,7 @@ def api_onboarding_complete():
 
 
 @settings_bp.route('/settings/api/counters/<string:location>/readiness', methods=['GET'])
-@login_required
+@admin_required
 def api_counter_readiness(location: str):
     context = get_app_context()
     if location not in (context.get('locations') or []):

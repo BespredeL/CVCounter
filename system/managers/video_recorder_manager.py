@@ -6,7 +6,7 @@
 import os
 import re
 from queue import Queue, Full, Empty
-from threading import Thread, Event
+from threading import Thread, Event, Lock
 from typing import Optional
 from datetime import datetime
 
@@ -50,6 +50,7 @@ class VideoRecorderManager:
         self._queue: "Queue[np.ndarray]" = Queue(maxsize=self.DEFAULT_QUEUE_SIZE)
         self._thread: Optional[Thread] = None
         self._stop_event: Event = Event()
+        self._lock: Lock = Lock()
 
         self._writer: Optional[cv2.VideoWriter] = None
         self._file_path: Optional[str] = None
@@ -82,13 +83,14 @@ class VideoRecorderManager:
         Returns:
             None
         """
-        if self.is_recording():
-            return
+        with self._lock:
+            if self.is_recording():
+                return
 
-        self._drain_queue()
-        self._stop_event.clear()
-        self._thread = Thread(target=self._run, daemon=True)
-        self._thread.start()
+            self._drain_queue()
+            self._stop_event.clear()
+            self._thread = Thread(target=self._run, daemon=True)
+            self._thread.start()
 
     def stop(self) -> None:
         """
@@ -100,13 +102,18 @@ class VideoRecorderManager:
         Returns:
             None
         """
-        self._stop_event.set()
-        if self._thread is not None:
-            self._thread.join(timeout=5)
-            self._thread = None
+        with self._lock:
+            self._stop_event.set()
+            thread = self._thread
+            if thread is not None:
+                thread.join(timeout=5)
+                if thread.is_alive():
+                    self._logger.warning("VideoRecorderManager thread did not finish within 5s; skipping writer release")
+                    return
+                self._thread = None
 
-        self._drain_queue()
-        self._release_writer()
+            self._drain_queue()
+            self._release_writer()
 
     def push_frame(self, frame: np.ndarray) -> None:
         """

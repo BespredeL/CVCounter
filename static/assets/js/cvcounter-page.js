@@ -139,16 +139,25 @@ const CounterPage = {
 
         this.syncPendingCounts().then(() => fetch(url, {
             method: "POST",
-            headers: {"Content-Type": "application/x-www-form-urlencoded"},
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+                "X-Requested-With": "XMLHttpRequest",
+            },
             body: new URLSearchParams({
                 correct_count: this.counterInputValue("#correct_keyboard input"),
                 defect_count: this.counterInputValue("#defect_keyboard input"),
                 custom_fields: JSON.stringify(customFields),
             }),
         }))
-            .then((r) => r.json())
+            .then((r) => {
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                return r.json();
+            })
             .then((data) => {
                 this.applyCounts(data);
+            })
+            .catch((err) => {
+                console.error("saveCount failed:", err);
             });
     },
 
@@ -159,8 +168,11 @@ const CounterPage = {
      * @returns {void}
      */
     resetCount(url) {
-        fetch(url)
-            .then((r) => r.json())
+        fetch(url, {headers: {"X-Requested-With": "XMLHttpRequest"}})
+            .then((r) => {
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                return r.json();
+            })
             .then((data) => {
                 this.applyCounts(data);
 
@@ -173,6 +185,9 @@ const CounterPage = {
                         el.selectedIndex = 0;
                     }
                 });
+            })
+            .catch((err) => {
+                console.error("resetCount failed:", err);
             });
     },
 
@@ -185,15 +200,24 @@ const CounterPage = {
     resetCountCurrent(url) {
         this.syncPendingCounts().then(() => fetch(url, {
             method: "POST",
-            headers: {"Content-Type": "application/x-www-form-urlencoded"},
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+                "X-Requested-With": "XMLHttpRequest",
+            },
             body: new URLSearchParams({
                 correct_count: this.counterInputValue("#correct_keyboard input"),
                 defect_count: this.counterInputValue("#defect_keyboard input"),
             }),
         }))
-            .then((r) => r.json())
+            .then((r) => {
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                return r.json();
+            })
             .then((data) => {
                 this.applyCounts(data);
+            })
+            .catch((err) => {
+                console.error("resetCountCurrent failed:", err);
             });
     },
 
@@ -235,7 +259,12 @@ const CounterPage = {
      * @returns {void}
      */
     startCount(url) {
-        fetch(url).then(() => this.setPauseUI(false));
+        fetch(url, {headers: {"X-Requested-With": "XMLHttpRequest"}})
+            .then((r) => {
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                this.setPauseUI(false);
+            })
+            .catch((err) => console.error("startCount failed:", err));
     },
 
     /**
@@ -245,7 +274,12 @@ const CounterPage = {
      * @returns {void}
      */
     pauseCount(url) {
-        fetch(url).then(() => this.setPauseUI(true));
+        fetch(url, {headers: {"X-Requested-With": "XMLHttpRequest"}})
+            .then((r) => {
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                this.setPauseUI(true);
+            })
+            .catch((err) => console.error("pauseCount failed:", err));
     },
 
     /**

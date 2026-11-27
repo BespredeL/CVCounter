@@ -108,7 +108,8 @@ def create_blob(
     color_order = str(options.get('color_order', 'RGB')).upper()
     resize = str(options.get('resize', 'letterbox')).lower()
     scale = float(options.get('scale', 1 / 255.0))
-    mean = tuple(options.get('mean', (0, 0, 0)))
+    mean = tuple(float(x) for x in options.get('mean', (0, 0, 0)))
+    std = options.get('std')
     crop = bool(options.get('crop', False))
     layout = str(options.get('layout', 'NCHW')).upper()
     dtype = options.get('dtype', np.float32)
@@ -124,14 +125,25 @@ def create_blob(
     elif resize != 'stretch':
         raise ValueError(f"Unsupported preprocessing resize mode: '{resize}'")
 
+    # cv2.dnn.blobFromImage applies (pixel - mean) * scalefactor.
+    # If mean is specified in [0..1] (e.g. ImageNet mean when scale <= 1/255),
+    # convert it to [0..255] before passing to blobFromImage, or apply std after.
+    raw_mean = (0, 0, 0) if std is not None or (scale < 0.05 and any(0 < m <= 1.0 for m in mean)) else mean
     blob = cv2.dnn.blobFromImage(
         source,
         scalefactor=scale,
         size=input_size,
-        mean=mean,
+        mean=raw_mean,
         swapRB=False,
         crop=crop,
     )
+    if raw_mean == (0, 0, 0) and any(m != 0 for m in mean):
+        mean_arr = np.asarray(mean, dtype=np.float32).reshape(1, 3, 1, 1)
+        blob = blob - mean_arr
+    if std is not None:
+        std_arr = np.asarray([float(x) for x in std], dtype=np.float32).reshape(1, 3, 1, 1)
+        std_arr = np.where(std_arr == 0, 1.0, std_arr)
+        blob = blob / std_arr
 
     if layout == 'NHWC':
         blob = np.transpose(blob, (0, 2, 3, 1))

@@ -1744,5 +1744,14 @@
   "Installation ID": "Идентификатор установки",
   "Select from existing models": "Выбрать готовую модель из существующих",
   "Installed project models": "Обнаруженные модели проекта",
-  "Select model": "Выбрать модель"
+  "Select model": "Выбрать модель",
+  "Failed to switch indicator mode": "Не удалось переключить режим индикатора",
+  "error": "ошибка",
+  "The selected model cannot be exported with this provider.": "Выбранную модель нельзя экспортировать с этим провайдером.",
+  "The selected export provider is unavailable.": "Выбранный провайдер экспорта недоступен.",
+  "Model capabilities could not be resolved.": "Не удалось определить возможности модели.",
+  "Loading": "Загрузка",
+  "Role": "Роль",
+  "Admin": "Администратор",
+  "User": "Пользователь"
 }

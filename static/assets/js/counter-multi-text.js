@@ -134,13 +134,20 @@ const CounterMultiText = {
 
                 fetch(`/reset_count_current/${encodeURIComponent(location)}`, {
                     method: "POST",
-                    headers: {"Content-Type": "application/x-www-form-urlencoded"},
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        "X-Requested-With": "XMLHttpRequest",
+                    },
                     body: new URLSearchParams({correct_count: 0, defect_count: 0}),
                 })
-                    .then((r) => r.json())
+                    .then((r) => {
+                        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                        return r.json();
+                    })
                     .then((data) => {
                         CounterMultiText.applyCounts(slug, data);
-                    });
+                    })
+                    .catch((err) => console.error("reset_count_current failed:", err));
             });
         });
 
@@ -153,11 +160,17 @@ const CounterMultiText = {
                     return;
                 }
 
-                fetch(`/reset_count/${encodeURIComponent(location)}`)
-                    .then((r) => r.json())
+                fetch(`/reset_count/${encodeURIComponent(location)}`, {
+                    headers: {"X-Requested-With": "XMLHttpRequest"},
+                })
+                    .then((r) => {
+                        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                        return r.json();
+                    })
                     .then((data) => {
                         CounterMultiText.applyCounts(slug, data);
-                    });
+                    })
+                    .catch((err) => console.error("reset_count failed:", err));
             });
         });
     },

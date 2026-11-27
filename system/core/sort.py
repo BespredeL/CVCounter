@@ -51,12 +51,12 @@ def convert_bbox_to_z(bbox):
       [x,y,s,r] where x,y is the centre of the box and s is the scale/area and r is
       the aspect ratio
     """
-    w = bbox[2] - bbox[0]
-    h = bbox[3] - bbox[1]
+    w = max(float(bbox[2] - bbox[0]), 1e-6)
+    h = max(float(bbox[3] - bbox[1]), 1e-6)
     x = bbox[0] + w / 2.
     y = bbox[1] + h / 2.
     s = w * h  # scale is just area
-    r = w / float(h)
+    r = w / h
     return np.array([x, y, s, r]).reshape((4, 1))
 
 
@@ -65,9 +65,11 @@ def convert_x_to_bbox(x, score=None):
     Takes a bounding box in the centre form [x,y,s,r] and returns it in the form
       [x1,y1,x2,y2] where x1,y1 is the top left and x2,y2 is the bottom right
     """
-    w = np.sqrt(x[2] * x[3])
-    h = x[2] / w
-    if (score == None):
+    area = max(float(np.asarray(x[2]).item()), 1e-6)
+    ratio = max(float(np.asarray(x[3]).item()), 1e-6)
+    w = np.sqrt(area * ratio)
+    h = area / w
+    if score is None:
         return np.array([x[0] - w / 2., x[1] - h / 2., x[0] + w / 2., x[1] + h / 2.]).reshape((1, 4))
     else:
         return np.array([x[0] - w / 2., x[1] - h / 2., x[0] + w / 2., x[1] + h / 2., score]).reshape((1, 5))
@@ -239,7 +241,7 @@ class Sort(object):
             for t, trk in enumerate(trks):
                 pos = self.trackers[t].predict()[0]
                 trk[:] = [pos[0], pos[1], pos[2], pos[3], 0]
-                if np.any(np.isnan(pos)):
+                if not np.all(np.isfinite(pos)):
                     to_del.append(t)
             trks = np.ma.compress_rows(np.ma.masked_invalid(trks))
             for t in reversed(to_del):

@@ -11,7 +11,7 @@ from flask import jsonify, request, send_file
 
 from routes.datasets import datasets_bp
 from routes.datasets.common import _json_error, _service
-from system.auth import login_required
+from system.auth import admin_required, login_required
 
 
 @datasets_bp.route('/datasets/api/<name>/split', methods=['POST'])
@@ -27,8 +27,8 @@ def api_split(name: str):
         JSON response
     """
     data = request.get_json(silent=True) or {}
-    ratio = float(data.get('val_ratio') or 0.2)
     try:
+        ratio = float(data.get('val_ratio') or 0.2)
         result = _service().auto_split(name, val_ratio=ratio)
     except Exception as exc:
         return _json_error(str(exc))
@@ -58,7 +58,7 @@ def api_move_images(name: str):
 
 
 @datasets_bp.route('/datasets/api/<name>/images/delete', methods=['POST'])
-@login_required
+@admin_required
 def api_delete_images(name: str):
     """
     Delete images from the dataset.
@@ -71,7 +71,10 @@ def api_delete_images(name: str):
     """
     data = request.get_json(silent=True) or {}
     images = data.get('images') or []
-    removed = _service().delete_images(name, images)
+    try:
+        removed = _service().delete_images(name, images)
+    except ValueError as exc:
+        return _json_error(str(exc))
     return jsonify({'status': 'ok', 'removed': removed})
 
 
@@ -126,7 +129,10 @@ def api_list_images(name: str):
         page, per_page = 0, 0
 
     svc = _service()
-    images = svc.list_images(name, split=split, labeled=labeled_bool, class_filter=class_filter)
+    try:
+        images = svc.list_images(name, split=split, labeled=labeled_bool, class_filter=class_filter)
+    except FileNotFoundError:
+        return _json_error('Dataset not found', 404)
     total = len(images)
 
     if per_page > 0:

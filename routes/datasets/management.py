@@ -9,7 +9,7 @@ from flask import flash, jsonify, redirect, request, send_file, url_for
 
 from routes.datasets import datasets_bp
 from routes.datasets.common import _json_error, _service
-from system.auth import login_required
+from system.auth import admin_required, login_required
 from system.detection.metadata import sanitize_classes_list
 from system.utils.i18n import trans as translate
 from system.utils.utils import is_ajax
@@ -52,7 +52,7 @@ def api_create():
 
 
 @datasets_bp.route('/datasets/api/<name>', methods=['DELETE'])
-@login_required
+@admin_required
 def api_delete(name: str):
     """
     Delete a dataset.

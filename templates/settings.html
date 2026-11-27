@@ -286,7 +286,7 @@
                                         <section class="cv-form-section">
                                             <h3 class="cv-form-section__title">{{ trans(key.replace('_', ' ')|title) }}</h3>
                                             <div class="cv-form-section__body cv-form-grid cv-form-grid--users">
-                                                {% for username, password in value.items() %}
+                                                {% for username, user_entry in value.items() %}
                                                     <div class="cv-form-section cv-form-section--nested">
                                                         <div class="cv-form-section__subtitle d-flex align-items-center justify-content-between">
                                                             <div class="d-flex align-items-center gap-2">
@@ -301,8 +301,16 @@
                                                             <span class="badge bg-secondary-subtle text-secondary-emphasis font-monospace fs-3xs">@{{ username }}</span>
                                                         </div>
                                                         <div class="cv-form-section__body">
-                                                            {{ forms.input('users-' + username, '', trans('New password'), type='password') }}
+                                                            {{ forms.input('users-' + username + '-password', '', trans('New password'), type='password') }}
                                                             <span class="cv-form-hint">{{ trans('Leave blank to keep current password') }}</span>
+                                                            {% set current_role = (user_entry.get('role') if user_entry is mapping else None) or 'admin' %}
+                                                            <div class="mt-2">
+                                                                <label class="form-label small mb-1" for="users-{{ username }}-role">{{ trans('Role') }}</label>
+                                                                <select class="form-select form-select-sm" id="users-{{ username }}-role" name="users-{{ username }}-role">
+                                                                    <option value="admin" {% if current_role == 'admin' %}selected{% endif %}>{{ trans('Admin') }}</option>
+                                                                    <option value="user" {% if current_role != 'admin' %}selected{% endif %}>{{ trans('User') }}</option>
+                                                                </select>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 {% endfor %}

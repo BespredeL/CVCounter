@@ -131,7 +131,7 @@ class CounterLoop:
                 counter.logger.log_exception()
                 get_telemetry().track('stream_lost',
                                       {'location': counter.location, 'reason': 'exception', 'error': str(e)})
-                counter.events.notify(trans(f"Counter processing error: {e}"), 'danger')
+                counter.events.notify(f"{trans('Counter processing error')}: {e}", 'danger')
                 counter.events.status('error')
                 time.sleep(self.DEFAULT_PAUSED_SLEEP_TIME)
 

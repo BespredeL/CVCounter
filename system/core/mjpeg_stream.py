@@ -57,6 +57,7 @@ class MjpegBroadcaster:
         self.out_fps: float = 0.0
 
         self._viewers: int = 0
+        self._viewers_lock = threading.Lock()
         self._last_encode_time: float = 0.0
         self._out_count: int = 0
         self._out_tick: float = time.monotonic()
@@ -88,8 +89,9 @@ class MjpegBroadcaster:
         Returns:
             A generator that yields frames in the form of JPEG images.
         """
-        self._viewers += 1
-        self.watching = True
+        with self._viewers_lock:
+            self._viewers += 1
+            self.watching = True
         sent = False
         last_chunk: bytes | None = None
         try:
@@ -109,10 +111,11 @@ class MjpegBroadcaster:
         except Exception as e:
             self.logger.error(f'Error in get_frames: {e}')
         finally:
-            self._viewers = max(0, self._viewers - 1)
-            if self._viewers == 0:
-                self.watching = False
-                self.chunk = None
+            with self._viewers_lock:
+                self._viewers = max(0, self._viewers - 1)
+                if self._viewers == 0:
+                    self.watching = False
+                    self.chunk = None
 
     def maybe_encode(self, frame: np.ndarray) -> None:
         """
@@ -144,12 +147,21 @@ class MjpegBroadcaster:
         Returns:
             None
         """
-        if self._encode_queue is None:
-            return
-        try:
-            self._encode_queue.put_nowait(None)
-        except queue.Full:
-            pass
+        if self._encode_queue is not None:
+            try:
+                self._encode_queue.put_nowait(None)
+            except queue.Full:
+                try:
+                    self._encode_queue.get_nowait()
+                except queue.Empty:
+                    pass
+                try:
+                    self._encode_queue.put_nowait(None)
+                except queue.Full:
+                    pass
+        encode_thread = getattr(self, '_encode_thread', None)
+        if encode_thread is not None and encode_thread.is_alive():
+            encode_thread.join(timeout=2.0)
 
     def _ensure_encode_worker(self) -> None:
         """

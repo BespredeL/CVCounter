@@ -188,10 +188,19 @@ def _import_zip_bytes(data: bytes, dest_dir: Path, used: set[str]) -> tuple[list
     """
     imported: list[str] = []
     skipped = 0
+    max_entries = 10000
+    max_uncompressed_bytes = 1024 * 1024 * 1024  # 1 GiB
+    total_uncompressed = 0
     with zipfile.ZipFile(io.BytesIO(data)) as zf:
-        for info in zf.infolist():
+        infos = zf.infolist()
+        if len(infos) > max_entries:
+            raise ValueError(f"ZIP archive contains too many entries ({len(infos)} > {max_entries})")
+        for info in infos:
             if info.is_dir():
                 continue
+            total_uncompressed += max(0, int(info.file_size))
+            if total_uncompressed > max_uncompressed_bytes:
+                raise ValueError("ZIP archive uncompressed size exceeds 1 GiB limit")
             name = Path(info.filename).name
             if Path(name).suffix.lower() not in IMAGE_EXTENSIONS:
                 continue

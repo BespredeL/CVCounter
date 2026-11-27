@@ -556,20 +556,33 @@
                         levelStyle = 'color: #a78bfa; background: rgba(167,139,250,0.14);';
                     }
 
-                    if (searchQ) {
-                        const regex = new RegExp('(' + searchQ.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
-                        msg = msg.replace(regex, '<mark style="background:#fef08a;color:#1e293b;padding:0 2px;border-radius:2px;">$1</mark>');
-                    }
-
-                    return `<div class="cv-log-row py-0.5"><span class="text-secondary opacity-75 me-2">${ts}</span><span class="badge font-monospace px-1.5 py-0.5 me-2" style="${levelStyle}">${level}</span><span>${msg}</span></div>`;
+                    const rawMsg = m[3];
+                    const msgHtml = searchQ ? highlightRawText(rawMsg, searchQ) : escapeHtml(rawMsg);
+                    return `<div class="cv-log-row py-0.5"><span class="text-secondary opacity-75 me-2">${ts}</span><span class="badge font-monospace px-1.5 py-0.5 me-2" style="${levelStyle}">${level}</span><span>${msgHtml}</span></div>`;
                 } else {
-                    let escapedLine = escapeHtml(line);
-                    if (searchQ) {
-                        const regex = new RegExp('(' + searchQ.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
-                        escapedLine = escapedLine.replace(regex, '<mark style="background:#fef08a;color:#1e293b;padding:0 2px;border-radius:2px;">$1</mark>');
-                    }
-                    return `<div class="cv-log-row py-0.5 text-body-secondary">${escapedLine}</div>`;
+                    const lineHtml = searchQ ? highlightRawText(line, searchQ) : escapeHtml(line);
+                    return `<div class="cv-log-row py-0.5 text-body-secondary">${lineHtml}</div>`;
                 }
+            }
+
+            function highlightRawText(rawText, query) {
+                if (!query) return escapeHtml(rawText);
+                const regex = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+                let out = '';
+                let lastIndex = 0;
+                let match;
+                while ((match = regex.exec(rawText)) !== null) {
+                    if (match.index > lastIndex) {
+                        out += escapeHtml(rawText.slice(lastIndex, match.index));
+                    }
+                    out += `<mark style="background:#fef08a;color:#1e293b;padding:0 2px;border-radius:2px;">${escapeHtml(match[0])}</mark>`;
+                    lastIndex = match.index + match[0].length;
+                    if (match[0].length === 0) break;
+                }
+                if (lastIndex < rawText.length) {
+                    out += escapeHtml(rawText.slice(lastIndex));
+                }
+                return out;
             }
 
             function scrollToBottom() {

@@ -149,7 +149,7 @@ def validate_api_key(key: Optional[str], required_role: str = 'read') -> Tuple[
     if not matched_key.get('enabled', True):
         return False, None, "API key has been disabled"
 
-    key_role = matched_key.get('role', 'read').lower()
+    key_role = (matched_key.get('role') or 'read').lower()
     key_level = ROLE_HIERARCHY.get(key_role, 1)
 
     if key_level < required_level:

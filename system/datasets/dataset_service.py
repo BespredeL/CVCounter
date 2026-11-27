@@ -516,6 +516,16 @@ class DatasetService:
                 return path
         raise FileNotFoundError(f'Image not found: {image_name}')
 
+    @staticmethod
+    def _safe_image_name(image_name: str) -> str:
+        """Ensure image_name is a plain filename with no directory traversal."""
+        if not image_name or '/' in image_name or '\\' in image_name:
+            raise ValueError(f'Invalid image name: {image_name!r}')
+        cleaned = Path(image_name).name
+        if not cleaned or cleaned in ('.', '..') or cleaned != image_name:
+            raise ValueError(f'Invalid image name: {image_name!r}')
+        return cleaned
+
     def find_image_split(self, name: str, image_name: str) -> str:
         """
         Find the split for an image.
@@ -527,9 +537,10 @@ class DatasetService:
         Returns:
             str: The split for the image
         """
+        safe_name = self._safe_image_name(image_name)
         root = self.root(name)
         for sp in SPLITS:
-            if (root / 'images' / sp / image_name).is_file():
+            if (root / 'images' / sp / safe_name).is_file():
                 return sp
         raise FileNotFoundError(f'Image not found: {image_name}')
 
@@ -918,7 +929,10 @@ class DatasetService:
         Returns:
             Path: The path to the created ZIP archive
         """
-        self.export_for_training(name, dataset_format='both')
+        meta = self.load_meta(name)
+        task = (meta.get('task') or 'detect').strip().lower()
+        export_fmt = 'both' if task in ('detect', 'segment') else 'yolo'
+        self.export_for_training(name, dataset_format=export_fmt)
         root = self.root(name)
         zip_path = root / f'{self._safe_name(name)}_yolo.zip'
         cfg_dir = resolve_training_paths(self.project_root)[0]

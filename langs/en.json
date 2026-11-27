@@ -1744,5 +1744,14 @@
   "Installation ID": "Installation ID",
   "Select from existing models": "Select from existing models",
   "Installed project models": "Installed project models",
-  "Select model": "Select model"
+  "Select model": "Select model",
+  "Failed to switch indicator mode": "Failed to switch indicator mode",
+  "error": "error",
+  "The selected model cannot be exported with this provider.": "The selected model cannot be exported with this provider.",
+  "The selected export provider is unavailable.": "The selected export provider is unavailable.",
+  "Model capabilities could not be resolved.": "Model capabilities could not be resolved.",
+  "Loading": "Loading",
+  "Role": "Role",
+  "Admin": "Admin",
+  "User": "User"
 }

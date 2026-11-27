@@ -500,7 +500,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         setTimeout(() => {
             alertContainer?.replaceChildren();
-            location.reload();
         }, 1000 * 60 * 15);
     });
 
@@ -680,7 +679,7 @@ function initSystemDoctor() {
             container.innerHTML = `
                 <div class="alert alert-danger mb-0 d-flex align-items-center gap-2">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-x-circle-fill flex-shrink-0" viewBox="0 0 16 16"><path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0M5.354 4.646a.5.5 0 1 0-.708.708L7.293 8l-2.647 2.646a.5.5 0 0 0 .708.708L8 8.707l2.646 2.647a.5.5 0 0 0 .708-.708L8.707 8l2.647-2.646a.5.5 0 0 0-.708-.708L8 7.293z"/></svg>
-                    <div>${t("Failed to run diagnostics")}: ${err.message}</div>
+                    <div>${escapeHtml(t("Failed to run diagnostics"))}: ${escapeHtml(err.message)}</div>
                 </div>`;
         } finally {
             btn.disabled = false;
@@ -866,7 +865,7 @@ function renderDoctorCheckDetails(c, t) {
                     ? "bg-body-tertiary text-body border"
                     : "bg-danger-subtle text-danger border border-danger-subtle";
                 const sizeBadge = isOk
-                    ? `<span class="badge bg-secondary-subtle text-body-secondary border ms-1">${it.size_mb ? (typeof it.size_mb === "number" ? `${it.size_mb} MB` : it.size_mb) : ""}</span>`
+                    ? `<span class="badge bg-secondary-subtle text-body-secondary border ms-1">${it.size_mb ? escapeHtml(typeof it.size_mb === "number" ? `${it.size_mb} MB` : it.size_mb) : ""}</span>`
                     : `<span class="badge bg-danger text-white ms-1">${escapeHtml(t("NOT FOUND"))}</span>`;
                 const titleAttr = it.id ? `title="${escapeHtml(it.id)}"` : "";
 
@@ -951,11 +950,11 @@ function renderDoctorResults(container, data, t) {
                 <div class="ms-2 me-3 flex-grow-1">
                     <div class="fw-semibold d-flex align-items-center gap-2">
                         ${iconSvg}
-                        <span>${t(c.title)}</span>
+                        <span>${escapeHtml(t(c.title))}</span>
                     </div>
                     ${renderDoctorCheckDetails(c, t)}
                 </div>
-                <span><span class="badge ${badgeClass} rounded-pill text-uppercase">${c.status}</span></span>
+                <span><span class="badge ${badgeClass} rounded-pill text-uppercase">${escapeHtml(c.status)}</span></span>
             </li>`;
     }).join("");
 

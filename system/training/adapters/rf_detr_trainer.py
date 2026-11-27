@@ -267,6 +267,11 @@ class RFDETRTrainingProvider(BaseTrainingProvider):
     export_formats: tuple[str, ...] = ()
     BASE_MODELS = BASE_MODELS
 
+    def prepare(self, request: TrainingRequest) -> None:
+        super().prepare(request)
+        if not request.dataset_root.is_dir():
+            raise FileNotFoundError(f"RF-DETR dataset directory not found: {request.dataset_root}")
+
     def train(self, request: TrainingRequest) -> TrainingResult:
         if request.cancel_check and request.cancel_check():
             raise TrainingCancelledError("Training was cancelled before start.")
@@ -310,7 +315,7 @@ class RFDETRTrainingProvider(BaseTrainingProvider):
         if base_model:
             cand = Path(base_model)
             if not cand.is_file():
-                cand = self.models_dir() / base_model
+                cand = self.models_dir(request.project_root) / base_model
             if not cand.is_file() and self.supports_base_model(base_model):
                 try:
                     cand = self.download_base_model(base_model, progress_callback=request.progress_callback)

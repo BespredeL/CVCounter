@@ -95,8 +95,9 @@ def verify_credentials(username: str, password: str) -> bool:
     if not username or password is None:
         return False
     users = _users()
-    stored = users.get(username)
-    if not stored:
+    entry = users.get(username)
+    stored = entry.get('password') if isinstance(entry, dict) else entry
+    if not stored or not isinstance(stored, str):
         return False
     try:
         return bool(werkzeug_check_password_hash(stored, password))
@@ -163,7 +164,7 @@ def _safe_next_url(target: Optional[str]) -> Optional[str]:
     if not target:
         return None
     target = target.strip()
-    if not target.startswith('/') or target.startswith('//'):
+    if '\\' in target or not target.startswith('/') or target.startswith('//'):
         return None
     ref = urlparse(request.host_url)
     test = urlparse(urljoin(request.host_url, target))
@@ -210,8 +211,8 @@ def is_admin_user() -> bool:
     Return True if the current user has administrative privileges.
 
     If authentication is not configured/enabled, returns True (single-user local setup).
-    If authentication is enabled, returns True if the user is logged in as 'admin'
-    or if there is only one user configured in the system.
+    If authentication is enabled, checks explicit ``user_roles`` in config first
+    (``admin`` vs ``user``), falling back to ``username == "admin"`` or single-user mode.
 
     Returns:
         bool: True if admin privileges are granted.
@@ -222,7 +223,12 @@ def is_admin_user() -> bool:
     if not username:
         return False
     users = _users()
-    return username == "admin" or len(users) == 1
+    if len(users) == 1:
+        return True
+    entry = users.get(username)
+    if isinstance(entry, dict) and 'role' in entry:
+        return str(entry['role']).strip().lower() == 'admin'
+    return username == "admin"
 
 
 def admin_required(f):

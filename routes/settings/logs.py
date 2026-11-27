@@ -10,7 +10,7 @@ import os
 from flask import jsonify, request, send_file
 
 from routes.settings import settings_bp
-from system.auth import login_required
+from system.auth import admin_required
 from system.utils.bytesize import format_bytes
 from system.utils.i18n import trans as translate
 
@@ -35,7 +35,7 @@ def _resolve_app_log_path() -> str:
 
 
 @settings_bp.route('/settings/api/logs', methods=['GET'])
-@login_required
+@admin_required
 def api_get_logs():
     """
     Retrieve application log entries with optional line limit, level filtering, and search query.
@@ -50,6 +50,8 @@ def api_get_logs():
     """
     log_path = _resolve_app_log_path()
     lines_req = request.args.get('lines', 100, type=int)
+    if lines_req is None:
+        lines_req = 100
     lines_limit = max(10, min(lines_req, 2000))
     level_filter = (request.args.get('level') or '').strip().upper()
     search_q = (request.args.get('q') or '').strip().lower()
@@ -111,7 +113,7 @@ def api_get_logs():
 
 
 @settings_bp.route('/settings/api/logs/download', methods=['GET'])
-@login_required
+@admin_required
 def api_download_logs():
     """
     Download the main server log file as an attachment.
@@ -129,7 +131,7 @@ def api_download_logs():
 
 
 @settings_bp.route('/settings/api/logs/clear', methods=['POST'])
-@login_required
+@admin_required
 def api_clear_logs():
     """
     Clear/truncate the application log file.

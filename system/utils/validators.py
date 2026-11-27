@@ -52,6 +52,9 @@ class RequestValidator:
                 raise ValidationError(f"Field '{field_name}' is required", field_name)
             return 0
 
+        if isinstance(value, bool):
+            raise ValidationError(f"Field '{field_name}' must be an integer", field_name)
+
         try:
             int_value = int(value)
         except (ValueError, TypeError):
@@ -311,11 +314,14 @@ def validate_pending_counts_request(location: str, available_locations: list[str
 
     validated_location = validator.validate_location(location, available_locations)
 
-    if not request.form:
-        raise ValidationError("Request must contain form data")
+    data = request.get_json(silent=True)
+    if data is None:
+        data = request.form
+    if not data:
+        raise ValidationError("Request must contain form or JSON data")
 
     correct_count = validator.validate_integer(
-        request.form.get('correct_count'),
+        data.get('correct_count'),
         'correct_count',
         min_value=-9999999,
         max_value=9999999,
@@ -323,7 +329,7 @@ def validate_pending_counts_request(location: str, available_locations: list[str
     )
 
     defect_count = validator.validate_integer(
-        request.form.get('defect_count'),
+        data.get('defect_count'),
         'defect_count',
         min_value=0,
         max_value=9999999,
@@ -432,7 +438,10 @@ def validate_counting_area_payload(data: dict[str, Any]) -> dict[str, Any]:
                 color = item.get('color', data.get('counting_area_color'))
                 if color is None:
                     color = [67, 211, 255]
-                direction = _as_direction(item.get('direction'))
+                try:
+                    direction = _as_direction(item.get('direction'))
+                except ZoneShapeError as exc:
+                    raise ValidationError(f'{label}.direction must be a valid direction') from exc
                 validated_areas.append({
                     'points': points,
                     'color': normalize_color_value(color, f'{label}.color'),
@@ -450,7 +459,10 @@ def validate_counting_area_payload(data: dict[str, Any]) -> dict[str, Any]:
         area = data.get('counting_area')
         points = _validate_polygon_points(area, 'counting_area')
         color = data.get('counting_area_color', [67, 211, 255])
-        direction = _as_direction(data.get('direction'))
+        try:
+            direction = _as_direction(data.get('direction'))
+        except ZoneShapeError as exc:
+            raise ValidationError('direction must be a valid direction') from exc
         validated_areas.append({
             'points': points,
             'color': normalize_color_value(color, 'counting_area_color'),

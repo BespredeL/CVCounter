@@ -235,12 +235,6 @@ def _parse_yolo_matrix(
     box_format: str = 'auto',
 ) -> ParsedDetections:
     """Parse single-frame prediction matrix into boxes, confidences and class IDs."""
-    if prediction.shape[-1] == 6:
-        boxes = prediction[:, :4]
-        confidences = prediction[:, 4]
-        classes = prediction[:, 5].astype(np.int32)
-        return _convert_boxes(boxes, box_format), confidences, classes
-
     matrix = prediction[:, 5:] if has_objectness else prediction[:, 4:]
     classes = np.argmax(matrix, axis=1).astype(np.int32)
     confidences = matrix[np.arange(len(matrix)), classes]
@@ -289,16 +283,25 @@ def parse_yolo_outputs(
     """
     prediction = outputs if isinstance(outputs, ndarray) else _merge_outputs(list(outputs))
 
-    prediction = np.squeeze(prediction)
+    while prediction.ndim > 2 and prediction.shape[0] == 1:
+        prediction = prediction[0]
     if prediction.ndim == 3:
         prediction = prediction[0]
+    elif prediction.ndim == 1:
+        prediction = prediction.reshape(1, -1)
 
     # Transpose [channels, anchors] -> [anchors, channels] if needed
-    if prediction.shape[0] in (4, 5, 84, 85) and prediction.shape[0] < prediction.shape[1]:
+    # Raw YOLO anchor grids have many anchors (> 64), whereas e2e outputs have <= 64 columns.
+    if (
+        prediction.ndim == 2
+        and prediction.shape[0] < prediction.shape[1]
+        and prediction.shape[0] <= 256
+        and prediction.shape[1] > 64
+    ):
         prediction = prediction.transpose(1, 0)
 
     inferred_end2end = False
-    if prediction.shape[-1] >= 6 and prediction.shape[0] <= 1000:
+    if prediction.shape[-1] == 6 and prediction.shape[0] <= 300 and not has_objectness:
         boxes_xyxy = _convert_boxes(prediction[:, :4], box_format)
         confidences = prediction[:, 4].astype(np.float32)
         classes = prediction[:, 5].astype(np.int32)
@@ -443,7 +446,10 @@ def parse_detr_outputs(
 
     coordinates = box_coordinates
     if coordinates == 'auto':
-        coordinates = 'normalized' if float(np.max(boxes_xyxy)) <= 1.05 else 'input_pixels'
+        if len(boxes_xyxy) == 0:
+            coordinates = 'normalized'
+        else:
+            coordinates = 'normalized' if float(np.max(boxes_xyxy)) <= 1.05 else 'input_pixels'
     if coordinates == 'normalized':
         image_height, image_width = image_shape[:2]
         boxes_xyxy[:, [0, 2]] *= image_width

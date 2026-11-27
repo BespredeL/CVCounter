@@ -9,13 +9,13 @@ import re
 from flask import jsonify, request
 
 from routes.settings import settings_bp
-from system.auth import login_required
+from system.auth import admin_required
 from system.utils.app_context import get_app_context, refresh_app_context
 from system.utils.i18n import trans as translate
 
 
 @settings_bp.route('/settings/api/detections/add', methods=['POST'])
-@login_required
+@admin_required
 def api_add_detection():
     """
     Add a new camera detection configuration.
@@ -88,7 +88,7 @@ def api_add_detection():
 
 
 @settings_bp.route('/settings/api/detections/<location>/delete', methods=['POST'])
-@login_required
+@admin_required
 def api_delete_detection(location: str):
     """
     Delete a camera detection configuration and stop its running thread if active.
@@ -123,7 +123,7 @@ def api_delete_detection(location: str):
 
 
 @settings_bp.route('/settings/api/custom_fields/add', methods=['POST'])
-@login_required
+@admin_required
 def api_add_custom_field():
     """
     Add a new custom field either globally (under form.custom_fields)
@@ -204,7 +204,7 @@ def api_add_custom_field():
 
 
 @settings_bp.route('/settings/api/custom_fields/delete', methods=['POST'])
-@login_required
+@admin_required
 def api_delete_custom_field():
     """
     Delete a custom field from global form or from a specific detection.

@@ -466,6 +466,10 @@
         });
 
         exportModalEl.addEventListener('hidden.bs.modal', function () {
+            if (exportPollInterval) {
+                clearInterval(exportPollInterval);
+                exportPollInterval = null;
+            }
             if (document.querySelector('.modal.show')) {
                 document.body.classList.add('modal-open');
             }
