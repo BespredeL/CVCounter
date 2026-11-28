@@ -139,6 +139,118 @@
     margin-bottom: 0.35rem;
 }
 
+/* --- Workflow stepper & filter chips --- */
+.datasets-flow-steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.datasets-flow-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.22rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    background: var(--bs-tertiary-bg);
+    border: 1px solid var(--cv-border);
+    color: var(--bs-secondary-color);
+}
+
+.datasets-flow-step__num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 50%;
+    font-size: 0.68rem;
+    font-weight: 700;
+    background: rgba(var(--cv-accent-rgb, 34, 139, 230), 0.16);
+    color: var(--cv-accent, #38bdf8);
+}
+
+.dataset-filter-chip {
+    border: 1px solid var(--cv-border);
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-secondary-color);
+    border-radius: 999px;
+    padding: 0.22rem 0.65rem;
+    font-size: 0.76rem;
+    font-weight: 500;
+    transition: all 0.15s ease;
+    cursor: pointer;
+}
+
+.dataset-filter-chip:hover {
+    border-color: var(--cv-border-strong);
+    color: var(--bs-body-color);
+}
+
+.dataset-filter-chip.active {
+    background: rgba(var(--cv-accent-rgb, 34, 139, 230), 0.16);
+    border-color: var(--cv-accent, #38bdf8);
+    color: var(--cv-accent, #38bdf8);
+}
+
+/* --- Dataset Card Thumbnail --- */
+.dataset-card__thumb {
+    position: relative;
+    height: 118px;
+    background: var(--bs-tertiary-bg);
+    border-bottom: 1px solid var(--cv-border);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.dataset-card__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.25s ease;
+}
+
+.dataset-card:hover .dataset-card__thumb img {
+    transform: scale(1.03);
+}
+
+.dataset-card__thumb-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--bs-secondary-color);
+    opacity: 0.75;
+    font-size: 0.78rem;
+}
+
+.dataset-card__status-overlay {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    backdrop-filter: blur(6px);
+}
+
+/* --- Dataset Detail Tabs & Step Badges --- */
+.dataset-detail__tabs .nav-link.active .step-badge-num {
+    background: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+}
+
+.dataset-detail__tabs .step-badge-num--done {
+    background: rgba(16, 185, 129, 0.18) !important;
+    color: #34d399 !important;
+}
+
+[data-bs-theme="light"] .dataset-detail__tabs .step-badge-num--done {
+    color: #047857 !important;
+}
+
 .dataset-card {
     display: flex;
     flex-direction: column;

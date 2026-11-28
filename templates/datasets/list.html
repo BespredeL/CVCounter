@@ -26,6 +26,12 @@
 
     <div class="page-content datasets-hub" id="datasets-page"
          data-create-url="{{ url_for('datasets.api_create') }}">
+        {% set ns = namespace(total_frames=0, total_unlabeled=0) %}
+        {% for ds in datasets %}
+            {% set ns.total_frames = ns.total_frames + (ds.total or 0) %}
+            {% set ns.total_unlabeled = ns.total_unlabeled + (ds.unlabeled or 0) %}
+        {% endfor %}
+
         <!-- Top Toolbar & Filter Card -->
         <div class="cv-card p-3 mb-4 shadow-sm datasets-hub__intro">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
@@ -43,10 +49,28 @@
                                   id="datasets-count-badge" title="{{ trans('Datasets') }}">
                                 {{ datasets|length }}
                             </span>
+                            {% if datasets %}
+                                <span class="badge bg-body-tertiary text-body-secondary border small fw-normal">
+                                    {{ trans('Total frames') }}: <strong class="text-body">{{ ns.total_frames }}</strong>
+                                </span>
+                                {% if ns.total_unlabeled > 0 %}
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle small fw-normal">
+                                        {{ trans('To label') }}: <strong>{{ ns.total_unlabeled }}</strong>
+                                    </span>
+                                {% endif %}
+                            {% endif %}
                         </div>
-                        <p class="dataset-hint text-body-secondary small mb-0">
-                            {{ trans('Typical flow: create dataset → import frames → annotate → train → apply weights to a counter.') }}
-                        </p>
+                        <div class="datasets-flow-steps mt-1">
+                            <span class="datasets-flow-step"><span class="datasets-flow-step__num">1</span>{{ trans('Create') }}</span>
+                            <span class="text-body-tertiary small">&rarr;</span>
+                            <span class="datasets-flow-step"><span class="datasets-flow-step__num">2</span>{{ trans('Import') }}</span>
+                            <span class="text-body-tertiary small">&rarr;</span>
+                            <span class="datasets-flow-step"><span class="datasets-flow-step__num">3</span>{{ trans('Annotate') }}</span>
+                            <span class="text-body-tertiary small">&rarr;</span>
+                            <span class="datasets-flow-step"><span class="datasets-flow-step__num">4</span>{{ trans('Train') }}</span>
+                            <span class="text-body-tertiary small">&rarr;</span>
+                            <span class="datasets-flow-step"><span class="datasets-flow-step__num">5</span>{{ trans('Apply weights') }}</span>
+                        </div>
                     </div>
                 </div>
 
@@ -73,13 +97,56 @@
                     </button>
                 </div>
             </div>
+
+            {% if datasets %}
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 mt-3 border-top">
+                    <div class="d-flex flex-wrap align-items-center gap-1">
+                        <button type="button" class="dataset-filter-chip active" data-filter-task="all">{{ trans('All') }}</button>
+                        {% for task_opt in ['detect', 'segment', 'classify', 'pose'] %}
+                            <button type="button" class="dataset-filter-chip" data-filter-task="{{ task_opt }}">{{ task_opt }}</button>
+                        {% endfor %}
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-1">
+                        <button type="button" class="dataset-filter-chip active" data-filter-status="all">{{ trans('All') }}</button>
+                        <button type="button" class="dataset-filter-chip" data-filter-status="needs_labeling">{{ trans('Needs labeling') }}</button>
+                        <button type="button" class="dataset-filter-chip" data-filter-status="ready">{{ trans('Ready to train') }}</button>
+                        <button type="button" class="dataset-filter-chip" data-filter-status="empty">{{ trans('Empty') }}</button>
+                    </div>
+                </div>
+            {% endif %}
         </div>
 
         <div class="row g-3" id="datasets-grid">
             {% for ds in datasets %}
-                <div class="col-12 col-md-6 col-xl-4 dataset-item-col dataset-col"
+                {% set ds_status = 'empty' if (ds.total or 0) == 0 else ('needs_labeling' if (ds.unlabeled or 0) > 0 else 'ready') %}
+                <div class="col-12 col-md-6 col-xl-3 dataset-item-col dataset-col"
+                     data-task="{{ ds.task or 'detect' }}"
+                     data-status="{{ ds_status }}"
                      data-search="{{ (ds.display_name or ds.name)|lower }} {{ ds.name|lower }} {{ (ds.classes or [])|join(' ')|lower }}">
                     <article class="cv-card dataset-card h-100 shadow-sm transition-card">
+                        <a href="{{ url_for('datasets.dataset_detail', name=ds.name) }}" class="dataset-card__thumb text-decoration-none">
+                            {% if ds.preview_image %}
+                                <img src="{{ url_for('datasets.api_image_file', name=ds.name, image_name=ds.preview_image) }}"
+                                     alt="{{ ds.display_name or ds.name }}" loading="lazy">
+                            {% else %}
+                                <div class="dataset-card__thumb-placeholder">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-images" viewBox="0 0 16 16" aria-hidden="true">
+                                        <path d="M4.502 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3"/>
+                                        <path d="M14.002 13a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2V5A2 2 0 0 1 2 3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-1.998 2M14 2H4a1 1 0 0 0-1 1h9.002a2 2 0 0 1 2 2v7A1 1 0 0 0 15 11V3a1 1 0 0 0-1-1M2.002 4a1 1 0 0 0-1 1v8l2.646-2.354a.5.5 0 0 1 .63-.062l2.66 1.773 3.71-3.71a.5.5 0 0 1 .577-.094l1.777 1.947V5a1 1 0 0 0-1-1z"/>
+                                    </svg>
+                                    <span>{{ trans('No frames') }}</span>
+                                </div>
+                            {% endif %}
+                            <span class="dataset-card__status-overlay badge {% if ds_status == 'ready' %}bg-success-subtle text-success border border-success-subtle{% elif ds_status == 'needs_labeling' %}bg-warning-subtle text-warning border border-warning-subtle{% else %}bg-secondary-subtle text-secondary border border-secondary-subtle{% endif %}">
+                                {% if ds_status == 'ready' %}
+                                    {{ trans('Ready to train') }}
+                                {% elif ds_status == 'needs_labeling' %}
+                                    {{ trans('Needs labeling') }}
+                                {% else %}
+                                    {{ trans('Empty') }}
+                                {% endif %}
+                            </span>
+                        </a>
                         <div class="card-body d-flex flex-column">
                             <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                                 <div class="min-w-0">
@@ -159,7 +226,7 @@
                                         <span class="badge bg-body-secondary text-body-secondary fs-2xs">+{{ (ds.classes|length) - 4 }}</span>
                                     {% endif %}
                                     {% if not ds.classes %}
-                                        <span class="text-body-secondary small">-</span>
+                                        <span class="badge bg-body-tertiary text-body-secondary border fs-2xs">{{ trans('No classes') }}</span>
                                     {% endif %}
                                 </div>
                             </div>
@@ -168,6 +235,17 @@
                             <div class="btn-group btn-group-sm">
                                 <a class="btn btn-outline-secondary"
                                    href="{{ url_for('datasets.dataset_detail', name=ds.name) }}">{{ trans('Open') }}</a>
+                                {% if ds_status == 'ready' %}
+                                    <a class="btn btn-outline-secondary"
+                                       href="{{ url_for('datasets.dataset_annotate', name=ds.name) }}"
+                                       title="{{ trans('Annotate') }}">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor"
+                                             class="bi bi-pencil-square" viewBox="0 0 16 16" aria-hidden="true">
+                                            <path d="M15.502 1.94a.5.5 0 0 1 0 .706L14.459 3.69l-2-2L13.502.646a.5.5 0 0 1 .707 0l1.293 1.293zm-1.75 2.456-2-2L4.939 9.21a.5.5 0 0 0-.121.196l-.805 2.414a.25.25 0 0 0 .316.316l2.414-.805a.5.5 0 0 0 .196-.12l6.8-6.8z"/>
+                                            <path fill-rule="evenodd" d="M1 13.5A1.5 1.5 0 0 0 2.5 15h11a1.5 1.5 0 0 0 1.5-1.5v-6a.5.5 0 0 0-1 0v6a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5H9a.5.5 0 0 0 0-1H2.5A1.5 1.5 0 0 0 1 2.5z"/>
+                                        </svg>
+                                    </a>
+                                {% endif %}
                                 <a class="btn btn-outline-secondary"
                                    href="{{ url_for('datasets.api_export_zip', name=ds.name) }}"
                                    title="{{ trans('Export ZIP') }}">
@@ -184,16 +262,35 @@
                                     </svg>
                                 </button>
                             </div>
-                            <a class="btn btn-sm btn-primary d-flex align-items-center gap-1"
-                               href="{{ url_for('datasets.dataset_annotate', name=ds.name) }}">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor"
-                                     class="bi bi-pencil-square" viewBox="0 0 16 16" aria-hidden="true">
-                                    <path d="M15.502 1.94a.5.5 0 0 1 0 .706L14.459 3.69l-2-2L13.502.646a.5.5 0 0 1 .707 0l1.293 1.293zm-1.75 2.456-2-2L4.939 9.21a.5.5 0 0 0-.121.196l-.805 2.414a.25.25 0 0 0 .316.316l2.414-.805a.5.5 0 0 0 .196-.12l6.8-6.8z"/>
-                                    <path fill-rule="evenodd"
-                                          d="M1 13.5A1.5 1.5 0 0 0 2.5 15h11a1.5 1.5 0 0 0 1.5-1.5v-6a.5.5 0 0 0-1 0v6a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5H9a.5.5 0 0 0 0-1H2.5A1.5 1.5 0 0 0 1 2.5z"/>
-                                </svg>
-                                <span>{{ trans('Annotate') }}</span>
-                            </a>
+                            {% if ds_status == 'empty' %}
+                                <a class="btn btn-sm btn-primary d-flex align-items-center gap-1"
+                                   href="{{ url_for('datasets.dataset_detail', name=ds.name) }}#frames">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-upload" viewBox="0 0 16 16" aria-hidden="true">
+                                        <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/>
+                                        <path d="M7.646 1.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 2.707V11.5a.5.5 0 0 1-1 0V2.707L5.354 4.854a.5.5 0 1 1-.708-.708z"/>
+                                    </svg>
+                                    <span>{{ trans('Import frames') }}</span>
+                                </a>
+                            {% elif ds_status == 'ready' %}
+                                <a class="btn btn-sm btn-success d-flex align-items-center gap-1"
+                                   href="{{ url_for('datasets.dataset_detail', name=ds.name) }}#train">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-cpu" viewBox="0 0 16 16" aria-hidden="true">
+                                        <path d="M5 0a.5.5 0 0 1 .5.5V2h1V.5a.5.5 0 0 1 1 0V2h1V.5a.5.5 0 0 1 1 0V2h1V.5a.5.5 0 0 1 1 0V2A2.5 2.5 0 0 1 14 4.5h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14a2.5 2.5 0 0 1-2.5 2.5v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14A2.5 2.5 0 0 1 2 11.5H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2A2.5 2.5 0 0 1 4.5 2V.5A.5.5 0 0 1 5 0m-.5 3A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13h7a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 11.5 3z"/>
+                                    </svg>
+                                    <span>{{ trans('Train') }}</span>
+                                </a>
+                            {% else %}
+                                <a class="btn btn-sm btn-primary d-flex align-items-center gap-1"
+                                   href="{{ url_for('datasets.dataset_annotate', name=ds.name) }}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor"
+                                         class="bi bi-pencil-square" viewBox="0 0 16 16" aria-hidden="true">
+                                        <path d="M15.502 1.94a.5.5 0 0 1 0 .706L14.459 3.69l-2-2L13.502.646a.5.5 0 0 1 .707 0l1.293 1.293zm-1.75 2.456-2-2L4.939 9.21a.5.5 0 0 0-.121.196l-.805 2.414a.25.25 0 0 0 .316.316l2.414-.805a.5.5 0 0 0 .196-.12l6.8-6.8z"/>
+                                        <path fill-rule="evenodd"
+                                              d="M1 13.5A1.5 1.5 0 0 0 2.5 15h11a1.5 1.5 0 0 0 1.5-1.5v-6a.5.5 0 0 0-1 0v6a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5H9a.5.5 0 0 0 0-1H2.5A1.5 1.5 0 0 0 1 2.5z"/>
+                                    </svg>
+                                    <span>{{ trans('Annotate') }} ({{ ds.unlabeled }})</span>
+                                </a>
+                            {% endif %}
                         </div>
                     </article>
                 </div>

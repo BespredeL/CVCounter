@@ -20,6 +20,7 @@ from routes.datasets.common import (
     cv2,
 )
 from system.auth import login_required
+from system.datasets.dataset_service import _normalize_split
 from system.utils.app_context import get_app_context
 from system.utils.i18n import trans as translate
 
@@ -88,7 +89,7 @@ def api_capture_camera(name: str):
     data = request.get_json(silent=True) or request.form or {}
     location = (data.get('location') or '').strip()
     try:
-        split = _service()._normalize_split((data.get('split') or 'inbox').strip())
+        split = _normalize_split((data.get('split') or 'inbox').strip())
     except ValueError as exc:
         return _json_error(str(exc))
     if not location:
@@ -144,7 +145,7 @@ def api_interval_camera(name: str):
     location = (data.get('location') or '').strip()
     action = (data.get('action') or 'start').strip().lower()
     try:
-        split = _service()._normalize_split((data.get('split') or 'inbox').strip())
+        split = _normalize_split((data.get('split') or 'inbox').strip())
         interval_sec = float(data.get('interval') or 2.0)
         max_frames = int(data.get('max_frames') or 30)
     except (ValueError, TypeError) as exc:
@@ -297,7 +298,7 @@ def api_import_recording(name: str):
     try:
         every_n = int(data.get('every_n') or 10)
         max_frames = int(data.get('max_frames') or 500)
-        split = _service()._normalize_split((data.get('split') or 'inbox').strip())
+        split = _normalize_split((data.get('split') or 'inbox').strip())
     except (ValueError, TypeError) as exc:
         return _json_error(str(exc))
     try:

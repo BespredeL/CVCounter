@@ -1775,5 +1775,17 @@
   "Help API reports": "Query paginated saved reports with location and active filters, inspect report details, or delete reports (admin role).",
   "Inbox storage folder": "Inbox storage folder",
   "Auto recording": "Auto recording",
-  "Idle timeout": "Idle timeout"
+  "Idle timeout": "Idle timeout",
+  "Import frames": "Import frames",
+  "Train": "Train",
+  "Empty": "Empty",
+  "Needs labeling": "Needs labeling",
+  "Ready to train": "Ready to train",
+  "No classes": "No classes",
+  "No frames": "No frames",
+  "Total frames": "Total frames",
+  "To label": "To label",
+  "Create": "Create",
+  "Import": "Import",
+  "Apply weights": "Apply weights"
 }

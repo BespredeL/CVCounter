@@ -280,23 +280,53 @@
         const emptyResults = document.getElementById('no-search-results');
         const countBadge = document.getElementById('datasets-count-badge');
         const allCols = document.querySelectorAll('.dataset-item-col');
+        const taskFilterChips = document.querySelectorAll('.dataset-filter-chip[data-filter-task]');
+        const statusFilterChips = document.querySelectorAll('.dataset-filter-chip[data-filter-status]');
         const totalDatasets = allCols.length;
+        let activeTaskFilter = 'all';
+        let activeStatusFilter = 'all';
 
-        searchInput?.addEventListener('input', (e) => {
-            const query = (e.target.value || '').trim().toLowerCase();
+        function applyDatasetFilters() {
+            const query = (searchInput?.value || '').trim().toLowerCase();
             let visibleCount = 0;
             allCols.forEach((col) => {
                 const searchData = col.dataset.search || '';
-                const match = !query || searchData.includes(query);
+                const task = col.dataset.task || 'detect';
+                const status = col.dataset.status || 'empty';
+                const matchSearch = !query || searchData.includes(query);
+                const matchTask = activeTaskFilter === 'all' || task === activeTaskFilter;
+                const matchStatus = activeStatusFilter === 'all' || status === activeStatusFilter;
+                const match = matchSearch && matchTask && matchStatus;
                 col.style.display = match ? '' : 'none';
                 if (match) visibleCount += 1;
             });
             if (emptyResults) {
-                emptyResults.classList.toggle('d-none', visibleCount > 0);
+                emptyResults.classList.toggle('d-none', visibleCount > 0 || totalDatasets === 0);
             }
             if (countBadge) {
-                countBadge.textContent = query ? `${visibleCount} / ${totalDatasets}` : `${totalDatasets}`;
+                const isFiltered = query || activeTaskFilter !== 'all' || activeStatusFilter !== 'all';
+                countBadge.textContent = isFiltered ? `${visibleCount} / ${totalDatasets}` : `${totalDatasets}`;
             }
+        }
+
+        searchInput?.addEventListener('input', applyDatasetFilters);
+
+        taskFilterChips.forEach((chip) => {
+            chip.addEventListener('click', () => {
+                taskFilterChips.forEach((c) => c.classList.remove('active'));
+                chip.classList.add('active');
+                activeTaskFilter = chip.dataset.filterTask || 'all';
+                applyDatasetFilters();
+            });
+        });
+
+        statusFilterChips.forEach((chip) => {
+            chip.addEventListener('click', () => {
+                statusFilterChips.forEach((c) => c.classList.remove('active'));
+                chip.classList.add('active');
+                activeStatusFilter = chip.dataset.filterStatus || 'all';
+                applyDatasetFilters();
+            });
         });
 
         // Dataset card delete handler on list page
@@ -1130,8 +1160,9 @@
     /* --- Smart Guide Banner Actions --- */
     document.getElementById('btn-guide-collect')?.addEventListener('click', () => {
         document.getElementById('tab-btn-frames')?.click();
-        const camCard = document.querySelector('#tab-frames .cv-card.border-primary');
-        if (camCard) camCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.getElementById('import-tab-live')?.click();
+        const tabsEl = document.getElementById('import-source-tabs');
+        if (tabsEl) tabsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
     document.getElementById('btn-guide-train')?.addEventListener('click', () => {

@@ -428,12 +428,15 @@ class DatasetService:
             ann_dir = root / 'annotations'
             ann_stems = {p.stem for p in ann_dir.glob('*.json')} if ann_dir.is_dir() else set()
             labeled = 0
+            preview_image = None
             for sp in SPLITS:
                 images_dir = root / 'images' / sp
                 if not images_dir.is_dir():
                     continue
                 for p in images_dir.iterdir():
                     if p.suffix.lower() in IMAGE_EXTENSIONS:
+                        if preview_image is None:
+                            preview_image = p.name
                         if p.stem in ann_stems and store.is_labeled(p.name, task):
                             labeled += 1
             unlabeled = max(0, total - labeled)
@@ -453,6 +456,7 @@ class DatasetService:
                 'labeled_pct': labeled_pct,
                 'by_split': by_split,
                 'per_class': per_class,
+                'preview_image': preview_image,
                 'inbox_path': str((self.root(name) / 'images' / 'inbox').resolve()),
                 'created_at': meta.get('created_at'),
                 'updated_at': meta.get('updated_at'),
