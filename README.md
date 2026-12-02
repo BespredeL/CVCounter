@@ -1,78 +1,78 @@
-# CVCounter - Система детекции и подсчёта объектов
+# CVCounter - Real-Time Object Detection & Counting System
 
 [![Website](https://img.shields.io/badge/website-cvcounter.createdby.ru-4dabf7.svg)](https://cvcounter.createdby.ru)
 [![Author](https://img.shields.io/badge/author-bespredel.name-8a2be2.svg)](https://bespredel.name)
-[![Readme EN](https://img.shields.io/badge/README-EN-blue.svg)](https://github.com/BespredeL/CVCounter/blob/master/README_EN.md)
-[![Readme RU](https://img.shields.io/badge/README-RU-blue.svg)](https://github.com/BespredeL/CVCounter/blob/master/README.md)
+[![Readme EN](https://img.shields.io/badge/README-EN-blue.svg)](https://github.com/BespredeL/CVCounter/blob/master/README.md)
+[![Readme RU](https://img.shields.io/badge/README-RU-blue.svg)](https://github.com/BespredeL/CVCounter/blob/master/README_RU.md)
 [![GitHub license](https://img.shields.io/badge/license-AGPL--3.0-458a7b.svg)](https://github.com/BespredeL/CVCounter/blob/master/LICENSE)
 
-🧠 Готовая система компьютерного зрения для детекции, трекинга и подсчёта объектов в реальном времени.
+🧠 Production-ready computer vision system for real-time object detection, tracking, and counting.
 
-CVCounter — это гибкая и производительная веб-система компьютерного зрения для анализа видеопотоков. Решение разворачивается в виде локального веб-сервиса на Flask, что избавляет от необходимости устанавливать клиентское ПО на рабочие места операторов.
+CVCounter is a flexible and high-performance web-based computer vision system designed for live video stream analysis. Delivered as a self-hosted Flask web application, it eliminates the need to install any client-side software on operator workstations.
 
 ---
 
-## ✨ Возможности
+## ✨ Features
 
-- 🎯 **Детекция и трекинг:** отслеживание объектов и подсчёт в реальном времени в одной или нескольких настраиваемых зонах с фильтрацией направления движения (8 векторов).
-- 🎥 **Источники видео:** поддержка RTSP-потоков, USB/веб-камер и локальных видеофайлов, автоматическая запись видео по событиям детекции.
-- 🏷️ **Классификация:** подсчёт с разбивкой по классам объектов и гибкая фильтрация классов.
-- 📚 **Работа с датасетами:** импорт кадров (из потока, архивов ZIP, записей), разметка боксов и полигонов, выгрузка в YOLO и COCO, обучение через подключаемые training provider-ы (Ultralytics YOLO, torchvision) и применение обученных весов.
-- 🧠 **Мультиархитектурная платформа Object Detection:** независимый Detection Engine с поддержкой архитектур **Ultralytics YOLO**, **Roboflow RF-DETR**, **Peterande D-FINE** и **OpenMMLab RTMDet**, а также универсального ONNX Runtime. Подробнее: [`docs/multi_architecture_guide.md`](docs/multi_architecture_guide.md).
-- ⚡ **Аппаратные бэкенды инференса:** полноценная поддержка PyTorch CUDA, PyTorch CPU, ONNX Runtime (CPU/CUDA) и NVIDIA TensorRT FP16.
-- 🏋️ **Training Engine & Fine-tuning:** независимая подсистема обучения и дообучения моделей на пользовательских датасетах, сохранение и загрузка checkpoints (`best.pth`, `last.pth`), валидация и экспорт в ONNX.
-- 📁 **Dataset Engine:** валидация датасетов (YOLO TXT и COCO JSON), контроль границ боксов, предотвращение утечек данных между последовательностями видео и двухсторонняя конвертация.
-- 📊 **Отчёты и аналитика:** история партий и смен, статистика по классам, просмотр сохранённых медиа, экспорт и печать отчётов в формате A4.
-- 🚀 **Автоустановка в один клик:** скрипт автоматически определяет GPU (NVIDIA CUDA, AMD DirectML, Intel OpenVINO) и настраивает изолированное окружение.
-- 🛠️ **Управление рантаймами:** диагностика доступности аппаратного ускорения и доустановка библиотек инференса прямо из интерфейса.
-- 🔌 **REST API v1:** полноценный программный интерфейс для интеграции с CRM, 1С, Telegram-ботами и внешними сервисами (аутентификация по API-ключам, роли доступа, управление камерами, отчёты и моментальные снимки). Подробнее: [`docs/api.md`](docs/api.md).
-- 🔐 **Веб-интерфейс:** авторизация пользователей, удобный редактор зон подсчёта, динамические поля формы партии, журнал событий и статус системы.
+- 🎯 **Detection & Tracking:** Robust object tracking and real-time counting across single or multiple customizable polygon zones with motion direction filtering (8 vectors).
+- 🎥 **Video Sources:** Support for RTSP network streams, USB/webcams, and local video files, with automatic event-driven video recording.
+- 🏷️ **Classification:** Object counting broken down by classes with flexible class filtering.
+- 📚 **Dataset Management:** In-browser frame capture (from stream, ZIP upload, recordings), bounding box/polygon annotation, YOLO + COCO export, training through pluggable training providers (Ultralytics YOLO, torchvision), and one-click deployment of trained weights.
+- 🧠 **Multi-Architecture Object Detection Platform:** Pluggable Detection Engine supporting **Ultralytics YOLO**, **Roboflow RF-DETR**, **Peterande D-FINE**, and **OpenMMLab RTMDet**, alongside generic ONNX Runtime. Read more: [`docs/multi_architecture_guide.md`](docs/multi_architecture_guide.md).
+- ⚡ **Multi-Backend Inference:** PyTorch CUDA, PyTorch CPU, ONNX Runtime (CPU/CUDA), and NVIDIA TensorRT FP16 acceleration.
+- 🏋️ **Training Engine & Fine-tuning:** Independent background training subsystem with checkpoint management (`best.pth`, `last.pth`), progress tracking, validation, and ONNX export.
+- 📁 **Dataset Engine:** Dataset validation (YOLO TXT & COCO JSON), boundary checks, sequence data leakage prevention, and lossless two-way conversion.
+- 📊 **Reports & Analytics:** Batch and shift history, class breakdowns, saved media viewer, and export/printing in A4 format.
+- 🚀 **1-Click Automated Setup:** Installer automatically detects GPUs (NVIDIA CUDA, AMD DirectML, Intel OpenVINO) and configures the environment.
+- 🛠️ **Runtime Management:** Hardware acceleration diagnostics and one-click installation of missing inference libraries directly from the UI.
+- 🔌 **REST API v1:** Full programmatic interface for integrations with CRM, ERP, Telegram bots, and external systems (API key authentication, access roles, counter controls, report queries, and camera snapshots). Read more: [`docs/api.md`](docs/api.md).
+- 🔐 **Web Interface:** User authentication, visual zone editor, dynamic batch form fields, event logs, and real-time system diagnostics.
 
 > [!TIP]
-> **Анонимная телеметрия:**  
-> В проект включена отправка анонимных данных об ошибках и стабильности для помощи в развитии проекта (включена по умолчанию, можно отключить в настройках: `telemetry.enabled: false`).  
-> Кадры с камер, URL видеопотоков и пароли **никогда не отправляются**.  
-> Подробнее: [`docs/telemetry_api.md`](docs/telemetry_api.md).
+> **Anonymous Telemetry:**  
+> The application includes anonymous error and stability diagnostics to help improve the project (enabled by default; can be disabled anytime in settings: `telemetry.enabled: false`).  
+> Video frames, camera URLs, and passwords are **never sent**.  
+> Read more: [`docs/telemetry_api.md`](docs/telemetry_api.md).
 
 ---
 
-## 🚀 Применение
+## 🚀 Use Cases
 
-- 🏭 **Производство и склады:** подсчёт готовой продукции на конвейере, контроль тары и паллет.
-- 🏬 **Ритейл и ТЦ:** подсчёт посетителей, контроль очередей и анализ трафика.
-- 🚗 **Транспорт и парковки:** учёт автомобилей, интенсивность движения.
-- 🛡️ **Безопасность:** контроль пересечения периметра и запретных зон.
+- 🏭 **Manufacturing & Logistics:** Counting products on conveyor belts, monitoring crates and pallets.
+- 🏬 **Retail & Malls:** Customer counting, queue monitoring, and foot-traffic analytics.
+- 🚗 **Traffic & Parking:** Vehicle counting and flow analysis.
+- 🛡️ **Security & Surveillance:** Perimeter crossing and restricted area monitoring.
 
 ---
 
-## 🧠 Как это работает
+## 🧠 How It Works
 
 ```mermaid
 flowchart LR
-    A[Видеопоток<br>RTSP / Камера / Файл] --> B[Детекция объектов<br>YOLO / ONNX / DETR]
-    B --> C[Трекинг<br>Присвоение ID]
-    C --> D{Пересечение<br>зон подсчёта}
-    D -- Да --> E[Фиксация подсчёта<br>Классы / Партии]
-    E --> F[Веб-интерфейс,<br>Отчёты и Запись медиа]
+    A[Video Stream<br>RTSP / Camera / File] --> B[Object Detection<br>YOLO / ONNX / DETR]
+    B --> C[Tracker<br>Assign Track ID]
+    C --> D{Zone<br>Intersection?}
+    D -- Yes --> E[Record Count<br>Classes / Batches]
+    E --> F[Web UI,<br>Reports & Media Storage]
 ```
 
-1. **Захват видеопотока:** непрерывное чтение кадров с камеры или файла.
-2. **Инференс:** поиск объектов с помощью выбранной модели.
-3. **Трекинг:** присвоение устойчивых трек-номеров объектам между кадрами.
-4. **Контроль зон:** фиксация объекта при входе в любую из заданных полигональных зон.
-5. **Учёт и сохранение:** обновление счётчиков, разбивка по классам и сохранение в базу данных и отчёты.
+1. **Video Ingestion:** Continuous frame reading from an IP camera, webcam, or video file.
+2. **Inference:** Object detection using the configured model and backend.
+3. **Tracking:** Persistent ID assignment across frames to prevent double-counting.
+4. **Zone Monitoring:** Triggering counts when an object enters any defined polygonal zone.
+5. **Reporting & Persistence:** Live counter updates, per-class breakdown, and database persistence.
 
 ---
 
-## 📦 Установка
+## 📦 Installation
 
-### Вариант 1: Автоматическая установка в 1 клик (Рекомендуется)
+### Method 1: Automatic 1-Click Installation (Recommended)
 
-Установщик автоматически определит установленное оборудование (NVIDIA CUDA, AMD DirectML, Intel OpenVINO или CPU), создаст виртуальное окружение, установит зависимости и подготовит конфигурацию:
+The installer automatically identifies your hardware acceleration profile (NVIDIA CUDA, AMD DirectML, Intel OpenVINO, or CPU), creates a virtual environment, installs the required packages, and prepares the configuration:
 
 - **Windows:**  
-  Запустите **`install.bat`**.  
-  Для запуска приложения используйте **`start.bat`**.
+  Double-click **`install.bat`**.  
+  To launch the app, double-click **`start.bat`**.
 
 - **Linux / macOS:**
   ```bash
@@ -81,34 +81,34 @@ flowchart LR
   ./start.sh
   ```
 
-> **Опции установщика (`install.py`):**
-> - `--profile [nvidia_cuda|amd_directml|intel_openvino|cpu]` — принудительный выбор аппаратного профиля
-> - `--with-inference` — дополнительно установить ONNX Runtime для выбранного профиля (с поддержкой CUDA/DirectML/OpenVINO)
-> - `--with-pytorch` — дополнительно установить PyTorch для ML-провайдеров, которым он нужен
-> - `--with-ultralytics` — дополнительно установить PyTorch и Ultralytics для моделей `.pt` и обучения
-> - `--provider <name>` — выбрать встроенный provider; флаг можно повторять для нескольких: `onnxruntime`, `openvino`, `pytorch`, `ultralytics`
-> - `--reinstall` — принудительная переустановка зависимостей
-> - `--no-color` — отключение цветного вывода в терминале
+> **Installer CLI options (`install.py`):**
+> - `--profile [nvidia_cuda|amd_directml|intel_openvino|cpu]` — Manually force hardware profile
+> - `--with-inference` — additionally install ONNX Runtime for the selected profile (CUDA/DirectML/OpenVINO)
+> - `--with-pytorch` — additionally install PyTorch for ML providers that require it
+> - `--with-ultralytics` — additionally install PyTorch and Ultralytics for `.pt` models and training
+> - `--provider <name>` — select a built-in provider; repeat for multiple providers: `onnxruntime`, `openvino`, `pytorch`, `ultralytics`
+> - `--reinstall` — Force reinstallation of packages
+> - `--no-color` — Disable colored console output
 
-По умолчанию установщик ставит только Core, без PyTorch, Ultralytics и ONNX Runtime.
-Для высокопроизводительного инференса ONNX Runtime используйте `--with-inference`.
-Для `.pt`-моделей, авторазметки и обучения YOLO используйте `--with-ultralytics`.
-Отдельные runtime providers можно выбрать, например, командами
-`python install.py --provider onnxruntime` или
+By default, the installer installs Core only, without PyTorch, Ultralytics, or ONNX Runtime.
+Use `--with-inference` for high-performance ONNX Runtime inference.
+Use `--with-ultralytics` for `.pt` models, auto-annotation, and YOLO training.
+Individual runtime providers can also be selected with commands such as
+`python install.py --provider onnxruntime` or
 `python install.py --provider onnxruntime --provider ultralytics`.
-OpenCV входит в Core и используется для захвата видео и операций с изображениями.
+OpenCV is included in Core and used for video ingestion and image processing.
 
 ---
 
-### Вариант 2: Ручная установка
+### Method 2: Manual Installation
 
-1. **Клонируйте репозиторий:**
+1. **Clone the repository:**
    ```bash
    git clone https://github.com/BespredeL/CVCounter.git
    cd CVCounter
    ```
 
-2. **Создайте и активируйте виртуальное окружение:**
+2. **Create and activate a virtual environment:**
    - **Windows:**
      ```bash
      python -m venv venv
@@ -120,48 +120,48 @@ OpenCV входит в Core и используется для захвата в
      source venv/bin/activate
      ```
 
-3. **Установите зависимости:**
+3. **Install core dependencies:**
    ```bash
    pip install -r requirements.txt
    ```
-   *(Опционально)* Для инференса через ONNX Runtime CPU:
+   *(Optional)* For ONNX Runtime CPU inference:
    ```bash
    pip install -r requirements-onnxruntime.txt
    ```
-   *(Опционально)* Для работы с весами `.pt` и обучения YOLO:
+   *(Optional)* For PyTorch `.pt` models and YOLO training:
    ```bash
    pip install -r requirements-ultralytics.txt
    ```
-   *(Опционально)* Для аппаратного ускорения Intel OpenVINO:
+   *(Optional)* For Intel OpenVINO acceleration:
    ```bash
    pip install -r requirements-openvino.txt
    ```
-   *(Опционально)* Для ONNX export/optimization:
+   *(Optional)* For ONNX export/optimization:
    ```bash
    pip install -r requirements-onnx-export.txt
    ```
 
-   **Установка в один клик:** все дополнительные пакеты — PyTorch (сборка CUDA/CPU подбирается под ваш GPU),
-   ONNX Runtime (CPU и CUDA), инструменты экспорта в ONNX, TensorRT, OpenVINO, Ultralytics, RF-DETR, D-FINE
-   и RTMDet — можно установить из веб-интерфейса. Откройте **Сведения о системе** (`/system_info`) и нажмите
-   **Установить** на нужной карточке в блоке «Среды инференса и ускорители»: установщик запускает pip в фоне,
-   показывает его лог, позволяет отменить установку и предлагает перезапустить сервер по завершении.
-   Если в системе настроено несколько пользователей, потребуются права администратора.
+   **One-click alternative:** all optional packs — including PyTorch (CUDA/CPU build matched to your GPU),
+   ONNX Runtime (CPU and CUDA), ONNX export tools, TensorRT, OpenVINO, Ultralytics, RF-DETR, D-FINE and RTMDet —
+   can be installed from the web interface. Open **System Information** (`/system_info`) and press **Install**
+   on the card of the runtime you need in the *AI Runtimes & Hardware Acceleration* block: the installer runs pip
+   in the background, streams its log, can be cancelled, and asks to restart the server when it finishes.
+   Administrator privileges are required when several users are configured.
 
-4. **Подготовьте файл конфигурации:**
+4. **Prepare the configuration file:**
    ```bash
    cp config/config.example.json config/config.json
    ```
 
-5. **Запустите приложение:**
+5. **Start the application:**
    ```bash
    python app.py
    ```
-   Сервер будет доступен по адресу: `http://localhost:8080` (по умолчанию логин/пароль: `admin` / `admin`).
+   Open your browser at `http://localhost:8080` (default login/password: `admin` / `admin`).
 
 ---
 
-### Вариант 3: Установка через Docker Compose
+### Method 3: Docker Compose
 
 ```bash
 git clone https://github.com/BespredeL/CVCounter.git
@@ -169,8 +169,8 @@ cd CVCounter
 docker-compose up --build
 ```
 
-Эта команда сохраняет прежний NVIDIA/CUDA deployment. Для Core-образа без
-PyTorch/Ultralytics используйте отдельную конфигурацию:
+This command preserves the existing NVIDIA/CUDA deployment. To build and run the
+Core image without PyTorch/Ultralytics, use the separate configuration:
 
 ```bash
 docker compose -f docker-compose.core.yml up --build
@@ -178,40 +178,39 @@ docker compose -f docker-compose.core.yml up --build
 
 ---
 
-## 🖥️ Использование и режимы работы
+## 🖥️ Usage & Operating Modes
 
-Интерфейс спроектирован для удобной работы операторов на мониторах и планшетах:
+The web interface is optimized for operators on desktop screens and tablets:
 
-1. **Основной вид (`/counters/<label>`)** — отображение текущего счёта, партии, формы ввода брака/коррекции и живого видеопотока с наложением боксов и зон.
-2. **Текстовый вид (`/counters/<label>/text`)** — облегчённый экран только со счётчиками для слабых клиентов и экономии трафика.
-3. **Мульти-экран (`/counters/multi/text`)** — сводный мониторинг всех камер на одном экране.
-4. **Датасеты (`/datasets`)** — сбор кадров из потока, разметка боксов/полигонов и запуск обучения моделей прямо из браузера.
-5. **Отчёты (`/reports`)** — фильтрация истории подсчётов, просмотр фотофиксаций и сохранённых видеозаписей, экспорт и печать.
+1. **Primary Counter View (`/counters/<label>`)** — Live video stream with overlaid detection boxes, counting zones, real-time counters, defect/correction inputs, and batch controls.
+2. **Text-Only View (`/counters/<label>/text`)** — Lightweight screen displaying only counters to conserve bandwidth and reduce client load.
+3. **Multi-Camera Grid (`/counters/multi/text`)** — Unified summary view for monitoring all counters on a single screen.
+4. **Datasets (`/datasets`)** — Frame capture, dataset annotation (boxes/polygons), and YOLO model training directly from your browser.
+5. **Reports (`/reports`)** — Searchable count history, recorded event clips and snapshots, with A4 print and export options.
 
 > [!TIP]
-> **Режим киоска для операторов:**  
-> Для блокировки выхода из браузера на рабочем месте оператора запускайте Chrome в полноэкранном режиме:  
+> **Operator Kiosk Mode:**  
+> To prevent operators from closing the browser or navigating away:  
 > `google-chrome --kiosk --start-fullscreen http://localhost:8080/counters/ExampleCam`
 
-> **Ориентир производительности:**  
-> На тестовом сервере (AMD Ryzen 5 3600, NVIDIA GTX 1050 Ti 4GB) система стабильно обрабатывает до 5–6 одновременных видеопотоков с детекцией в реальном времени.
+> **Performance Reference:**  
+> On a modest setup (AMD Ryzen 5 3600, NVIDIA GTX 1050 Ti 4GB), the system smoothly handles 5–6 concurrent live video feeds with real-time detection.
 
 ---
 
-## 📚 Датасеты и обучение
+## 📚 Datasets & Training
 
-Встроенный модуль работы с датасетами позволяет обучать кастомные модели под ваши объекты:
+The built-in dataset suite lets you train custom vision models tailored to your specific objects:
 
-1. Создайте датасет и загрузите кадры (через веб-интерфейс, ZIP-архив или автосбор из видеопотока).
-2. Выполните разметку объектов (bounding box или полигоны).
-3. Выберите training provider (Ultralytics YOLO или torchvision) и запустите обучение из интерфейса.
-4. Примените полученные веса к нужному счётчику в один клик.
+1. Create a dataset and add images (via browser upload, ZIP file, or automatic capture from the camera feed).
+2. Annotate images with bounding boxes or polygons.
+3. Pick a training provider (Ultralytics YOLO or torchvision) and start training from the UI.
+4. Apply the resulting weights to any counter with a single click.
 
-Датасет выгружается в формате YOLO (`.txt` + `data.yaml`) и в нейтральном COCO JSON
-(`storage/datasets/<name>/coco/annotations/`), поэтому модель можно дообучать в любом
-фреймворке, а не только в Ultralytics.
+Each dataset exports both as YOLO (`.txt` + `data.yaml`) and as framework-neutral COCO JSON
+(`storage/datasets/<name>/coco/annotations/`), so you can fine-tune outside Ultralytics too.
 
-Также доступно управление обучением через консольный интерфейс:
+You can also manage training via the CLI:
 ```bash
 python train.py providers
 python train.py train --config my-dataset --provider ultralytics --epochs 100 --export onnx
@@ -221,46 +220,46 @@ python train.py export --config my-dataset --export onnx
 
 ---
 
-## 🧠 Поддерживаемые архитектуры и бэкенды детекции
+## 🧠 Supported Architectures & Inference Backends
 
-В конфигурации счётчика задаётся параметр `model_type` (или `"auto"` для автоопределения по имени файла и расширению):
+Configure the `model_type` setting per counter (or leave as `"auto"` for automatic detection based on filename and format):
 
-| `model_type` | Архитектура / Движок | Лицензия | Форматы моделей | Особенности |
+| `model_type` | Architecture / Backend Engine | License | Supported Model Formats | Notes |
 |---|---|---|---|---|
-| **`auto`** | Автовыбор | — | `.onnx`, `.pt`, `.engine`, `.pth` | Рекомендуется: автоматически определяет архитектуру по имени файла и формату |
-| **`yolo`**, `ultralytics` | [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) | AGPL-3.0 | `.pt`, `.engine` (TensorRT) | YOLOv8–YOLO26, нативный PyTorch, TensorRT engine, трекинг |
-| **`onnx`**, `onnxruntime` | [ONNX Runtime](https://onnxruntime.ai/) | MIT | `.onnx` (YOLO, DETR, RTMDet) | Высокая скорость, динамические провайдеры CUDA, DirectML, OpenVINO, CPU |
-| **`rf_detr`** | [Roboflow RF-DETR](https://github.com/roboflow/rf-detr) | Apache-2.0 | `.pth`, `.pt`, `.onnx` | Трансформерные детекторы RF-DETR (Nano, Small, Medium, Large) |
-| **`d_fine`** | [Peterande D-FINE](https://github.com/Peterande/D-FINE) | Apache-2.0 | `.pth`, `.pt`, `.onnx` | Real-time DETR с распределением регрессии границ (N/S/M/L/X) |
-| **`rtmdet`** | [OpenMMLab RTMDet](https://github.com/open-mmlab/mmdetection) | Apache-2.0 | `.pth`, `.onnx` | Сверхбыстрые детекторы OpenMMLab RTMDet (Tiny, S, M, L, X) |
+| **`auto`** | Auto-detection | — | `.onnx`, `.pt`, `.engine`, `.pth` | Recommended: automatically chooses architecture from filename and format |
+| **`yolo`**, `ultralytics` | [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) | AGPL-3.0 | `.pt`, `.engine` (TensorRT) | YOLOv8–YOLO26, native PyTorch, TensorRT engine, training, and tracking |
+| **`onnx`**, `onnxruntime` | [ONNX Runtime](https://onnxruntime.ai/) | MIT | `.onnx` (YOLO, DETR, RTMDet) | Fast, dynamic providers (CUDA, DirectML, OpenVINO, CPU) |
+| **`rf_detr`** | [Roboflow RF-DETR](https://github.com/roboflow/rf-detr) | Apache-2.0 | `.pth`, `.pt`, `.onnx` | Transformer-based RF-DETR detectors (Nano, Small, Medium, Large) |
+| **`d_fine`** | [Peterande D-FINE](https://github.com/Peterande/D-FINE) | Apache-2.0 | `.pth`, `.pt`, `.onnx` | Real-time DETR with Fine-grained Distribution Refinement (N/S/M/L/X) |
+| **`rtmdet`** | [OpenMMLab RTMDet](https://github.com/open-mmlab/mmdetection) | Apache-2.0 | `.pth`, `.onnx` | High-speed OpenMMLab RTMDet detectors (Tiny, S, M, L, X) |
 
-### Основные параметры детекции
+### Key Detection Parameters
 
-| Параметр | Применимо к | Описание |
+| Parameter | Applicable To | Description |
 |---|---|---|
-| `weights_path` | Все | Путь к файлу модели (`.onnx`, `.pt`, `.engine`, `.pth`) |
-| `confidence`, `iou` | Все | Пороги уверенности детекции и NMS IoU |
-| `device` | Все | Устройство инференса (`0`, `"cpu"`, `"cuda"`, `"cuda:0"`) |
-| `input_size` | ONNX, DETR, YOLO | Размер входа модели (`640` или `[640, 640]`) |
-| `vid_stride` | Все | Шаг кадров (пропуск кадров для снижения нагрузки) |
-| `classes` | Все | Фильтр классов и пользовательские названия, напр.: `{"0": "Коробка"}` |
-| `counting_areas` | Все | Список полигонов зон подсчёта, их цвета в формате BGR и векторы направления движения |
-| `dataset_create` | Все | Автоматический захват кадров (базовый путь `storage/saved_images`, подпапка камеры создаётся автоматически) |
-| `recording` | Все | Автозапись видео при детекции (базовый путь `storage/saved_recordings`, подпапка камеры создаётся автоматически) |
+| `weights_path` | All | Path to model file (`.onnx`, `.pt`, `.engine`, `.pth`) |
+| `confidence`, `iou` | All | Detection confidence threshold and NMS IoU threshold |
+| `device` | All | Inference device (`0`, `"cpu"`, `"cuda"`, `"cuda:0"`) |
+| `input_size` | ONNX, DETR, YOLO | Model input size (`640` or `[640, 640]`) |
+| `vid_stride` | All | Frame stride (skip frames to reduce CPU/GPU load) |
+| `classes` | All | Class filter and custom labels, e.g. `{"0": "Box"}` |
+| `counting_areas` | All | List of polygon counting zones, BGR colors, and motion direction vectors |
+| `dataset_create` | All | Automatic frame capture (base path `storage/saved_images`, camera subfolder created automatically) |
+| `recording` | All | Event-driven video recording (base path `storage/saved_recordings`, camera subfolder created automatically) |
 
 ---
 
-## ⚙️ Конфигурация
+## ⚙️ Configuration
 
-Все параметры системы хранятся в `config/config.json`. При первом запуске файл создаётся на основе `config/config.example.json`.
+System settings are stored in `config/config.json`. On initial startup, it is automatically generated from `config/config.example.json`.
 
-Базовая структура конфигурации:
+Sample configuration structure:
 
 ```json5
 {
     "general": {
         "debug": false,
-        "default_language": "ru",
+        "default_language": "en",
         "log_path": "storage/logs/cvcounter.log"
     },
     "server": {
@@ -281,7 +280,7 @@ python train.py export --config my-dataset --export onnx
     },
     "detections": {
         "Camera1": {
-            "label": "Линия упаковки №1",
+            "label": "Packaging Line #1",
             "video_path": "rtsp://admin:pass@192.168.1.50:554/stream1",
             "model_type": "auto",
             "weights_path": "config/ultralytics/models/yolo11n.onnx",
@@ -291,70 +290,70 @@ python train.py export --config my-dataset --export onnx
 }
 ```
 
-> Полное описание всех опций (запись видео, пользовательские поля формы, телеметрия, настройка зон) доступно в [config/config.example.json](config/config.example.json) и в [Wiki](docs/wiki_ru.md).
+> Full documentation of all settings (video recording, custom form fields, telemetry, zone setup) is available in [config/config.example.json](config/config.example.json) and in the [Wiki](docs/wiki.md).
 
 ---
 
-## 📸 Скриншоты
+## 📸 Screenshots
 
 <p align="center">
-  <img src="docs/ru/images/Index.png" alt="Главная страница" width="85%">
+  <img src="docs/en/images/Index.png" alt="Home page" width="85%">
 </p>
 
 <p align="center">
-  <img src="docs/ru/images/CounterVideo.png" alt="Счётчик с видео и зоной" width="85%">
+  <img src="docs/en/images/CounterVideo.png" alt="Video counter with detection zone" width="85%">
 </p>
 
 <p align="center">
-  <img src="docs/ru/images/ReportsIndex.png" alt="Отчёты и аналитика" width="85%">
+  <img src="docs/en/images/ReportsIndex.png" alt="Reports and analytics" width="85%">
 </p>
 
 <details>
-<summary><b>Показать остальные скриншоты (ещё 9)</b></summary>
+<summary><b>View all screenshots (9 more)</b></summary>
 <br>
 
-| Описание | Скриншот |
+| Description | Screenshot |
 |---|---|
-| **Редактор зоны подсчёта** | <img src="docs/ru/images/CounterArea.png" alt="Настройка зоны подсчета"> |
-| **Параметры камеры** | <img src="docs/ru/images/CounterModalSetting.png" alt="Настройка камеры"> |
-| **Текстовый режим** | <img src="docs/ru/images/CounterText.png" alt="Счетчик с текстом"> |
-| **Мульти-счётчики** | <img src="docs/ru/images/CounterMultiText.png" alt="Мульти счетчики"> |
-| **Список отчётов счётчика** | <img src="docs/ru/images/ReportsItems.png" alt="Отчеты счетчика"> |
-| **Просмотр отчёта** | <img src="docs/ru/images/ReportsItemShow.png" alt="Просмотр отчета"> |
-| **Настройки системы** | <img src="docs/ru/images/Settings.png" alt="Настройки"> |
-| **Информация о системе** | <img src="docs/ru/images/SystemInfo.png" alt="Системная информация"> |
-| **Справка и документация** | <img src="docs/ru/images/Help.png" alt="Помощь"> |
+| **Counting Zone Editor** | <img src="docs/en/images/CounterArea.png" alt="Setting up a counting area"> |
+| **Camera Settings Modal** | <img src="docs/en/images/CounterModalSetting.png" alt="Camera Setup"> |
+| **Text-Only Mode** | <img src="docs/en/images/CounterText.png" alt="Text Counter"> |
+| **Multi-Counter Screen** | <img src="docs/en/images/CounterMultiText.png" alt="Multi Counters"> |
+| **Counter Reports List** | <img src="docs/en/images/ReportsItems.png" alt="Counter Reports"> |
+| **Detailed Report View** | <img src="docs/en/images/ReportsItemShow.png" alt="View the report"> |
+| **System Settings** | <img src="docs/en/images/Settings.png" alt="Settings"> |
+| **System Information** | <img src="docs/en/images/SystemInfo.png" alt="System Information"> |
+| **Help & Docs** | <img src="docs/en/images/Help.png" alt="Help page"> |
 
 </details>
 
 ---
 
-## 👨‍💻 Автор
+## 👨‍💻 Author
 
-**Александр Киреев**
+**Aleksandr Kireev**
 
-- Сайт: [bespredel.name](https://bespredel.name)
+- Website: [bespredel.name](https://bespredel.name)
 - Email: [hello@bespredel.name](mailto:hello@bespredel.name)
 - GitHub: [@BespredeL](https://github.com/BespredeL)
 
 ---
 
-## 🔗 Полезные ссылки
+## 🔗 Useful Links
 
-- Сайт проекта: [https://cvcounter.createdby.ru](https://cvcounter.createdby.ru)
-- Документация (Wiki RU): [docs/wiki_ru.md](docs/wiki_ru.md)
-- Руководство по мультиархитектурной платформе: [docs/multi_architecture_guide_ru.md](docs/multi_architecture_guide_ru.md)
-- Описание API телеметрии: [docs/telemetry_api.md](docs/telemetry_api.md)
-- Архитектуры и движки: [ONNX Runtime](https://onnxruntime.ai/) | [Ultralytics YOLO](https://github.com/ultralytics) | [Roboflow RF-DETR](https://github.com/roboflow/rf-detr) | [D-FINE](https://github.com/Peterande/D-FINE) | [OpenMMLab](https://github.com/open-mmlab/mmdetection)
-
----
-
-## 📄 Лицензия
-
-Проект распространяется под свободной лицензией **[GNU AGPLv3](LICENSE)**.
+- Project Website: [https://cvcounter.createdby.ru](https://cvcounter.createdby.ru)
+- Documentation (Wiki EN): [docs/wiki.md](docs/wiki.md)
+- Multi-Architecture Platform Guide: [docs/multi_architecture_guide.md](docs/multi_architecture_guide.md)
+- Telemetry API Docs: [docs/telemetry_api.md](docs/telemetry_api.md)
+- Inference Engines: [ONNX Runtime](https://onnxruntime.ai/) | [Ultralytics YOLO](https://github.com/ultralytics) | [Roboflow RF-DETR](https://github.com/roboflow/rf-detr) | [D-FINE](https://github.com/Peterande/D-FINE) | [OpenMMLab](https://github.com/open-mmlab/mmdetection)
 
 ---
 
-## ⭐ Поддержка
+## 📄 License
 
-Если проект оказался для вас полезным, пожалуйста, поддержите его — поставьте **звезду ⭐** на GitHub!
+This project is licensed under the open-source **[GNU AGPLv3](LICENSE)** license.
+
+---
+
+## ⭐ Support
+
+If you find this project useful, please support it by giving a **star ⭐** on GitHub!
