@@ -43,6 +43,8 @@ class DatabaseManager:
             self.__engine: any = create_engine(uri, connect_args=connect_args, **engine_kwargs)
             self.__prefix: str = prefix
             self.__sessionmaker: any = sessionmaker(bind=self.__engine, expire_on_commit=False)
+            from threading import Lock
+            self.__write_lock: Lock = Lock()
 
             if is_sqlite:
                 @event.listens_for(self.__engine, "connect")
@@ -68,6 +70,7 @@ class DatabaseManager:
         except SQLAlchemyError as error:
             self.__logger.error(str(error))
             self.__logger.log_exception()
+            raise
 
     def create_session(self) -> Session:
         """
@@ -146,69 +149,73 @@ class DatabaseManager:
         Returns:
             bool: True if the result was saved successfully, False otherwise.
         """
-        session = self.create_session()
-        try:
-            active_records = session.query(CVCounter).filter_by(location=location, active=True).all()
-            result = active_records[0] if active_records else None
-            if len(active_records) > 1:
-                for stale in active_records[1:]:
-                    stale.active = False
+        with self.__write_lock:
+            session = self.create_session()
+            try:
+                active_records = session.query(CVCounter).filter_by(location=location, active=True).all()
+                result = active_records[0] if active_records else None
+                if len(active_records) > 1:
+                    for stale in active_records[1:]:
+                        stale.active = False
 
-            class_counts_json = self._serialize_class_counts(class_counts)
+                class_counts_json = self._serialize_class_counts(class_counts)
 
-            new_custom_fields = {}
-            if custom_fields:
-                if isinstance(custom_fields, dict):
-                    new_custom_fields = custom_fields
-                elif isinstance(custom_fields, str):
-                    new_custom_fields = self._parse_json(custom_fields, {})
+                new_custom_fields = {}
+                if custom_fields:
+                    if isinstance(custom_fields, dict):
+                        new_custom_fields = custom_fields
+                    elif isinstance(custom_fields, str):
+                        parsed_cf = self._parse_json(custom_fields, {})
+                        new_custom_fields = parsed_cf if isinstance(parsed_cf, dict) else {}
 
-            if result:
-                # Merge existing custom_fields
-                existing_custom_fields = self._parse_json(result.custom_fields, {})
-                if new_custom_fields:
-                    existing_custom_fields.update(new_custom_fields)
-                    custom_fields_to_save = json.dumps(existing_custom_fields)
-                elif existing_custom_fields:
-                    custom_fields_to_save = json.dumps(existing_custom_fields)
+                if result:
+                    # Merge existing custom_fields
+                    existing_custom_fields = self._parse_json(result.custom_fields, {})
+                    if not isinstance(existing_custom_fields, dict):
+                        existing_custom_fields = {}
+                    if new_custom_fields:
+                        existing_custom_fields.update(new_custom_fields)
+                        custom_fields_to_save = json.dumps(existing_custom_fields)
+                    elif existing_custom_fields:
+                        custom_fields_to_save = json.dumps(existing_custom_fields)
+                    else:
+                        custom_fields_to_save = ''
+
+                    # Updating an existing record
+                    result.active = active
+                    result.total_count = total_count
+                    result.source_count = source_count
+                    result.defects_count = defects_count
+                    result.correct_count = correct_count
+                    result.custom_fields = custom_fields_to_save
+                    if class_counts_json is not None:
+                        result.class_counts = class_counts_json
+                    result.updated_at = datetime.now()
                 else:
-                    custom_fields_to_save = ''
-
-                # Updating an existing record
-                result.active = active
-                result.total_count = total_count
-                result.source_count = source_count
-                result.defects_count = defects_count
-                result.correct_count = correct_count
-                result.custom_fields = custom_fields_to_save
-                if class_counts_json is not None:
-                    result.class_counts = class_counts_json
-                result.updated_at = datetime.now()
-            else:
-                # Insert a new record
-                custom_fields_to_save = json.dumps(new_custom_fields) if new_custom_fields else ''
-                new_result = CVCounter(
-                    active=active,
-                    location=location,
-                    total_count=total_count,
-                    source_count=source_count,
-                    defects_count=defects_count,
-                    correct_count=correct_count,
-                    custom_fields=custom_fields_to_save,
-                    class_counts=class_counts_json,
-                    created_at=datetime.now(),
-                    updated_at=datetime.now()
-                )
-                session.add(new_result)
-            session.commit()
-            return True
-        except SQLAlchemyError as error:
-            session.rollback()
-            self.__logger.error(str(error))
-            self.__logger.log_exception()
-            return False
-        finally:
-            session.close()
+                    # Insert a new record
+                    custom_fields_to_save = json.dumps(new_custom_fields) if new_custom_fields else ''
+                    new_result = CVCounter(
+                        active=active,
+                        location=location,
+                        total_count=total_count,
+                        source_count=source_count,
+                        defects_count=defects_count,
+                        correct_count=correct_count,
+                        custom_fields=custom_fields_to_save,
+                        class_counts=class_counts_json,
+                        created_at=datetime.now(),
+                        updated_at=datetime.now()
+                    )
+                    session.add(new_result)
+                session.commit()
+                return True
+            except SQLAlchemyError as error:
+                session.rollback()
+                self.__logger.error(str(error))
+                self.__logger.log_exception()
+                return False
+            finally:
+                session.close()
 
     def save_part_result(self, location: str, current_count: int = 0, total_count: int = 0, defects_count: int = 0,
                          correct_count: int = 0, by_class: Optional[list | dict] = None,
@@ -228,63 +235,67 @@ class DatabaseManager:
         Returns:
             bool: True if the result was saved successfully, False otherwise.
         """
-        session = self.create_session()
-        try:
-            active_records = session.query(CVCounter).filter_by(location=location, active=True).all()
-            result = active_records[0] if active_records else None
-            if len(active_records) > 1:
-                for stale in active_records[1:]:
-                    stale.active = False
+        with self.__write_lock:
+            session = self.create_session()
+            try:
+                active_records = session.query(CVCounter).filter_by(location=location, active=True).all()
+                result = active_records[0] if active_records else None
+                if len(active_records) > 1:
+                    for stale in active_records[1:]:
+                        stale.active = False
 
-            part_entry = {
-                'current': current_count,
-                'total': total_count,
-                'defects': defects_count,
-                'correct': correct_count,
-                'created_at': datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            }
-            if by_class is not None:
-                part_entry['by_class'] = by_class
-            class_counts_json = self._serialize_class_counts(class_counts)
+                part_entry = {
+                    'current': current_count,
+                    'total': total_count,
+                    'defects': defects_count,
+                    'correct': correct_count,
+                    'created_at': datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                }
+                if by_class is not None:
+                    part_entry['by_class'] = by_class
+                class_counts_json = self._serialize_class_counts(class_counts)
 
-            now = datetime.now()
-            if result:
-                # Update existing active record with new part and current totals
-                parts = self._parse_json(result.parts, [])
-                parts.append(part_entry)
-                parts = sorted(parts, key=lambda x: x['created_at'], reverse=False)
-                result.parts = json.dumps(parts)
-                result.total_count = total_count
-                result.source_count = total_count
-                result.defects_count = (result.defects_count or 0) + defects_count
-                result.correct_count = (result.correct_count or 0) + correct_count
-                if class_counts_json is not None:
-                    result.class_counts = class_counts_json
-                result.updated_at = now
-            else:
-                # Create a new active record seeded with the completed batch
-                new_result = CVCounter(
-                    active=True,
-                    location=location,
-                    total_count=total_count,
-                    source_count=total_count,
-                    defects_count=defects_count,
-                    correct_count=correct_count,
-                    parts=json.dumps([part_entry]),
-                    class_counts=class_counts_json,
-                    created_at=now,
-                    updated_at=now
-                )
-                session.add(new_result)
-            session.commit()
-            return True
-        except SQLAlchemyError as error:
-            session.rollback()
-            self.__logger.error(str(error))
-            self.__logger.log_exception()
-            return False
-        finally:
-            session.close()
+                now = datetime.now()
+                if result:
+                    # Update existing active record with new part and current totals
+                    parts = self._parse_json(result.parts, [])
+                    if not isinstance(parts, list):
+                        parts = []
+                    parts = [p for p in parts if isinstance(p, dict)]
+                    parts.append(part_entry)
+                    parts = sorted(parts, key=lambda x: str(x.get('created_at', '')), reverse=False)
+                    result.parts = json.dumps(parts)
+                    result.total_count = total_count
+                    result.source_count = total_count
+                    result.defects_count = (result.defects_count or 0) + defects_count
+                    result.correct_count = (result.correct_count or 0) + correct_count
+                    if class_counts_json is not None:
+                        result.class_counts = class_counts_json
+                    result.updated_at = now
+                else:
+                    # Create a new active record seeded with the completed batch
+                    new_result = CVCounter(
+                        active=True,
+                        location=location,
+                        total_count=total_count,
+                        source_count=total_count,
+                        defects_count=defects_count,
+                        correct_count=correct_count,
+                        parts=json.dumps([part_entry]),
+                        class_counts=class_counts_json,
+                        created_at=now,
+                        updated_at=now
+                    )
+                    session.add(new_result)
+                session.commit()
+                return True
+            except SQLAlchemyError as error:
+                session.rollback()
+                self.__logger.error(str(error))
+                self.__logger.log_exception()
+                return False
+            finally:
+                session.close()
 
     def close_current_count(self, location: str, class_counts: Optional[list | dict] = None) -> bool:
         """
@@ -427,6 +438,8 @@ class DatabaseManager:
         Returns:
             dict | None: Dictionary with total, page, per_page, results, has_next, has_prev.
         """
+        page = max(1, int(page))
+        per_page = max(1, int(per_page))
         session = self.create_session()
         try:
             query = session.query(CVCounter)

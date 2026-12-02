@@ -86,8 +86,10 @@ class DFINEAdapter(IDetector):
                 elif "ema" in checkpoint and isinstance(checkpoint["ema"], dict) and "module" in checkpoint["ema"]:
                     self.model = checkpoint["ema"]["module"]
                 else:
-                    # Save state_dict directly or wrap
-                    self.model = checkpoint.get("model_state_dict") or checkpoint.get("state_dict") or checkpoint
+                    raise ModelLoadingError(
+                        f"D-FINE checkpoint '{weights}' contains only a state_dict without an nn.Module; "
+                        "export the model to ONNX or save a full torch.nn.Module checkpoint."
+                    )
 
             if hasattr(self.model, "eval"):
                 self.model.eval()
@@ -98,10 +100,17 @@ class DFINEAdapter(IDetector):
 
     def _load_onnx(self, weights_path: str) -> None:
         from system.detection.backends.onnx import ONNXSession
+        from system.detection.metadata import extract_model_classes
         session = ONNXSession()
         session.load(weights_path, device=self.device)
         self._onnx_session = session
         self.backend = "onnx"
+        try:
+            classes_dict, _ = extract_model_classes(weights_path)
+            if classes_dict:
+                self.classes_map = {int(k): str(v) for k, v in classes_dict.items()}
+        except Exception:
+            pass
 
     def unload(self) -> None:
         self.model = None

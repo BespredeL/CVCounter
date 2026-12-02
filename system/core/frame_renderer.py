@@ -80,7 +80,7 @@ class FrameRenderer:
         Returns:
             None
         """
-        if self._mask is not None:
+        if self._mask is not None and self._mask.shape[:2] == frame_shape[:2]:
             return
 
         self._mask = build_zone_mask(frame_shape, self.zones)

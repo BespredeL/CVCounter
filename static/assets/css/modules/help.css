@@ -376,13 +376,7 @@
     margin-bottom: 1rem;
     box-shadow: var(--cv-shadow-sm);
     transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
-    overflow: hidden;
     position: relative;
-    z-index: 1;
-}
-
-.help-card .dropdown-menu {
-    z-index: 1;
 }
 
 .help-card:hover {
@@ -550,19 +544,80 @@
 /* --- Keyboard shortcuts grid --- */
 .help-shortcuts-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.75rem;
+}
+
+@media (max-width: 991.98px) {
+    .help-shortcuts-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .help-shortcuts-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 .help-shortcut-card {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 0.75rem;
     padding: 0.75rem 1rem;
     background: var(--cv-surface-elevated);
     border: 1px solid var(--cv-border);
     border-radius: 10px;
     transition: border-color 0.15s ease;
+}
+
+.help-shortcut-card .d-flex,
+.help-shortcut-card kbd {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+/* --- REST API Reference --- */
+.help-api-method {
+    display: inline-block;
+    min-width: 62px;
+    text-align: center;
+    font-family: var(--bs-font-monospace);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+}
+
+.help-api-pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    border: 1px solid var(--cv-border);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    overflow-x: auto;
+    margin-bottom: 0;
+}
+
+.help-api-accordion .accordion-item {
+    background: var(--cv-surface-elevated);
+    border-color: var(--cv-border);
+}
+
+.help-api-accordion .accordion-button {
+    background: var(--cv-surface-elevated);
+    color: var(--bs-body-color);
+    box-shadow: none;
+    padding: 0.75rem 1rem;
+}
+
+.help-api-accordion .accordion-button:not(.collapsed) {
+    background: var(--cv-surface-hover, rgba(var(--cv-accent-rgb), 0.06));
+    color: var(--bs-body-color);
 }
 
 .help-shortcut-card:hover {

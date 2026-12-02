@@ -26,7 +26,7 @@ from routes.datasets.common import (
     invalidate_available_weights_cache,
     invalidate_detector_models_cache,
 )
-from system.auth import login_required
+from system.auth import admin_required, login_required
 from system.datasets.annotation_store import AnnotationStore
 from system.managers.training_job_manager import (
     DEFAULT_EPOCHS,
@@ -38,6 +38,43 @@ from system.managers.training_job_manager import (
 from system.utils.app_context import get_app_context, refresh_app_context
 from system.utils.i18n import trans as translate
 from system.utils.paths import get_project_root
+
+
+_DOWNLOAD_LOCK = threading.Lock()
+_ACTIVE_DOWNLOADS: set[str] = set()
+
+
+def _wire_download_or_start(clean_name: str, provider_id: str, socketio) -> bool:
+    with _DOWNLOAD_LOCK:
+        if clean_name in _ACTIVE_DOWNLOADS:
+            return False
+        _ACTIVE_DOWNLOADS.add(clean_name)
+
+    def _emitter(payload: dict) -> None:
+        if socketio:
+            socketio.emit('base_model_download', payload)
+
+    def _worker():
+        try:
+            training_job_manager.download_base_model(
+                clean_name, progress_callback=_emitter, provider=provider_id
+            )
+            invalidate_available_weights_cache()
+            invalidate_detector_models_cache()
+        except Exception as exc:
+            _emitter({
+                'status': 'error',
+                'model': clean_name,
+                'model_name': clean_name,
+                'message': str(exc),
+            })
+        finally:
+            with _DOWNLOAD_LOCK:
+                _ACTIVE_DOWNLOADS.discard(clean_name)
+
+    th = threading.Thread(target=_worker, daemon=True, name=f'BaseModelDownload-{clean_name}')
+    th.start()
+    return True
 
 
 @datasets_bp.route('/datasets/api/available-weights')
@@ -117,27 +154,16 @@ def api_models_base_download():
     context = get_app_context()
     socketio = context.get('socketio') if context else None
 
-    def _emitter(payload: dict) -> None:
-        if socketio:
-            socketio.emit('base_model_download', payload)
-
-    def _worker():
-        try:
-            training_job_manager.download_base_model(
-                clean_name, progress_callback=_emitter, provider=provider_id
-            )
-            invalidate_available_weights_cache()
-            invalidate_detector_models_cache()
-        except Exception as exc:
-            _emitter({
-                'status': 'error',
-                'model': clean_name,
-                'model_name': clean_name,
-                'message': str(exc),
-            })
-
-    th = threading.Thread(target=_worker, daemon=True, name=f'BaseModelDownload-{clean_name}')
-    th.start()
+    started = _wire_download_or_start(clean_name, provider_id, socketio)
+    if not started:
+        return jsonify({
+            'status': 'ok',
+            'already_running': True,
+            'message': f'Download already in progress for {clean_name}',
+            'model': clean_name,
+            'model_name': clean_name,
+            'provider': provider_id,
+        })
 
     return jsonify({
         'status': 'ok',
@@ -162,7 +188,7 @@ def api_training_status():
 
 
 @datasets_bp.route('/datasets/api/<name>/train', methods=['POST'])
-@login_required
+@admin_required
 def api_train(name: str):
     """
     Train the dataset.
@@ -251,7 +277,7 @@ def api_training_runs():
 
 
 @datasets_bp.route('/datasets/api/training/apply-weights', methods=['POST'])
-@login_required
+@admin_required
 def api_apply_weights():
     """
     Apply weights to a detector.

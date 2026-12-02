@@ -60,8 +60,9 @@
         <div class="cv-panel cv-panel--danger my-2">
             <div class="col-12 mb-3">
                 <label for="defect_keyboard" class="form-label h4 user-select-none">{{ trans('Defective products') }}</label>
-                <button class="btn btn-outline-info float-end btn-xs" data-bs-toggle="collapse" data-bs-target="#collapseDefect"
+                <button type="button" class="btn btn-outline-info float-end btn-xs" data-bs-toggle="collapse" data-bs-target="#collapseDefect"
                         aria-expanded="false"
+                        aria-label="{{ trans('Toggle defect keyboard') }}"
                         aria-controls="collapseDefect">
                     <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" class="bi bi-keyboard align-middle"
                          viewBox="0 0 16 16">
@@ -69,7 +70,7 @@
                         <path d="M13 10.25a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm0-2a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm-5 0A.25.25 0 0 1 8.25 8h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 8 8.75zm2 0a.25.25 0 0 1 .25-.25h1.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-1.5a.25.25 0 0 1-.25-.25zm1 2a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm-5-2A.25.25 0 0 1 6.25 8h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 6 8.75zm-2 0A.25.25 0 0 1 4.25 8h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 4 8.75zm-2 0A.25.25 0 0 1 2.25 8h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 2 8.75zm11-2a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm-2 0a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm-2 0A.25.25 0 0 1 9.25 6h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 9 6.75zm-2 0A.25.25 0 0 1 7.25 6h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 7 6.75zm-2 0A.25.25 0 0 1 5.25 6h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 5 6.75zm-3 0A.25.25 0 0 1 2.25 6h1.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-1.5A.25.25 0 0 1 2 6.75zm0 4a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm2 0a.25.25 0 0 1 .25-.25h5.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-5.5a.25.25 0 0 1-.25-.25z"></path>
                     </svg>
                 </button>
-                <button class="btn btn-outline-danger float-end me-2 btn-xs" id="defect_clear">
+                <button type="button" class="btn btn-outline-danger float-end me-2 btn-xs" id="defect_clear" aria-label="{{ trans('Clear defect count') }}">
                     <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" class="bi bi-trash"
                          viewBox="0 0 16 16">
                         <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"></path>
@@ -78,16 +79,16 @@
                 </button>
 
                 <div class="input-group" id="defect_keyboard">
-                    <button class="btn btn-sm btn-secondary input-plus">
+                    <button type="button" class="btn btn-sm btn-secondary input-plus" aria-label="{{ trans('Increase') }}">
                         <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" class="bi bi-plus-lg"
                              viewBox="0 0 16 16">
                             <path fill-rule="evenodd"
                                   d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"></path>
                         </svg>
                     </button>
-                    <input type="number" class="form-control form-control-lg valid_min_max" aria-label="" name="defect_count" value="0"
+                    <input type="number" class="form-control form-control-lg valid_min_max" aria-label="{{ trans('Defective products') }}" name="defect_count" value="0"
                            min="0" max="9999999">
-                    <button class="btn btn-sm btn-secondary input-minus">
+                    <button type="button" class="btn btn-sm btn-secondary input-minus" aria-label="{{ trans('Decrease') }}">
                         <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" class="bi bi-dash-lg"
                              viewBox="0 0 16 16">
                             <path fill-rule="evenodd" d="M2 8a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11A.5.5 0 0 1 2 8"></path>
@@ -133,8 +134,9 @@
         <div class="cv-panel cv-panel--warning my-2">
             <div class="col-12 mb-3">
                 <label for="correct_keyboard" class="form-label h4 user-select-none">{{ trans('Correct count') }}</label>
-                <button class="btn btn-outline-info float-end btn-xs" data-bs-toggle="collapse" data-bs-target="#collapseCorrect"
+                <button type="button" class="btn btn-outline-info float-end btn-xs" data-bs-toggle="collapse" data-bs-target="#collapseCorrect"
                         aria-expanded="false"
+                        aria-label="{{ trans('Toggle correct keyboard') }}"
                         aria-controls="collapseCorrect">
                     <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" class="bi bi-keyboard align-middle"
                          viewBox="0 0 16 16">
@@ -142,7 +144,7 @@
                         <path d="M13 10.25a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm0-2a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm-5 0A.25.25 0 0 1 8.25 8h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 8 8.75zm2 0a.25.25 0 0 1 .25-.25h1.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-1.5a.25.25 0 0 1-.25-.25zm1 2a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm-5-2A.25.25 0 0 1 6.25 8h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 6 8.75zm-2 0A.25.25 0 0 1 4.25 8h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 4 8.75zm-2 0A.25.25 0 0 1 2.25 8h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 2 8.75zm11-2a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm-2 0a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm-2 0A.25.25 0 0 1 9.25 6h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 9 6.75zm-2 0A.25.25 0 0 1 7.25 6h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 7 6.75zm-2 0A.25.25 0 0 1 5.25 6h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 5 6.75zm-3 0A.25.25 0 0 1 2.25 6h1.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-1.5A.25.25 0 0 1 2 6.75zm0 4a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm2 0a.25.25 0 0 1 .25-.25h5.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-5.5a.25.25 0 0 1-.25-.25z"></path>
                     </svg>
                 </button>
-                <button class="btn btn-outline-danger float-end me-2 btn-xs" id="correct_clear">
+                <button type="button" class="btn btn-outline-danger float-end me-2 btn-xs" id="correct_clear" aria-label="{{ trans('Clear correct count') }}">
                     <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" class="bi bi-trash"
                          viewBox="0 0 16 16">
                         <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"></path>
@@ -150,16 +152,16 @@
                     </svg>
                 </button>
                 <div class="input-group" id="correct_keyboard">
-                    <button class="btn btn-sm btn-secondary input-plus">
+                    <button type="button" class="btn btn-sm btn-secondary input-plus" aria-label="{{ trans('Increase') }}">
                         <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" class="bi bi-plus-lg"
                              viewBox="0 0 16 16">
                             <path fill-rule="evenodd"
                                   d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"></path>
                         </svg>
                     </button>
-                    <input type="number" class="form-control form-control-lg valid_min_max" aria-label="" name="correct_count" value="0"
+                    <input type="number" class="form-control form-control-lg valid_min_max" aria-label="{{ trans('Correct count') }}" name="correct_count" value="0"
                            min="-9999999" max="9999999">
-                    <button class="btn btn-sm btn-secondary input-minus">
+                    <button type="button" class="btn btn-sm btn-secondary input-minus" aria-label="{{ trans('Decrease') }}">
                         <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" class="bi bi-dash-lg"
                              viewBox="0 0 16 16">
                             <path fill-rule="evenodd" d="M2 8a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11A.5.5 0 0 1 2 8"></path>
@@ -237,11 +239,11 @@
             </div>
         {% endif %}#}
         <div class="row mb-2">
-            <button class="btn btn-primary col mb-3 m-1" id="btn_reset_current">{{ trans('New batch') }}</button>
+            <button type="button" class="btn btn-primary col mb-3 m-1" id="btn_reset_current">{{ trans('New batch') }}</button>
         </div>
 
         <div class="row mb-2">
-            <button class="btn {{ 'btn-warning' if is_paused else 'btn-outline-secondary' }} btn-sm col mb-3 m-1" id="btn_pause">
+            <button type="button" class="btn {{ 'btn-warning' if is_paused else 'btn-outline-secondary' }} btn-sm col mb-3 m-1" id="btn_pause">
                 <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" fill="currentColor" class="bi bi-pause-fill"
                      viewBox="0 0 16 16">
                     <path d="M5.5 3.5A1.5 1.5 0 0 1 7 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5m5 0A1.5 1.5 0 0 1 12 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5"></path>
@@ -249,7 +251,7 @@
                 <span>{{ trans('Pause') }}</span>
             </button>
 
-            <button class="btn {{ 'btn-info' if is_paused else 'btn-outline-secondary' }} btn-sm col mb-3 m-1" id="btn_start">
+            <button type="button" class="btn {{ 'btn-info' if is_paused else 'btn-outline-secondary' }} btn-sm col mb-3 m-1" id="btn_start">
                 <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" fill="currentColor"
                      class="bi bi-play-fill"
                      viewBox="0 0 16 16">
@@ -267,8 +269,8 @@
         </div>
 
         <div class="row">
-            <button class="btn btn-success col mb-3 m-1" id="btn_save">{{ trans('Save') }}</button>
-            <button class="btn btn-danger col mb-3 m-1" id="btn_reset">{{ trans('Reset') }}</button>
+            <button type="button" class="btn btn-success col mb-3 m-1" id="btn_save">{{ trans('Save') }}</button>
+            <button type="button" class="btn btn-danger col mb-3 m-1" id="btn_reset">{{ trans('Reset') }}</button>
         </div>
     </div>
 </div>

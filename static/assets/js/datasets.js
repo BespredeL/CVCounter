@@ -9,6 +9,15 @@
 (function () {
     const t = (key, params) => (typeof window.trans === 'function' ? window.trans(key, params) : key);
 
+    function escapeHtml(str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function toast(message, type) {
         if (typeof window.showToast === 'function') {
             window.showToast(message, type || 'primary');
@@ -16,7 +25,7 @@
         }
         const el = document.getElementById('alert-container');
         if (!el) return;
-        el.innerHTML = `<div class="alert alert-${type || 'info'} alert-dismissible fade show" role="alert">${message}
+        el.innerHTML = `<div class="alert alert-${escapeHtml(type || 'info')} alert-dismissible fade show" role="alert">${escapeHtml(message)}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`;
     }
 
@@ -271,23 +280,53 @@
         const emptyResults = document.getElementById('no-search-results');
         const countBadge = document.getElementById('datasets-count-badge');
         const allCols = document.querySelectorAll('.dataset-item-col');
+        const taskFilterChips = document.querySelectorAll('.dataset-filter-chip[data-filter-task]');
+        const statusFilterChips = document.querySelectorAll('.dataset-filter-chip[data-filter-status]');
         const totalDatasets = allCols.length;
+        let activeTaskFilter = 'all';
+        let activeStatusFilter = 'all';
 
-        searchInput?.addEventListener('input', (e) => {
-            const query = (e.target.value || '').trim().toLowerCase();
+        function applyDatasetFilters() {
+            const query = (searchInput?.value || '').trim().toLowerCase();
             let visibleCount = 0;
             allCols.forEach((col) => {
                 const searchData = col.dataset.search || '';
-                const match = !query || searchData.includes(query);
+                const task = col.dataset.task || 'detect';
+                const status = col.dataset.status || 'empty';
+                const matchSearch = !query || searchData.includes(query);
+                const matchTask = activeTaskFilter === 'all' || task === activeTaskFilter;
+                const matchStatus = activeStatusFilter === 'all' || status === activeStatusFilter;
+                const match = matchSearch && matchTask && matchStatus;
                 col.style.display = match ? '' : 'none';
                 if (match) visibleCount += 1;
             });
             if (emptyResults) {
-                emptyResults.classList.toggle('d-none', visibleCount > 0);
+                emptyResults.classList.toggle('d-none', visibleCount > 0 || totalDatasets === 0);
             }
             if (countBadge) {
-                countBadge.textContent = query ? `${visibleCount} / ${totalDatasets}` : `${totalDatasets}`;
+                const isFiltered = query || activeTaskFilter !== 'all' || activeStatusFilter !== 'all';
+                countBadge.textContent = isFiltered ? `${visibleCount} / ${totalDatasets}` : `${totalDatasets}`;
             }
+        }
+
+        searchInput?.addEventListener('input', applyDatasetFilters);
+
+        taskFilterChips.forEach((chip) => {
+            chip.addEventListener('click', () => {
+                taskFilterChips.forEach((c) => c.classList.remove('active'));
+                chip.classList.add('active');
+                activeTaskFilter = chip.dataset.filterTask || 'all';
+                applyDatasetFilters();
+            });
+        });
+
+        statusFilterChips.forEach((chip) => {
+            chip.addEventListener('click', () => {
+                statusFilterChips.forEach((c) => c.classList.remove('active'));
+                chip.classList.add('active');
+                activeStatusFilter = chip.dataset.filterStatus || 'all';
+                applyDatasetFilters();
+            });
         });
 
         // Dataset card delete handler on list page
@@ -308,6 +347,7 @@
                 })
                 : confirm(t('Are you sure you want to delete dataset "{name}"?').replace('{name}', dsTitle));
             if (!ok) return;
+            setBusy(btn, true);
             try {
                 await api(`/datasets/api/${encodeURIComponent(dsName)}`, { method: 'DELETE' });
                 toast(t('Dataset deleted'), 'success');
@@ -328,6 +368,7 @@
                     window.location.reload();
                 }
             } catch (err) {
+                setBusy(btn, false);
                 toast(err.message, 'danger');
             }
         });
@@ -410,7 +451,7 @@
         document.getElementById('btn-import-camera'),
         async () => {
             const loc = document.getElementById('import-location').value;
-            const data = await api(`/datasets/api/${name}/import/camera`, {
+            const data = await api(`/datasets/api/${encodeURIComponent(name)}/import/camera`, {
                 method: 'POST',
                 json: { location: loc, split: 'inbox' },
             });
@@ -431,7 +472,7 @@
             const fd = new FormData();
             Array.from(input.files).forEach((f) => fd.append('files', f));
             fd.append('split', 'inbox');
-            const res = await fetch(`/datasets/api/${name}/import/upload`, {
+            const res = await fetch(`/datasets/api/${encodeURIComponent(name)}/import/upload`, {
                 method: 'POST',
                 headers: { 'X-Requested-With': 'XMLHttpRequest' },
                 body: fd,
@@ -452,7 +493,7 @@
                 toast(t('Select recording'), 'warning');
                 return;
             }
-            const data = await api(`/datasets/api/${name}/import/recording`, {
+            const data = await api(`/datasets/api/${encodeURIComponent(name)}/import/recording`, {
                 method: 'POST',
                 json: {
                     path,
@@ -469,7 +510,7 @@
     document.getElementById('btn-auto-split')?.addEventListener('click', withBusy(
         document.getElementById('btn-auto-split'),
         async () => {
-            const data = await api(`/datasets/api/${name}/split`, {
+            const data = await api(`/datasets/api/${encodeURIComponent(name)}/split`, {
                 method: 'POST',
                 json: { val_ratio: Number(document.getElementById('val-ratio').value || 0.2) },
             });
@@ -604,7 +645,7 @@
             return;
         }
         const split = directCamSplit?.value || 'inbox';
-        const data = await api(`/datasets/api/${name}/capture-camera`, {
+        const data = await api(`/datasets/api/${encodeURIComponent(name)}/capture-camera`, {
             method: 'POST',
             json: { location: loc, split },
         });
@@ -626,7 +667,7 @@
     async function pollIntervalStatus(loc) {
         if (!loc) return;
         try {
-            const data = await api(`/datasets/api/${name}/interval-camera`, {
+            const data = await api(`/datasets/api/${encodeURIComponent(name)}/interval-camera`, {
                 method: 'POST',
                 json: { action: 'status', location: loc },
             });
@@ -675,7 +716,7 @@
         const split = directCamSplit?.value || 'inbox';
 
         try {
-            const data = await api(`/datasets/api/${name}/interval-camera`, {
+            const data = await api(`/datasets/api/${encodeURIComponent(name)}/interval-camera`, {
                 method: 'POST',
                 json: { action: 'start', location: loc, interval, max_frames, split },
             });
@@ -697,7 +738,7 @@
     btnStopInterval?.addEventListener('click', async () => {
         const loc = directCamSelect?.value;
         try {
-            const data = await api(`/datasets/api/${name}/interval-camera`, {
+            const data = await api(`/datasets/api/${encodeURIComponent(name)}/interval-camera`, {
                 method: 'POST',
                 json: { action: 'stop', location: loc },
             });
@@ -833,7 +874,7 @@
             toast(t('No images'), 'warning');
             return;
         }
-        await api(`/datasets/api/${name}/images/move`, { method: 'POST', json: { images, split } });
+        await api(`/datasets/api/${encodeURIComponent(name)}/images/move`, { method: 'POST', json: { images, split } });
         window.location.reload();
     }
 
@@ -863,15 +904,19 @@
             tone: 'danger',
         });
         if (!ok) return;
+        const delSelBtn = document.getElementById('btn-delete-selected');
+        setBusy(delSelBtn, true);
         try {
-            await api(`/datasets/api/${name}/images/delete`, { method: 'POST', json: { images } });
+            await api(`/datasets/api/${encodeURIComponent(name)}/images/delete`, { method: 'POST', json: { images } });
             window.location.reload();
         } catch (err) {
+            setBusy(delSelBtn, false);
             toast(err.message, 'danger');
         }
     });
 
-    document.getElementById('btn-delete-dataset')?.addEventListener('click', async () => {
+    document.getElementById('btn-delete-dataset')?.addEventListener('click', async (e) => {
+        const delDsBtn = e.currentTarget;
         const dsTitle = (detail && (detail.dataset.displayName || detail.dataset.name)) || name;
         const ok = await window.appConfirm({
             title: t('Delete dataset'),
@@ -880,11 +925,13 @@
             tone: 'danger',
         });
         if (!ok) return;
+        setBusy(delDsBtn, true);
         try {
-            await api(`/datasets/api/${name}`, { method: 'DELETE' });
+            await api(`/datasets/api/${encodeURIComponent(name)}`, { method: 'DELETE' });
             toast(t('Dataset deleted'), 'success');
             window.location.href = '/datasets';
         } catch (err) {
+            setBusy(delDsBtn, false);
             toast(err.message, 'danger');
         }
     });
@@ -904,8 +951,9 @@
             tone: 'danger',
         });
         if (!ok) return;
+        setBusy(btn, true);
         try {
-            await api(`/datasets/api/${name}/images/delete`, { method: 'POST', json: { images: [imageName] } });
+            await api(`/datasets/api/${encodeURIComponent(name)}/images/delete`, { method: 'POST', json: { images: [imageName] } });
             toast(t('Image deleted'), 'success');
             const row = btn.closest('tr, .img-grid-item');
             if (row) {
@@ -917,6 +965,7 @@
                 window.location.reload();
             }
         } catch (err) {
+            setBusy(btn, false);
             toast(err.message, 'danger');
         }
     });
@@ -1013,7 +1062,7 @@
                     .map((s) => s.trim())
                     .filter(Boolean);
             }
-            await api(`/datasets/api/${name}/meta`, {
+            await api(`/datasets/api/${encodeURIComponent(name)}/meta`, {
                 method: 'POST',
                 json: {
                     display_name: document.getElementById('meta-display-name').value,
@@ -1031,7 +1080,7 @@
     document.getElementById('btn-merge')?.addEventListener('click', withBusy(
         document.getElementById('btn-merge'),
         async () => {
-            const data = await api(`/datasets/api/${name}/merge`, {
+            const data = await api(`/datasets/api/${encodeURIComponent(name)}/merge`, {
                 method: 'POST',
                 json: { source: document.getElementById('merge-source').value },
             });
@@ -1043,7 +1092,7 @@
     document.getElementById('btn-reassign')?.addEventListener('click', withBusy(
         document.getElementById('btn-reassign'),
         async () => {
-            const data = await api(`/datasets/api/${name}/reassign-class`, {
+            const data = await api(`/datasets/api/${encodeURIComponent(name)}/reassign-class`, {
                 method: 'POST',
                 json: {
                     from: document.getElementById('reassign-from').value,
@@ -1062,7 +1111,7 @@
                 ? { images: selected }
                 : { limit: 100, only_unlabeled: true };
             toast(t('Auto-label running...'), 'info');
-            const data = await api(`/datasets/api/${name}/autolabel`, {
+            const data = await api(`/datasets/api/${encodeURIComponent(name)}/autolabel`, {
                 method: 'POST',
                 json: payload,
             });
@@ -1074,7 +1123,7 @@
     document.getElementById('btn-run-qa')?.addEventListener('click', withBusy(
         document.getElementById('btn-run-qa'),
         async () => {
-            const data = await api(`/datasets/api/${name}/qa`);
+            const data = await api(`/datasets/api/${encodeURIComponent(name)}/qa`);
             const rep = data.report || {};
             document.getElementById('qa-output').textContent = JSON.stringify(rep, null, 2);
 
@@ -1093,7 +1142,7 @@
         document.getElementById('btn-active-learning'),
         async () => {
             toast(t('Ranking...'), 'info');
-            const data = await api(`/datasets/api/${name}/active-learning`, { method: 'POST', json: {} });
+            const data = await api(`/datasets/api/${encodeURIComponent(name)}/active-learning`, { method: 'POST', json: {} });
             document.getElementById('qa-output').textContent = JSON.stringify(data.uncertainty, null, 2);
         },
     ));
@@ -1111,8 +1160,9 @@
     /* --- Smart Guide Banner Actions --- */
     document.getElementById('btn-guide-collect')?.addEventListener('click', () => {
         document.getElementById('tab-btn-frames')?.click();
-        const camCard = document.querySelector('#tab-frames .cv-card.border-primary');
-        if (camCard) camCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.getElementById('import-tab-live')?.click();
+        const tabsEl = document.getElementById('import-source-tabs');
+        if (tabsEl) tabsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
     document.getElementById('btn-guide-train')?.addEventListener('click', () => {
@@ -1335,7 +1385,7 @@
     document.getElementById('btn-start-train')?.addEventListener('click', withBusy(
         document.getElementById('btn-start-train'),
         async () => {
-            const data = await api(`/datasets/api/${name}/train`, {
+            const data = await api(`/datasets/api/${encodeURIComponent(name)}/train`, {
                 method: 'POST',
                 json: {
                     provider: providerId(),
@@ -1394,8 +1444,10 @@
         },
     ));
 
-    const socket = window.socket || (window.io && window.SOCKETIO_OPTIONS ? window.io(window.SOCKETIO_OPTIONS) : null);
-    if (socket) {
+    function bindDatasetSockets() {
+        const socket = window.socket || (window.io && window.SOCKETIO_OPTIONS ? (window.socket = window.io(window.SOCKETIO_OPTIONS)) : null);
+        if (!socket || socket._datasetBound) return;
+        socket._datasetBound = true;
         socket.on('training_progress', (payload) => {
             if (typeof payload === 'string') {
                 appendLog(payload);
@@ -1422,6 +1474,12 @@
             }
             if (payload.event === 'job_failed') {
                 setTrainStatus('failed', 'danger');
+            }
+            if (payload.event === 'job_cancelled') {
+                if (progressBar) {
+                    progressBar.classList.remove('progress-bar-animated');
+                }
+                setTrainStatus('cancelled', 'warning');
             }
             if (payload.event === 'epoch_end') {
                 updateTrainProgress(payload.epoch, payload.epochs);
@@ -1473,7 +1531,8 @@
 
                 const select = document.getElementById('train-base-model');
                 if (select && modelName) {
-                    const opt = select.querySelector(`option[value="${modelName}"]`);
+                    const escapedModel = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(modelName) : modelName.replace(/"/g, '\\"');
+                    const opt = select.querySelector(`option[value="${escapedModel}"]`);
                     if (opt) {
                         opt.dataset.installed = 'true';
                         if (!opt.textContent.includes('✓')) {
@@ -1497,6 +1556,11 @@
                 toast(payload.message || t('Failed to download model'), 'danger');
             }
         });
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bindDatasetSockets);
+    } else {
+        bindDatasetSockets();
     }
 
     refreshTrainStatus();

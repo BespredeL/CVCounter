@@ -393,7 +393,7 @@ body.app-body--counter-multi {
     font-weight: 600;
 }
 
-@media (max-width: 992px) {
+@media (max-width: 991.98px) {
     .counter-dashboard-multi-count {
         flex: 1 1 100%;
         text-align: left;

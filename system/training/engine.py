@@ -145,12 +145,27 @@ class TrainingEngine:
             def on_progress(event: dict[str, Any]) -> None:
                 self._handle_job_progress(job_id, event)
 
+            dataset_paths: dict[str, str] = {"root": str(dataset_root_path)}
+            if ds_fmt == "yolo":
+                from system.utils.paths import resolve_training_paths
+                cfg_yaml = resolve_training_paths(self.project_root)[0] / f"{dataset_name}.yaml"
+                if cfg_yaml.is_file():
+                    dataset_paths["yaml"] = str(cfg_yaml)
+                elif (dataset_root_path / "data.yaml").is_file():
+                    dataset_paths["yaml"] = str(dataset_root_path / "data.yaml")
+            else:
+                ann_dir = dataset_root_path / "coco" / "annotations"
+                if (ann_dir / "instances_train.json").is_file():
+                    dataset_paths["train"] = str(ann_dir / "instances_train.json")
+                if (ann_dir / "instances_val.json").is_file():
+                    dataset_paths["val"] = str(ann_dir / "instances_val.json")
+
             request = TrainingRequest(
                 config_name=f"{architecture}_{dataset_name}",
                 dataset_name=dataset_name,
                 dataset_root=dataset_root_path,
                 dataset_format=ds_fmt,
-                dataset_paths={"root": str(dataset_root_path)},
+                dataset_paths=dataset_paths,
                 classes=classes,
                 task="detect",
                 base_model=pretrained_weights or f"{architecture}_base",
@@ -207,26 +222,27 @@ class TrainingEngine:
             return [job.to_dict() for job in self._jobs.values()]
 
     def _handle_job_progress(self, job_id: str, event: dict[str, Any]) -> None:
-        job = self._jobs.get(job_id)
-        if not job:
-            return
-        evt_type = event.get("event")
-        if evt_type == "epoch_end":
-            job.progress.epoch = int(event.get("epoch", job.progress.epoch))
-            job.progress.total_epochs = int(event.get("epochs", job.request.epochs))
-            if job.progress.total_epochs > 0:
-                job.progress.percent = round((job.progress.epoch / job.progress.total_epochs) * 100.0, 1)
-            metrics = event.get("metrics") or {}
-            job.progress.metrics = metrics
-            job.progress.current_loss = float(metrics.get("loss", metrics.get("train/loss", 0.0)))
-            job.progress.current_mAP = float(metrics.get("mAP50", metrics.get("metrics/mAP50(B)", 0.0)))
-            job.logs.append(
-                f"Epoch {job.progress.epoch}/{job.progress.total_epochs} - loss: {job.progress.current_loss:.4f}, mAP50: {job.progress.current_mAP:.4f}"
-            )
-        elif evt_type == "log":
-            msg = str(event.get("message", ""))
-            job.logs.append(msg)
-            job.progress.message = msg
+        with self._lock:
+            job = self._jobs.get(job_id)
+            if not job:
+                return
+            evt_type = event.get("event")
+            if evt_type == "epoch_end":
+                job.progress.epoch = int(event.get("epoch", job.progress.epoch))
+                job.progress.total_epochs = int(event.get("epochs", job.request.epochs))
+                if job.progress.total_epochs > 0:
+                    job.progress.percent = round((job.progress.epoch / job.progress.total_epochs) * 100.0, 1)
+                metrics = event.get("metrics") or {}
+                job.progress.metrics = metrics
+                job.progress.current_loss = float(metrics.get("loss", metrics.get("train/loss", 0.0)))
+                job.progress.current_mAP = float(metrics.get("mAP50", metrics.get("metrics/mAP50(B)", 0.0)))
+                job.logs.append(
+                    f"Epoch {job.progress.epoch}/{job.progress.total_epochs} - loss: {job.progress.current_loss:.4f}, mAP50: {job.progress.current_mAP:.4f}"
+                )
+            elif evt_type == "log":
+                msg = str(event.get("message", ""))
+                job.logs.append(msg)
+                job.progress.message = msg
 
     def _run_job_worker(self, job: TrainingJob) -> None:
         job.started_at = time.time()
@@ -280,6 +296,8 @@ class TrainingEngine:
         elif canon in ("rtmdet",):
             from system.training.adapters.rtmdet_trainer import RTMDetTrainingProvider
             return RTMDetTrainingProvider()
+        elif canon in ("torchvision", "fasterrcnn", "retinanet"):
+            return load_provider("torchvision")
         else:
             # Default to ultralytics provider
             return load_provider("ultralytics")

@@ -1722,6 +1722,8 @@ class CountingAreaEditor {
                 }
 
                 this.fitToView(false);
+                this.syncActiveZoneUI();
+                this.renderZoneList();
                 this.redraw();
                 resolve();
             };

@@ -312,8 +312,19 @@ def save_counter_report(location: str):
     counter = object_counters[location]
     body = request.get_json(silent=True) or {}
 
-    defect_count = int(body.get('defect_count') or 0)
-    correct_count = int(body.get('correct_count') or 0)
+    try:
+        defect_count = int(body.get('defect_count') or 0)
+        correct_count = int(body.get('correct_count') or 0)
+    except (ValueError, TypeError):
+        return jsonify({
+            'success': False,
+            'error': {'code': 'validation_error', 'message': 'defect_count and correct_count must be integers.'},
+        }), 400
+    if defect_count < 0 or correct_count < 0:
+        return jsonify({
+            'success': False,
+            'error': {'code': 'validation_error', 'message': 'defect_count and correct_count must be non-negative.'},
+        }), 400
     custom_fields = body.get('custom_fields') or {}
 
     result = counter.save_count(

@@ -229,6 +229,9 @@ def report_list(location: str = None) -> str:
     except ValidationError as e:
         abort(400, str(e))
     except Exception as e:
+        from werkzeug.exceptions import HTTPException
+        if isinstance(e, HTTPException):
+            raise
         from system.utils.logger import Logger
         Logger().error(f"Error in report_list: {e}")
         abort(500, "Internal server error")
@@ -370,19 +373,24 @@ def report_media_delete(location: str):
     context = get_app_context()
     config = context.get('config')
 
-    data = request.get_json(silent=True) or request.form or {}
-    filenames = data.get('filenames')
-    media_type = data.get('media_type')
-
-    if not filenames:
-        single = data.get('filename')
-        if single:
-            filenames = [single]
+    json_data = request.get_json(silent=True)
+    if isinstance(json_data, dict):
+        filenames = json_data.get('filenames')
+        media_type = json_data.get('media_type')
+        if not filenames and json_data.get('filename'):
+            filenames = [json_data.get('filename')]
+    else:
+        filenames = request.form.getlist('filenames') if request.form else []
+        media_type = request.form.get('media_type') if request.form else None
+        if not filenames and request.form and request.form.get('filename'):
+            filenames = [request.form.get('filename')]
 
     if not filenames:
         return jsonify({'ok': False, 'error': translate('No media files specified')}), 400
 
-    if not isinstance(filenames, list):
+    if isinstance(filenames, str):
+        filenames = [x.strip() for x in filenames.split(',') if x.strip()]
+    elif not isinstance(filenames, list):
         filenames = [str(filenames)]
 
     filenames = [str(fn).strip() for fn in filenames if fn and str(fn).strip()][:500]
@@ -476,7 +484,7 @@ def report_show(location: str, report_id: int) -> str:
 
 
 @reports_bp.route('/reports/api/<int:report_id>/delete', methods=['POST', 'DELETE'])
-@login_required
+@admin_required
 def api_delete_report(report_id: int):
     """
     Delete a specific count session report by ID.

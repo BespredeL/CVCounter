@@ -17,6 +17,8 @@ from imutils.video import VideoStream
 from system.utils.exception_handler import StreamConnectionError, StreamSourceError
 from system.utils.logger import Logger
 
+_FFMPEG_ENV_LOCK = threading.Lock()
+
 
 class _HlsFrameGrabber:
     """Read a live HLS playlist ahead of playback and release frames at the stream rate.
@@ -44,6 +46,7 @@ class _HlsFrameGrabber:
         self._queue: deque = deque()
         self._max_queue = max(15, min(60, int(fps * 2)))
         self._space = threading.Condition()
+        self._release_lock = threading.Lock()
         self._thread = threading.Thread(target=self._update, name="hls-grab", daemon=True)
         self._thread.start()
 
@@ -91,7 +94,7 @@ class _HlsFrameGrabber:
         except Exception:
             cap = None
         opened = cap is not None and cap.isOpened()
-        if not opened:
+        if not opened or self.stopped:
             if cap is not None:
                 try:
                     cap.release()
@@ -114,13 +117,19 @@ class _HlsFrameGrabber:
         return cap is not None and cap.isOpened()
 
     def release(self) -> None:
-        self.stopped = True
-        with self._space:
-            self._space.notify_all()
-        cap = self._cap
-        self._cap = None
-        if cap is not None:
-            cap.release()
+        with self._release_lock:
+            self.stopped = True
+            with self._space:
+                self._space.notify_all()
+            if self._thread.is_alive() and threading.current_thread() is not self._thread:
+                self._thread.join(timeout=2.0)
+            cap = self._cap
+            self._cap = None
+            if cap is not None:
+                try:
+                    cap.release()
+                except Exception:
+                    pass
 
     def stop(self) -> None:
         self.release()
@@ -258,15 +267,16 @@ class VideoStreamManager:
             elif self.is_stream():
                 if self.__cap is not None:
                     self.__cap.stop()
-                previous_options = os.environ.get('OPENCV_FFMPEG_CAPTURE_OPTIONS')
-                os.environ['OPENCV_FFMPEG_CAPTURE_OPTIONS'] = self._LIVE_FFMPEG_OPTIONS
-                try:
-                    self.__cap = VideoStream(self.__video_stream).start()
-                finally:
-                    if previous_options is None:
-                        os.environ.pop('OPENCV_FFMPEG_CAPTURE_OPTIONS', None)
-                    else:
-                        os.environ['OPENCV_FFMPEG_CAPTURE_OPTIONS'] = previous_options
+                with _FFMPEG_ENV_LOCK:
+                    previous_options = os.environ.get('OPENCV_FFMPEG_CAPTURE_OPTIONS')
+                    os.environ['OPENCV_FFMPEG_CAPTURE_OPTIONS'] = self._LIVE_FFMPEG_OPTIONS
+                    try:
+                        self.__cap = VideoStream(self.__video_stream).start()
+                    finally:
+                        if previous_options is None:
+                            os.environ.pop('OPENCV_FFMPEG_CAPTURE_OPTIONS', None)
+                        else:
+                            os.environ['OPENCV_FFMPEG_CAPTURE_OPTIONS'] = previous_options
                 if self.__cap is None:
                     self.__logger.error(f"Cannot open video stream: {self.__video_stream}")
                     raise StreamConnectionError(f"Cannot open video stream: {self.__video_stream}")
@@ -375,19 +385,20 @@ class VideoStreamManager:
             ('rtsp://', 'rtmp://', 'http://', 'https://', 'tcp://'))
 
     def _open_hls_capture(self) -> cv2.VideoCapture:
-        previous_options = os.environ.get('OPENCV_FFMPEG_CAPTURE_OPTIONS')
-        os.environ['OPENCV_FFMPEG_CAPTURE_OPTIONS'] = self._HLS_FFMPEG_OPTIONS
-        try:
-            return cv2.VideoCapture(
-                self.__video_stream,
-                cv2.CAP_FFMPEG,
-                [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, self._HLS_OPEN_TIMEOUT_MSEC],
-            )
-        finally:
-            if previous_options is None:
-                os.environ.pop('OPENCV_FFMPEG_CAPTURE_OPTIONS', None)
-            else:
-                os.environ['OPENCV_FFMPEG_CAPTURE_OPTIONS'] = previous_options
+        with _FFMPEG_ENV_LOCK:
+            previous_options = os.environ.get('OPENCV_FFMPEG_CAPTURE_OPTIONS')
+            os.environ['OPENCV_FFMPEG_CAPTURE_OPTIONS'] = self._HLS_FFMPEG_OPTIONS
+            try:
+                return cv2.VideoCapture(
+                    self.__video_stream,
+                    cv2.CAP_FFMPEG,
+                    [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, self._HLS_OPEN_TIMEOUT_MSEC],
+                )
+            finally:
+                if previous_options is None:
+                    os.environ.pop('OPENCV_FFMPEG_CAPTURE_OPTIONS', None)
+                else:
+                    os.environ['OPENCV_FFMPEG_CAPTURE_OPTIONS'] = previous_options
 
     def _warmup_hls_capture(self):
         deadline = time.time() + self._HLS_WARMUP_TIMEOUT_SEC

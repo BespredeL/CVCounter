@@ -152,10 +152,19 @@
                 btnCompleteBottom.textContent = `${t('Loading')}…`;
             }
         }
+        if (action === 'skip' && btnSkip) {
+            btnSkip.disabled = true;
+        }
         try {
             const data = await postJson('/settings/api/onboarding/complete', body);
             if (!data.ok) {
-                window.alert(data.error || t('Request failed'));
+                const errMsg = data.error || t('Request failed');
+                if (typeof window.appAlert === 'function') {
+                    window.appAlert(errMsg, { title: t('Error'), tone: 'danger' });
+                } else if (typeof window.showToast === 'function') {
+                    window.showToast(errMsg, 'danger');
+                }
+                if (btnSkip) btnSkip.disabled = false;
                 if (btnComplete) {
                     btnComplete.disabled = false;
                     btnComplete.textContent = t('Complete setup and go to Dashboard');
@@ -170,7 +179,13 @@
                 window.location.href = '/';
             }
         } catch (err) {
-            window.alert(err.message || t('Request failed'));
+            const errMsg = err.message || t('Request failed');
+            if (typeof window.appAlert === 'function') {
+                window.appAlert(errMsg, { title: t('Error'), tone: 'danger' });
+            } else if (typeof window.showToast === 'function') {
+                window.showToast(errMsg, 'danger');
+            }
+            if (btnSkip) btnSkip.disabled = false;
             if (btnComplete) {
                 btnComplete.disabled = false;
                 btnComplete.textContent = t('Complete setup and go to Dashboard');

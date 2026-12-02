@@ -86,6 +86,9 @@
                 <button type="button" class="help-chip" data-filter="sec-settings">
                     <span>{{ trans('Settings') }}</span>
                 </button>
+                <button type="button" class="help-chip" data-filter="sec-api">
+                    <span>{{ trans('REST API') }}</span>
+                </button>
                 <button type="button" class="help-chip" data-filter="sec-shortcuts">
                     <span>{{ trans('Keyboard shortcuts') }}</span>
                 </button>
@@ -103,7 +106,7 @@
                     <nav class="help-toc-card">
                         <div class="help-toc-title">
                             <span>{{ trans('Table of contents') }}</span>
-                            <span class="badge text-bg-secondary rounded-pill" id="help-total-items-badge">27</span>
+                            <span class="badge text-bg-secondary rounded-pill" id="help-total-items-badge">65</span>
                         </div>
                         <div class="help-toc-nav" id="help-toc">
                             <a href="#sec-workflow" class="help-toc-link">
@@ -145,6 +148,10 @@
                                 <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="help-toc-link__icon bi bi-gear" viewBox="0 0 16 16"><path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492M5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0"/><path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115z"/></svg>{{ trans('Settings') }}</span>
                                 <span class="help-toc-link__badge">2</span>
                             </a>
+                            <a href="#sec-api" class="help-toc-link">
+                                <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="help-toc-link__icon bi bi-braces" viewBox="0 0 16 16"><path d="M2.114 8.063V7.9c1.005-.102 1.497-.615 1.497-1.6V4.503c0-1.094.39-1.538 1.354-1.538h.273V2h-.376C3.25 2 2.49 2.759 2.49 4.352v1.524c0 1.094-.376 1.456-1.49 1.456v1.299c1.114 0 1.49.362 1.49 1.456v1.524c0 1.593.759 2.352 2.372 2.352h.376v-.964h-.273c-.964 0-1.354-.444-1.354-1.538V9.663c0-.984-.492-1.497-1.497-1.6M13.886 7.9v.163c-1.005.103-1.497.616-1.497 1.6v1.798c0 1.094-.39 1.538-1.354 1.538h-.273v.964h.376c1.613 0 2.372-.759 2.372-2.352v-1.524c0-1.094.376-1.456 1.49-1.456V7.332c-1.114 0-1.49-.362-1.49-1.456V4.352C13.51 2.759 12.75 2 11.138 2h-.376v.964h.273c.964 0 1.354.444 1.354 1.538V6.3c0 .984.492 1.497 1.497 1.6"/></svg>{{ trans('REST API') }}</span>
+                                <span class="help-toc-link__badge">16</span>
+                            </a>
                             <a href="#sec-shortcuts" class="help-toc-link">
                                 <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="help-toc-link__icon bi bi-keyboard" viewBox="0 0 16 16"><path d="M14 5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM2 4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><path d="M13 10.25a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm0-2a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm-5 0A.25.25 0 0 1 8.25 8h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 8 8.75zm2 0a.25.25 0 0 1 .25-.25h1.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-1.5a.25.25 0 0 1-.25-.25zm1 2a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm-5-2A.25.25 0 0 1 6.25 8h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 6 8.75zm-2 0A.25.25 0 0 1 4.25 8h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 4 8.75zm-2 0A.25.25 0 0 1 2.25 8h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 2 8.75zm11-2a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm-2 0a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm-2 0A.25.25 0 0 1 9.25 6h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 9 6.75zm-2 0A.25.25 0 0 1 7.25 6h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 7 6.75zm-2 0A.25.25 0 0 1 5.25 6h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5A.25.25 0 0 1 5 6.75zm-3 0A.25.25 0 0 1 2.25 6h1.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-1.5A.25.25 0 0 1 2 6.75zm0 4a.25.25 0 0 1 .25-.25h.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-.5a.25.25 0 0 1-.25-.25zm2 0a.25.25 0 0 1 .25-.25h5.5a.25.25 0 0 1 .25.25v.5a.25.25 0 0 1-.25.25h-5.5a.25.25 0 0 1-.25-.25z"/></svg>{{ trans('Keyboard shortcuts') }}</span>
                                 <span class="help-toc-link__badge">14</span>
@@ -161,7 +168,9 @@
             <main class="col-12 col-lg-9">
                 <!-- Search empty state placeholder -->
                 <div id="help-empty-state" class="help-empty-search">
-                    <div class="help-empty-search__icon">🔍</div>
+                    <div class="help-empty-search__icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" class="bi bi-search text-body-secondary" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/></svg>
+                    </div>
                     <h3 class="h5 mb-2">{{ trans('Nothing found') }}</h3>
                     <p class="text-secondary small mb-3">{{ trans('Try changing your search query') }}</p>
                     <button type="button" class="btn btn-sm btn-outline-primary" id="help-reset-search-btn">
@@ -366,7 +375,7 @@
                                     </li>
                                 </ul>
                                 <div class="help-card__tip">
-                                    💡
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-lightbulb text-warning me-1 flex-shrink-0" viewBox="0 0 16 16"><path d="M2 6a6 6 0 1 1 10.174 4.31c-.203.196-.359.4-.453.619l-.762 1.769A.5.5 0 0 1 10.5 13a.5.5 0 0 1 0 1 .5.5 0 0 1 0 1l-.224.447a1 1 0 0 1-.894.553H6.618a1 1 0 0 1-.894-.553L5.5 15a.5.5 0 0 1 0-1 .5.5 0 0 1 0-1 .5.5 0 0 1-.46-.302l-.761-1.77a2 2 0 0 0-.453-.618A5.98 5.98 0 0 1 2 6m6-5a5 5 0 0 0-3.479 8.592c.263.254.514.564.676.941L5.83 12h4.342l.632-1.467c.162-.377.413-.687.676-.941A5 5 0 0 0 8 1"/></svg>
                                     <strong>{{ trans('Click buttons to test interaction') }}:</strong> {{ trans('Toggle the buttons in the demo on the left to preview status appearances.') }}
                                 </div>
                             </div>
@@ -768,7 +777,7 @@
                                 <p class="help-card__desc">{{ trans('Entering the number of defective products') }}</p>
                                 <p class="help-card__desc">{{ trans('Help numpad description') }}</p>
                                 <div class="help-card__tip">
-                                    💡
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-lightbulb text-warning me-1 flex-shrink-0" viewBox="0 0 16 16"><path d="M2 6a6 6 0 1 1 10.174 4.31c-.203.196-.359.4-.453.619l-.762 1.769A.5.5 0 0 1 10.5 13a.5.5 0 0 1 0 1 .5.5 0 0 1 0 1l-.224.447a1 1 0 0 1-.894.553H6.618a1 1 0 0 1-.894-.553L5.5 15a.5.5 0 0 1 0-1 .5.5 0 0 1 0-1 .5.5 0 0 1-.46-.302l-.761-1.77a2 2 0 0 0-.453-.618A5.98 5.98 0 0 1 2 6m6-5a5 5 0 0 0-3.479 8.592c.263.254.514.564.676.941L5.83 12h4.342l.632-1.467c.162-.377.413-.687.676-.941A5 5 0 0 0 8 1"/></svg>
                                     <strong>{{ trans('Click buttons to test interaction') }}:</strong> {{ trans('Press numbers on the demo keypad to try input.') }}
                                 </div>
                             </div>
@@ -926,7 +935,7 @@
                                     {{ trans('Allows compensating recognition errors or missed products both up and down (+/-).') }}
                                 </p>
                                 <div class="help-card__tip">
-                                    💡
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-lightbulb text-warning me-1 flex-shrink-0" viewBox="0 0 16 16"><path d="M2 6a6 6 0 1 1 10.174 4.31c-.203.196-.359.4-.453.619l-.762 1.769A.5.5 0 0 1 10.5 13a.5.5 0 0 1 0 1 .5.5 0 0 1 0 1l-.224.447a1 1 0 0 1-.894.553H6.618a1 1 0 0 1-.894-.553L5.5 15a.5.5 0 0 1 0-1 .5.5 0 0 1 0-1 .5.5 0 0 1-.46-.302l-.761-1.77a2 2 0 0 0-.453-.618A5.98 5.98 0 0 1 2 6m6-5a5 5 0 0 0-3.479 8.592c.263.254.514.564.676.941L5.83 12h4.342l.632-1.467c.162-.377.413-.687.676-.941A5 5 0 0 0 8 1"/></svg>
                                     <strong>{{ trans('Click buttons to test interaction') }}:</strong> {{ trans('Allows entering both positive and negative values (+/-).') }}
                                 </div>
                             </div>
@@ -1010,7 +1019,7 @@
                                     <li><strong>{{ trans('No manual config editing needed') }}:</strong> {{ trans('Add and delete fields with one click directly on the Settings page.') }}</li>
                                 </ul>
                                 <div class="help-card__tip">
-                                    ✨ {{ trans('Supported types: text, number, multiline textarea, date, date & time, dropdown select.') }}
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-stars text-primary me-1 flex-shrink-0" viewBox="0 0 16 16"><path d="M7.657 6.247c.11-.33.576-.33.686 0l.645 1.937a2.89 2.89 0 0 0 1.829 1.828l1.936.645c.33.11.33.576 0 .686l-1.937.645a2.89 2.89 0 0 0-1.828 1.829l-.645 1.936a.361.361 0 0 1-.686 0l-.645-1.937a2.89 2.89 0 0 0-1.828-1.828l-1.937-.645a.361.361 0 0 1 0-.686l1.937-.645a2.89 2.89 0 0 0 1.828-1.828zM3.794 1.148a.217.217 0 0 1 .412 0l.387 1.162c.173.518.579.924 1.097 1.097l1.162.387a.217.217 0 0 1 0 .412l-1.162.387A1.73 1.73 0 0 0 4.593 5.69l-.387 1.162a.217.217 0 0 1-.412 0L3.407 5.69A1.73 1.73 0 0 0 2.31 4.593l-1.162-.387a.217.217 0 0 1 0-.412l1.162-.387A1.73 1.73 0 0 0 3.407 2.31zM10.863.099a.145.145 0 0 1 .274 0l.258.774c.115.346.386.617.732.732l.774.258a.145.145 0 0 1 0 .274l-.774.258a1.16 1.16 0 0 0-.732.732l-.258.774a.145.145 0 0 1-.274 0l-.258-.774a1.16 1.16 0 0 0-.732-.732L9.1 2.137a.145.145 0 0 1 0-.274l.774-.258c.346-.115.617-.386.732-.732z"/></svg> {{ trans('Supported types: text, number, multiline textarea, date, date & time, dropdown select.') }}
                                 </div>
                             </div>
                         </div>
@@ -1057,7 +1066,7 @@
                                 </div>
                                 <p class="help-card__desc">{{ trans('Help counting zone editor') }}</p>
                                 <div class="help-card__tip">
-                                    📐
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-bounding-box-circles text-info me-1 flex-shrink-0" viewBox="0 0 16 16"><path d="M2 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2M0 2a2 2 0 0 1 3.937-.5h8.126A2 2 0 1 1 14.5 3.937v8.126a2 2 0 1 1-2.437 2.437H3.937A2 2 0 1 1 1.5 12.063V3.937A2 2 0 0 1 0 2m2.5 1.937v8.126c.703.18 1.256.734 1.437 1.437h8.126a2 2 0 0 1 1.437-1.437V3.937A2 2 0 0 1 12.063 2.5H3.937A2 2 0 0 1 2.5 3.937M14 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2M2 13a1 1 0 1 0 0 2 1 1 0 0 0 0-2m12 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2"/></svg>
                                     <strong>{{ trans('At least 3 points required') }}:</strong> {{ trans('Click on video frame to place polygon vertices. Double-click or click first point to close shape.') }}
                                 </div>
                             </div>
@@ -1080,10 +1089,10 @@
                                     <div class="d-flex flex-wrap gap-1 justify-content-center align-items-center">
                                         <span class="badge text-bg-info">{{ trans('Zone color') }}</span>
                                         <span class="btn btn-outline-secondary btn-sm">{{ trans('Any direction') }}</span>
-                                        <span class="btn btn-outline-secondary btn-sm">⬅️</span>
-                                        <span class="btn btn-outline-secondary btn-sm">➡️</span>
-                                        <span class="btn btn-outline-secondary btn-sm">⬆️</span>
-                                        <span class="btn btn-outline-secondary btn-sm">⬇️</span>
+                                        <span class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center" aria-label="Left"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-arrow-left" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"/></svg></span>
+                                        <span class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center" aria-label="Right"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-arrow-right" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8"/></svg></span>
+                                        <span class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center" aria-label="Up"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-arrow-up" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"/></svg></span>
+                                        <span class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center" aria-label="Down"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-arrow-down" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"/></svg></span>
                                     </div>
                                 </div>
                             </div>
@@ -1387,8 +1396,9 @@
                             <div class="help-card__preview">
                                 <span class="help-card__preview-label">{{ trans('Element') }}</span>
                                 <a href="{{ url_for('datasets.datasets_index') }}"
-                                   class="btn btn-outline-primary btn-sm font-monospace">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-folder2-open me-1" viewBox="0 0 16 16"><path d="M1 3.5A1.5 1.5 0 0 1 2.5 2h2.764c.958 0 1.76.56 2.311 1.184C7.985 3.648 8.48 4 9 4h4.5A1.5 1.5 0 0 1 15 5.5v.64c.57.265.94.876.856 1.546l-.64 5.124A2.5 2.5 0 0 1 12.733 15H3.266a2.5 2.5 0 0 1-2.481-2.19l-.64-5.124A1.5 1.5 0 0 1 1 6.14zM2 6h12v-.5a.5.5 0 0 0-.5-.5H9c-.964 0-1.71-.629-2.174-1.154C6.37 3.34 5.688 3 5.264 3H2.5a.5.5 0 0 0-.5.5zm-.367 1a.5.5 0 0 0-.496.562l.64 5.124A1.5 1.5 0 0 0 3.266 14h9.468a1.5 1.5 0 0 0 1.489-1.314l.64-5.124A.5.5 0 0 0 14.366 7z"/></svg> /datasets
+                                   class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-folder2-open" viewBox="0 0 16 16"><path d="M1 3.5A1.5 1.5 0 0 1 2.5 2h2.764c.958 0 1.76.56 2.311 1.184C7.985 3.648 8.48 4 9 4h4.5A1.5 1.5 0 0 1 15 5.5v.64c.57.265.94.876.856 1.546l-.64 5.124A2.5 2.5 0 0 1 12.733 15H3.266a2.5 2.5 0 0 1-2.481-2.19l-.64-5.124A1.5 1.5 0 0 1 1 6.14zM2 6h12v-.5a.5.5 0 0 0-.5-.5H9c-.964 0-1.71-.629-2.174-1.154C6.37 3.34 5.688 3 5.264 3H2.5a.5.5 0 0 0-.5.5zm-.367 1a.5.5 0 0 0-.496.562l.64 5.124A1.5 1.5 0 0 0 3.266 14h9.468a1.5 1.5 0 0 0 1.489-1.314l.64-5.124A.5.5 0 0 0 14.366 7z"/></svg>
+                                    <span>{{ trans('Datasets') }}</span>
                                 </a>
                             </div>
                             <div class="help-card__body">
@@ -1447,7 +1457,7 @@
                                 </div>
                                 <p class="help-card__desc">{{ trans('Help datasets annotate') }}</p>
                                 <div class="help-card__tip">
-                                    🎯 {{ trans('Keys 1–9 quickly switch the active annotation class.') }}
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-bullseye text-primary me-1 flex-shrink-0" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="M8 13A5 5 0 1 1 8 3a5 5 0 0 1 0 10m0 1A6 6 0 1 0 8 2a6 6 0 0 0 0 12"/><path d="M8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6m0 1a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/><path d="M9.5 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0"/></svg> {{ trans('Keys 1–9 quickly switch the active annotation class.') }}
                                 </div>
                             </div>
                         </div>
@@ -1477,19 +1487,22 @@
 
                     <!-- Item 6.5: Inbox storage path with copy button -->
                     <div class="help-card help-searchable-item"
-                         data-keywords="path inbox storage storage/datasets путь папка">
+                         data-keywords="path inbox storage storage/datasets dataset_create.path путь папка">
                         <div class="help-card__inner">
                             <div class="help-card__preview">
-                                <span class="help-card__preview-label">{{ trans('Element') }}</span>
-                                <button type="button" class="help-code-copy"
-                                        data-copy="storage/datasets/<name>/images/inbox" title="{{ trans('Copy') }}">
-                                    <span>storage/.../inbox</span>
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-copy" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"/></svg>
-                                </button>
+                                <span class="help-card__preview-label">{{ trans('Storage') }}</span>
+                                <div class="d-flex flex-column align-items-center gap-1 w-100">
+                                    <span class="small text-body-secondary">{{ trans('Inbox storage folder') }}</span>
+                                    <button type="button" class="help-code-copy"
+                                            data-copy="storage/datasets/<name>/images/inbox" title="{{ trans('Copy') }}">
+                                        <span>storage/.../inbox</span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-copy" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"/></svg>
+                                    </button>
+                                </div>
                             </div>
                             <div class="help-card__body">
                                 <div class="help-card__header">
-                                    <h3 class="help-card__title">dataset_create.path</h3>
+                                    <h3 class="help-card__title">{{ trans('Inbox storage folder') }} <code class="fs-6 fw-normal text-body-secondary">(dataset_create.path)</code></h3>
                                     <span class="help-card__badge">{{ trans('Storage') }}</span>
                                 </div>
                                 <p class="help-card__desc">{{ trans('Help datasets path') }}</p>
@@ -1512,19 +1525,25 @@
                     </div>
 
                     <!-- Item 7.1: recording.enable -->
-                    <div class="help-card help-searchable-item" data-keywords="recording enable запись запись видео">
+                    <div class="help-card help-searchable-item" data-keywords="recording enable запись запись видео автозапись">
                         <div class="help-card__inner">
                             <div class="help-card__preview">
                                 <span class="help-card__preview-label">{{ trans('Parameter') }}</span>
-                                <button type="button" class="help-code-copy" data-copy="recording.enable"
-                                        title="{{ trans('Copy') }}">
-                                    <span>recording.enable</span>
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-copy" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"/></svg>
-                                </button>
+                                <div class="d-flex flex-column align-items-center gap-2">
+                                    <div class="form-check form-switch m-0">
+                                        <input class="form-check-input" type="checkbox" role="switch" checked disabled aria-label="{{ trans('Auto recording') }}">
+                                        <span class="form-check-label small fw-medium">{{ trans('Auto recording') }}</span>
+                                    </div>
+                                    <button type="button" class="help-code-copy" data-copy="recording.enable"
+                                            title="{{ trans('Copy') }}">
+                                        <span>recording.enable</span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-copy" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"/></svg>
+                                    </button>
+                                </div>
                             </div>
                             <div class="help-card__body">
                                 <div class="help-card__header">
-                                    <h3 class="help-card__title">recording.enable</h3>
+                                    <h3 class="help-card__title">{{ trans('Auto recording') }} <code class="fs-6 fw-normal text-body-secondary">(recording.enable)</code></h3>
                                     <span class="help-card__badge">{{ trans('Config') }}</span>
                                 </div>
                                 <p class="help-card__desc">{{ trans('Help recording enable') }}</p>
@@ -1537,15 +1556,21 @@
                         <div class="help-card__inner">
                             <div class="help-card__preview">
                                 <span class="help-card__preview-label">{{ trans('Parameter') }}</span>
-                                <button type="button" class="help-code-copy" data-copy="recording.idle_timeout"
-                                        title="{{ trans('Copy') }}">
-                                    <span>recording.idle_timeout</span>
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-copy" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"/></svg>
-                                </button>
+                                <div class="d-flex flex-column align-items-center gap-2">
+                                    <div class="input-group input-group-sm" style="max-width: 140px;">
+                                        <input type="text" class="form-control text-center" value="30" readonly aria-label="{{ trans('Idle timeout') }}">
+                                        <span class="input-group-text">s</span>
+                                    </div>
+                                    <button type="button" class="help-code-copy" data-copy="recording.idle_timeout"
+                                            title="{{ trans('Copy') }}">
+                                        <span>recording.idle_timeout</span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-copy" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"/></svg>
+                                    </button>
+                                </div>
                             </div>
                             <div class="help-card__body">
                                 <div class="help-card__header">
-                                    <h3 class="help-card__title">recording.idle_timeout</h3>
+                                    <h3 class="help-card__title">{{ trans('Idle timeout') }} <code class="fs-6 fw-normal text-body-secondary">(recording.idle_timeout)</code></h3>
                                     <span class="help-card__badge">{{ trans('Config') }}</span>
                                 </div>
                                 <p class="help-card__desc">{{ trans('Help recording idle') }}</p>
@@ -1658,7 +1683,7 @@
                                     <span class="btn btn-outline-secondary btn-sm">{{ trans('General') }}</span>
                                     <span class="btn btn-outline-secondary btn-sm">{{ trans('Cameras') }}</span>
                                     <span class="btn btn-outline-secondary btn-sm">{{ trans('Detections') }}</span>
-                                    <span class="btn btn-outline-secondary btn-sm">{{ trans('REST API') }}</span>
+                                    <a href="{{ url_for('settings.api_docs_raw') }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">{{ trans('REST API') }}</a>
                                 </div>
                             </div>
                             <div class="help-card__body">
@@ -1684,6 +1709,444 @@
                                     <span class="help-card__badge">{{ trans('Environment') }}</span>
                                 </div>
                                 <p class="help-card__desc">{{ trans('Help system info') }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 7b: REST API v1 -->
+                <section id="sec-api" class="help-section help-topic-group">
+                    <div class="help-section__header">
+                        <div>
+                            <h2 class="help-section__title">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" class="bi bi-braces text-primary me-2 flex-shrink-0" viewBox="0 0 16 16"><path d="M2.114 8.063V7.9c1.005-.102 1.497-.615 1.497-1.6V4.503c0-1.094.39-1.538 1.354-1.538h.273V2h-.376C3.25 2 2.49 2.759 2.49 4.352v1.524c0 1.094-.376 1.456-1.49 1.456v1.299c1.114 0 1.49.362 1.49 1.456v1.524c0 1.593.759 2.352 2.372 2.352h.376v-.964h-.273c-.964 0-1.354-.444-1.354-1.538V9.663c0-.984-.492-1.497-1.497-1.6M13.886 7.9v.163c-1.005.103-1.497.616-1.497 1.6v1.798c0 1.094-.39 1.538-1.354 1.538h-.273v.964h.376c1.613 0 2.372-.759 2.372-2.352v-1.524c0-1.094.376-1.456 1.49-1.456V7.332c-1.114 0-1.49-.362-1.49-1.456V4.352C13.51 2.759 12.75 2 11.138 2h-.376v.964h.273c.964 0 1.354.444 1.354 1.538V6.3c0 .984.492 1.497 1.497 1.6"/></svg>
+                                {{ trans('REST API') }} v1
+                            </h2>
+                            <p class="help-section__desc">Базовый префикс: <code>/api/v1/</code> &middot; Авторизация по API-ключу</p>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <a href="{{ url_for('settings.api_docs_raw') }}" target="_blank" rel="noopener"
+                               class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
+                                <span>{{ trans('Open full Markdown spec') }}</span>
+                            </a>
+                            <span class="help-section__badge">16 {{ trans('Element') }}</span>
+                        </div>
+                    </div>
+
+                    <!-- 1. Quick Start & Authentication -->
+                    <div class="cv-card p-3 mb-3 help-searchable-item"
+                         data-keywords="api auth quick start python curl x-api-key bearer role read write admin аутентификация ключ роли пример">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                            <h3 class="h6 fw-bold mb-0">1. {{ trans('Authentication & Roles') }} — как начать работу</h3>
+                            <div class="d-flex flex-wrap gap-1">
+                                <span class="badge bg-info-subtle text-info border border-info-subtle">read</span>
+                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle">write</span>
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">admin</span>
+                            </div>
+                        </div>
+                        <ol class="small text-body-secondary ps-3 mb-3">
+                            <li>Создайте API-ключ в <a href="{{ url_for('settings.settings') }}#pills-api">{{ trans('Settings') }} &rarr; REST API</a> и выберите роль:
+                                <code>read</code> (чтение метрик, снимков, отчётов),
+                                <code>write</code> (+ управление счётчиками <code>start</code>/<code>pause</code>/<code>reset</code>/<code>batch</code>/<code>save</code>/<code>stop</code>),
+                                <code>admin</code> (+ удаление отчётов).
+                            </li>
+                            <li>Передавайте ключ в каждом запросе в заголовке <code>X-API-Key: YOUR_API_KEY</code> или <code>Authorization: Bearer YOUR_API_KEY</code>.</li>
+                        </ol>
+                        <div class="row g-3">
+                            <div class="col-12 col-lg-6">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="small fw-semibold">cURL</span>
+                                    <button type="button" class="help-code-copy py-0 px-2 small"
+                                            data-copy='curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters'>
+                                        <span>{{ trans('Copy') }}</span>
+                                    </button>
+                                </div>
+                                <pre class="help-api-pre">curl -H "X-API-Key: YOUR_API_KEY" \
+  http://127.0.0.1/api/v1/counters</pre>
+                            </div>
+                            <div class="col-12 col-lg-6">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="small fw-semibold">Python (requests)</span>
+                                    <button type="button" class="help-code-copy py-0 px-2 small"
+                                            data-copy='import requests; r = requests.get("http://127.0.0.1/api/v1/counters", headers={"X-API-Key": "YOUR_API_KEY"}); print(r.json())'>
+                                        <span>{{ trans('Copy') }}</span>
+                                    </button>
+                                </div>
+                                <pre class="help-api-pre">import requests
+
+headers = {"X-API-Key": "YOUR_API_KEY"}
+r = requests.get("http://127.0.0.1/api/v1/counters", headers=headers)
+print(r.json()["data"])</pre>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Standard Response Format & Errors -->
+                    <div class="cv-card p-3 mb-3 help-searchable-item"
+                         data-keywords="api json response format error 400 401 403 404 500 формат ответ ошибка">
+                        <h3 class="h6 fw-bold mb-2">2. {{ trans('Response Format & Errors') }}</h3>
+                        <p class="small text-body-secondary mb-3">{{ trans('Help API format') }}</p>
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-lg-6">
+                                <div class="small fw-semibold text-success mb-1">Успешный ответ (200 OK)</div>
+                                <pre class="help-api-pre">{
+  "success": true,
+  "data": { ... }
+}</pre>
+                            </div>
+                            <div class="col-12 col-lg-6">
+                                <div class="small fw-semibold text-danger mb-1">Ошибка (4xx / 5xx)</div>
+                                <pre class="help-api-pre">{
+  "success": false,
+  "error": {
+    "code": "unauthorized",
+    "message": "Missing API key..."
+  }
+}</pre>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 small">
+                            <span class="badge bg-secondary-subtle text-secondary border"><code>400</code> bad_request — неверные параметры</span>
+                            <span class="badge bg-secondary-subtle text-secondary border"><code>401</code> unauthorized — нет или неверный ключ</span>
+                            <span class="badge bg-secondary-subtle text-secondary border"><code>403</code> forbidden — недостаточно прав</span>
+                            <span class="badge bg-secondary-subtle text-secondary border"><code>404</code> not_found — ресурс не найден</span>
+                            <span class="badge bg-secondary-subtle text-secondary border"><code>500</code> internal_server_error — ошибка сервера</span>
+                        </div>
+                    </div>
+
+                    <!-- 3. Interactive Endpoints Reference -->
+                    <h3 class="h6 fw-bold mb-2">3. Справочник эндпоинтов (нажмите для деталей и примеров)</h3>
+                    <div class="accordion help-api-accordion" id="apiEndpointsAccordion">
+                        <!-- System Health -->
+                        <div class="accordion-item help-searchable-item" data-keywords="api get system health status database uptime">
+                            <h4 class="accordion-header">
+                                <button class="accordion-button collapsed gap-2" type="button" data-bs-toggle="collapse" data-bs-target="#api-ep-health">
+                                    <span class="help-api-method bg-info-subtle text-info border border-info-subtle">GET</span>
+                                    <code class="fw-semibold">/api/v1/system/health</code>
+                                    <span class="badge bg-body-tertiary text-body-secondary border ms-auto me-2">read</span>
+                                    <span class="small text-body-secondary d-none d-md-inline">Состояние БД, активных счётчиков и uptime</span>
+                                </button>
+                            </h4>
+                            <div id="api-ep-health" class="accordion-collapse collapse" data-bs-parent="#apiEndpointsAccordion">
+                                <div class="accordion-body small">
+                                    <p class="mb-2">Возвращает состояние подключения к БД, количество запущенных/всех счётчиков и время работы сервера.</p>
+                                    <div class="row g-3">
+                                        <div class="col-12 col-lg-6">
+                                            <div class="fw-semibold mb-1">Запрос</div>
+                                            <pre class="help-api-pre">curl -H "X-API-Key: YOUR_API_KEY" \
+  http://127.0.0.1/api/v1/system/health</pre>
+                                        </div>
+                                        <div class="col-12 col-lg-6">
+                                            <div class="fw-semibold mb-1">Ответ (200 OK)</div>
+                                            <pre class="help-api-pre">{
+  "success": true,
+  "data": {
+    "status": "healthy",
+    "database": "connected",
+    "active_counters_count": 1,
+    "total_counters_count": 2,
+    "uptime_seconds": 3600
+  }
+}</pre>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- System Info -->
+                        <div class="accordion-item help-searchable-item" data-keywords="api get system info gpu cuda pytorch hardware">
+                            <h4 class="accordion-header">
+                                <button class="accordion-button collapsed gap-2" type="button" data-bs-toggle="collapse" data-bs-target="#api-ep-sysinfo">
+                                    <span class="help-api-method bg-info-subtle text-info border border-info-subtle">GET</span>
+                                    <code class="fw-semibold">/api/v1/system/info</code>
+                                    <span class="badge bg-body-tertiary text-body-secondary border ms-auto me-2">read</span>
+                                    <span class="small text-body-secondary d-none d-md-inline">Оборудование, GPU/CUDA и версии PyTorch</span>
+                                </button>
+                            </h4>
+                            <div id="api-ep-sysinfo" class="accordion-collapse collapse" data-bs-parent="#apiEndpointsAccordion">
+                                <div class="accordion-body small">
+                                    <p class="mb-2">Возвращает характеристики CPU, ОЗУ, диска, GPU, драйвера NVIDIA, CUDA и PyTorch.</p>
+                                    <pre class="help-api-pre">curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/system/info</pre>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- List Counters -->
+                        <div class="accordion-item help-searchable-item" data-keywords="api get counters list metrics status counts by_class">
+                            <h4 class="accordion-header">
+                                <button class="accordion-button collapsed gap-2" type="button" data-bs-toggle="collapse" data-bs-target="#api-ep-counters-list">
+                                    <span class="help-api-method bg-info-subtle text-info border border-info-subtle">GET</span>
+                                    <code class="fw-semibold">/api/v1/counters</code>
+                                    <span class="badge bg-body-tertiary text-body-secondary border ms-auto me-2">read</span>
+                                    <span class="small text-body-secondary d-none d-md-inline">Список всех счётчиков и текущих метрик</span>
+                                </button>
+                            </h4>
+                            <div id="api-ep-counters-list" class="accordion-collapse collapse" data-bs-parent="#apiEndpointsAccordion">
+                                <div class="accordion-body small">
+                                    <p class="mb-2">Возвращает все настроенные локации, их статусы (<code>running</code>, <code>paused</code>, <code>collection</code>, <code>stopped</code>) и счётчики (общий, партия, брак, по классам).</p>
+                                    <div class="row g-3">
+                                        <div class="col-12 col-lg-5">
+                                            <div class="fw-semibold mb-1">Запрос</div>
+                                            <pre class="help-api-pre">curl -H "X-API-Key: YOUR_API_KEY" \
+  http://127.0.0.1/api/v1/counters</pre>
+                                        </div>
+                                        <div class="col-12 col-lg-7">
+                                            <div class="fw-semibold mb-1">Ответ (200 OK)</div>
+                                            <pre class="help-api-pre">{
+  "success": true,
+  "data": [{
+    "id": "cam_entrance",
+    "name": "Main Entrance",
+    "status": "running",
+    "counts": {
+      "total": 142, "current": 142,
+      "defect": 0, "correct": 0,
+      "by_class": [{"class_id": 0, "name": "person", "total": 142, "current": 142}]
+    }
+  }]
+}</pre>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Get Single Counter -->
+                        <div class="accordion-item help-searchable-item" data-keywords="api get counter detail location counting_areas">
+                            <h4 class="accordion-header">
+                                <button class="accordion-button collapsed gap-2" type="button" data-bs-toggle="collapse" data-bs-target="#api-ep-counter-detail">
+                                    <span class="help-api-method bg-info-subtle text-info border border-info-subtle">GET</span>
+                                    <code class="fw-semibold">/api/v1/counters/{location}</code>
+                                    <span class="badge bg-body-tertiary text-body-secondary border ms-auto me-2">read</span>
+                                    <span class="small text-body-secondary d-none d-md-inline">Детальный статус конкретного счётчика</span>
+                                </button>
+                            </h4>
+                            <div id="api-ep-counter-detail" class="accordion-collapse collapse" data-bs-parent="#apiEndpointsAccordion">
+                                <div class="accordion-body small">
+                                    <p class="mb-2">Параметр пути: <code>location</code> — ID локации (например, <code>cam_entrance</code>).</p>
+                                    <pre class="help-api-pre">curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters/cam_entrance</pre>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Start Counter -->
+                        <div class="accordion-item help-searchable-item" data-keywords="api post counter start запуск">
+                            <h4 class="accordion-header">
+                                <button class="accordion-button collapsed gap-2" type="button" data-bs-toggle="collapse" data-bs-target="#api-ep-counter-start">
+                                    <span class="help-api-method bg-success-subtle text-success border border-success-subtle">POST</span>
+                                    <code class="fw-semibold">/api/v1/counters/{location}/start</code>
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle ms-auto me-2">write</span>
+                                    <span class="small text-body-secondary d-none d-md-inline">Запустить обработку видеопотока</span>
+                                </button>
+                            </h4>
+                            <div id="api-ep-counter-start" class="accordion-collapse collapse" data-bs-parent="#apiEndpointsAccordion">
+                                <div class="accordion-body small">
+                                    <pre class="help-api-pre">curl -X POST -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters/cam_entrance/start</pre>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Pause / Resume Counter -->
+                        <div class="accordion-item help-searchable-item" data-keywords="api post counter pause resume пауза продолжить">
+                            <h4 class="accordion-header">
+                                <button class="accordion-button collapsed gap-2" type="button" data-bs-toggle="collapse" data-bs-target="#api-ep-counter-pause">
+                                    <span class="help-api-method bg-success-subtle text-success border border-success-subtle">POST</span>
+                                    <code class="fw-semibold">/api/v1/counters/{location}/pause</code>
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle ms-auto me-2">write</span>
+                                    <span class="small text-body-secondary d-none d-md-inline">Поставить на паузу или возобновить</span>
+                                </button>
+                            </h4>
+                            <div id="api-ep-counter-pause" class="accordion-collapse collapse" data-bs-parent="#apiEndpointsAccordion">
+                                <div class="accordion-body small">
+                                    <p class="mb-2">Необязательное тело JSON: <code>{"action": "pause"}</code> или <code>{"action": "resume"}</code>. Без тела переключает состояние.</p>
+                                    <pre class="help-api-pre">curl -X POST -H "X-API-Key: YOUR_API_KEY" -H "Content-Type: application/json" \
+  -d '{"action": "pause"}' http://127.0.0.1/api/v1/counters/cam_entrance/pause</pre>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Reset Counter -->
+                        <div class="accordion-item help-searchable-item" data-keywords="api post counter reset сброс">
+                            <h4 class="accordion-header">
+                                <button class="accordion-button collapsed gap-2" type="button" data-bs-toggle="collapse" data-bs-target="#api-ep-counter-reset">
+                                    <span class="help-api-method bg-success-subtle text-success border border-success-subtle">POST</span>
+                                    <code class="fw-semibold">/api/v1/counters/{location}/reset</code>
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle ms-auto me-2">write</span>
+                                    <span class="small text-body-secondary d-none d-md-inline">Сбросить общий счётчик в 0</span>
+                                </button>
+                            </h4>
+                            <div id="api-ep-counter-reset" class="accordion-collapse collapse" data-bs-parent="#apiEndpointsAccordion">
+                                <div class="accordion-body small">
+                                    <pre class="help-api-pre">curl -X POST -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters/cam_entrance/reset</pre>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- New Batch -->
+                        <div class="accordion-item help-searchable-item" data-keywords="api post counter batch new reset-current партия">
+                            <h4 class="accordion-header">
+                                <button class="accordion-button collapsed gap-2" type="button" data-bs-toggle="collapse" data-bs-target="#api-ep-counter-batch">
+                                    <span class="help-api-method bg-success-subtle text-success border border-success-subtle">POST</span>
+                                    <code class="fw-semibold">/api/v1/counters/{location}/batch/new</code>
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle ms-auto me-2">write</span>
+                                    <span class="small text-body-secondary d-none d-md-inline">Закрыть текущую партию и начать новую</span>
+                                </button>
+                            </h4>
+                            <div id="api-ep-counter-batch" class="accordion-collapse collapse" data-bs-parent="#apiEndpointsAccordion">
+                                <div class="accordion-body small">
+                                    <p class="mb-2">Сохраняет текущую партию в БД (включая <code>correct_count</code> и <code>defect_count</code>) и обнуляет <code>current</code>, не сбрасывая общий счётчик <code>total</code>. Алиас: <code>/api/v1/counters/{location}/reset-current</code>.</p>
+                                    <div class="row g-3">
+                                        <div class="col-12 col-lg-6">
+                                            <div class="fw-semibold mb-1">Запрос</div>
+                                            <pre class="help-api-pre">curl -X POST -H "X-API-Key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"defect_count": 1, "correct_count": 0}' \
+  http://127.0.0.1/api/v1/counters/cam_entrance/batch/new</pre>
+                                        </div>
+                                        <div class="col-12 col-lg-6">
+                                            <div class="fw-semibold mb-1">Ответ (200 OK)</div>
+                                            <pre class="help-api-pre">{
+  "success": true,
+  "data": {
+    "id": "cam_entrance",
+    "batch_completed": true,
+    "counts": {"total": 150, "current": 0, "defect": 1, "correct": 0}
+  }
+}</pre>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Save Report -->
+                        <div class="accordion-item help-searchable-item" data-keywords="api post counter save report custom_fields сохранить отчет">
+                            <h4 class="accordion-header">
+                                <button class="accordion-button collapsed gap-2" type="button" data-bs-toggle="collapse" data-bs-target="#api-ep-counter-save">
+                                    <span class="help-api-method bg-success-subtle text-success border border-success-subtle">POST</span>
+                                    <code class="fw-semibold">/api/v1/counters/{location}/save</code>
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle ms-auto me-2">write</span>
+                                    <span class="small text-body-secondary d-none d-md-inline">Сохранить отчёт в базу данных</span>
+                                </button>
+                            </h4>
+                            <div id="api-ep-counter-save" class="accordion-collapse collapse" data-bs-parent="#apiEndpointsAccordion">
+                                <div class="accordion-body small">
+                                    <p class="mb-2">Необязательный JSON: <code>correct_count</code>, <code>defect_count</code> и объект <code>custom_fields</code> (произвольные поля отчёта).</p>
+                                    <pre class="help-api-pre">curl -X POST -H "X-API-Key: YOUR_API_KEY" -H "Content-Type: application/json" \
+  -d '{"defect_count": 2, "custom_fields": {"operator": "Alex"}}' \
+  http://127.0.0.1/api/v1/counters/cam_entrance/save</pre>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Stop Counter -->
+                        <div class="accordion-item help-searchable-item" data-keywords="api post counter stop остановить">
+                            <h4 class="accordion-header">
+                                <button class="accordion-button collapsed gap-2" type="button" data-bs-toggle="collapse" data-bs-target="#api-ep-counter-stop">
+                                    <span class="help-api-method bg-success-subtle text-success border border-success-subtle">POST</span>
+                                    <code class="fw-semibold">/api/v1/counters/{location}/stop</code>
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle ms-auto me-2">write</span>
+                                    <span class="small text-body-secondary d-none d-md-inline">Остановить поток и освободить GPU/CPU</span>
+                                </button>
+                            </h4>
+                            <div id="api-ep-counter-stop" class="accordion-collapse collapse" data-bs-parent="#apiEndpointsAccordion">
+                                <div class="accordion-body small">
+                                    <pre class="help-api-pre">curl -X POST -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters/cam_entrance/stop</pre>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Capture Snapshot -->
+                        <div class="accordion-item help-searchable-item" data-keywords="api get counter snapshot jpeg image annotated quality снимок кадр">
+                            <h4 class="accordion-header">
+                                <button class="accordion-button collapsed gap-2" type="button" data-bs-toggle="collapse" data-bs-target="#api-ep-counter-snapshot">
+                                    <span class="help-api-method bg-info-subtle text-info border border-info-subtle">GET</span>
+                                    <code class="fw-semibold">/api/v1/counters/{location}/snapshot</code>
+                                    <span class="badge bg-body-tertiary text-body-secondary border ms-auto me-2">read</span>
+                                    <span class="small text-body-secondary d-none d-md-inline">Получить JPEG-кадр (с разметкой или без)</span>
+                                </button>
+                            </h4>
+                            <div id="api-ep-counter-snapshot" class="accordion-collapse collapse" data-bs-parent="#apiEndpointsAccordion">
+                                <div class="accordion-body small">
+                                    <p class="mb-2">Query-параметры: <code>annotated=true|false</code> (рамки и зоны), <code>quality=1..100</code> (по умолчанию <code>85</code>). Ответ: <code>Content-Type: image/jpeg</code>.</p>
+                                    <pre class="help-api-pre">curl -H "X-API-Key: YOUR_API_KEY" \
+  "http://127.0.0.1/api/v1/counters/cam_entrance/snapshot?annotated=true&quality=85" \
+  --output snapshot.jpg</pre>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- List Reports -->
+                        <div class="accordion-item help-searchable-item" data-keywords="api get reports list limit offset location active список отчетов">
+                            <h4 class="accordion-header">
+                                <button class="accordion-button collapsed gap-2" type="button" data-bs-toggle="collapse" data-bs-target="#api-ep-reports-list">
+                                    <span class="help-api-method bg-info-subtle text-info border border-info-subtle">GET</span>
+                                    <code class="fw-semibold">/api/v1/reports</code>
+                                    <span class="badge bg-body-tertiary text-body-secondary border ms-auto me-2">read</span>
+                                    <span class="small text-body-secondary d-none d-md-inline">Список сохранённых отчётов (пагинация)</span>
+                                </button>
+                            </h4>
+                            <div id="api-ep-reports-list" class="accordion-collapse collapse" data-bs-parent="#apiEndpointsAccordion">
+                                <div class="accordion-body small">
+                                    <p class="mb-2">Query-параметры: <code>location</code>, <code>active=true|false</code>, <code>limit</code> (по умолчанию 20, макс. 100), <code>offset</code> (по умолчанию 0).</p>
+                                    <div class="row g-3">
+                                        <div class="col-12 col-lg-5">
+                                            <div class="fw-semibold mb-1">Запрос</div>
+                                            <pre class="help-api-pre">curl -H "X-API-Key: YOUR_API_KEY" \
+  "http://127.0.0.1/api/v1/reports?limit=10&location=cam_entrance"</pre>
+                                        </div>
+                                        <div class="col-12 col-lg-7">
+                                            <div class="fw-semibold mb-1">Ответ (200 OK)</div>
+                                            <pre class="help-api-pre">{
+  "success": true,
+  "data": {
+    "total": 42, "limit": 10, "offset": 0,
+    "items": [{
+      "id": 15, "location": "cam_entrance",
+      "total_count": 250, "defects_count": 4, "correct_count": 0,
+      "custom_fields": {"operator": "Alex"},
+      "created_at": "2026-10-20T08:00:00"
+    }]
+  }
+}</pre>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Get Report Detail -->
+                        <div class="accordion-item help-searchable-item" data-keywords="api get report detail report_id детали отчета">
+                            <h4 class="accordion-header">
+                                <button class="accordion-button collapsed gap-2" type="button" data-bs-toggle="collapse" data-bs-target="#api-ep-report-detail">
+                                    <span class="help-api-method bg-info-subtle text-info border border-info-subtle">GET</span>
+                                    <code class="fw-semibold">/api/v1/reports/{report_id}</code>
+                                    <span class="badge bg-body-tertiary text-body-secondary border ms-auto me-2">read</span>
+                                    <span class="small text-body-secondary d-none d-md-inline">Детали конкретного отчёта</span>
+                                </button>
+                            </h4>
+                            <div id="api-ep-report-detail" class="accordion-collapse collapse" data-bs-parent="#apiEndpointsAccordion">
+                                <div class="accordion-body small">
+                                    <pre class="help-api-pre">curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/reports/15</pre>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Delete Report -->
+                        <div class="accordion-item help-searchable-item" data-keywords="api delete report report_id удалить отчет">
+                            <h4 class="accordion-header">
+                                <button class="accordion-button collapsed gap-2" type="button" data-bs-toggle="collapse" data-bs-target="#api-ep-report-delete">
+                                    <span class="help-api-method bg-danger-subtle text-danger border border-danger-subtle">DELETE</span>
+                                    <code class="fw-semibold">/api/v1/reports/{report_id}</code>
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle ms-auto me-2">admin</span>
+                                    <span class="small text-body-secondary d-none d-md-inline">Удалить отчёт из базы данных</span>
+                                </button>
+                            </h4>
+                            <div id="api-ep-report-delete" class="accordion-collapse collapse" data-bs-parent="#apiEndpointsAccordion">
+                                <div class="accordion-body small">
+                                    <pre class="help-api-pre">curl -X DELETE -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/reports/15</pre>
+                                </div>
                             </div>
                         </div>
                     </div>

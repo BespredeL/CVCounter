@@ -151,7 +151,7 @@ class ConfigValidator:
         # Validate port
         if 'port' in server:
             port = server['port']
-            if not isinstance(port, int):
+            if isinstance(port, bool) or not isinstance(port, int):
                 self.errors.append("'server.port' must be an integer")
             elif not (1 <= port <= 65535):
                 self.errors.append("'server.port' must be between 1 and 65535")
@@ -205,9 +205,16 @@ class ConfigValidator:
         if not users:
             self.warnings.append("No users defined in configuration. Authentication will not work.")
 
-        for username, password_hash in users.items():
+        for username, entry in users.items():
             if not isinstance(username, str) or not username:
                 self.errors.append(f"Invalid username in users section: {username}")
+            if isinstance(entry, dict):
+                password_hash = entry.get('password')
+                role = entry.get('role', 'admin')
+                if not isinstance(role, str) or role not in ('admin', 'user'):
+                    self.errors.append(f"Invalid role for user '{username}': must be 'admin' or 'user'")
+            else:
+                password_hash = entry
             if not isinstance(password_hash, str) or not password_hash:
                 self.errors.append(f"Invalid password hash for user '{username}'")
             elif not password_hash.startswith(('pbkdf2:', 'scrypt:', 'argon2:')):
@@ -319,10 +326,9 @@ class ConfigValidator:
                     db_path = self._project_path(db_path, config_path)
                 db_dir = os.path.dirname(db_path) or '.'
                 if db_dir and not os.path.exists(db_dir):
-                    try:
-                        os.makedirs(db_dir, exist_ok=True)
-                    except OSError:
-                        self.warnings.append(f"Database directory '{db_dir}' cannot be created")
+                    parent_dir = os.path.dirname(os.path.abspath(db_dir))
+                    if parent_dir and not os.path.exists(parent_dir):
+                        self.warnings.append(f"Database parent directory '{parent_dir}' does not exist yet")
 
         # Validate prefix
         if 'prefix' in db and not isinstance(db['prefix'], str):
@@ -499,7 +505,7 @@ class ConfigValidator:
         # Validate confidence
         if 'confidence' in config:
             confidence = config['confidence']
-            if not isinstance(confidence, (int, float)):
+            if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
                 self.errors.append(f"'{prefix}.confidence' must be a number")
             elif not (0.0 <= confidence <= 1.0):
                 self.errors.append(f"'{prefix}.confidence' must be between 0.0 and 1.0")
@@ -507,7 +513,7 @@ class ConfigValidator:
         # Validate iou
         if 'iou' in config:
             iou = config['iou']
-            if not isinstance(iou, (int, float)):
+            if isinstance(iou, bool) or not isinstance(iou, (int, float)):
                 self.errors.append(f"'{prefix}.iou' must be a number")
             elif not (0.0 <= iou <= 1.0):
                 self.errors.append(f"'{prefix}.iou' must be between 0.0 and 1.0")
@@ -548,7 +554,7 @@ class ConfigValidator:
                         self.errors.append(f"'{prefix}.{color_key}' must be a valid hex color string or list of 3 integers (BGR)")
                 elif not isinstance(color, list) or len(color) != 3:
                     self.errors.append(f"'{prefix}.{color_key}' must be a list of 3 integers (BGR) or hex string")
-                elif not all(isinstance(c, int) and 0 <= c <= 255 for c in color):
+                elif not all(not isinstance(c, bool) and isinstance(c, int) and 0 <= c <= 255 for c in color):
                     self.errors.append(f"'{prefix}.{color_key}' values must be integers between 0 and 255")
 
         # Validate counting_areas (multi-zone)
@@ -569,13 +575,13 @@ class ConfigValidator:
                             for j, point in enumerate(points):
                                 if not isinstance(point, list) or len(point) != 2:
                                     self.errors.append(f"{zone_prefix}.points[{j}] must be a list of 2 numbers")
-                                elif not all(isinstance(coord, (int, float)) for coord in point):
+                                elif not all(not isinstance(coord, bool) and isinstance(coord, (int, float)) for coord in point):
                                     self.errors.append(f"{zone_prefix}.points[{j}] coordinates must be numbers")
                         if 'color' in zone:
                             color = zone['color']
                             if not isinstance(color, list) or len(color) != 3:
                                 self.errors.append(f"{zone_prefix}.color must be a list of 3 integers (BGR)")
-                            elif not all(isinstance(c, int) and 0 <= c <= 255 for c in color):
+                            elif not all(not isinstance(c, bool) and isinstance(c, int) and 0 <= c <= 255 for c in color):
                                 self.errors.append(
                                     f"{zone_prefix}.color values must be integers between 0 and 255"
                                 )
@@ -618,13 +624,6 @@ class ConfigValidator:
                     path = recording['path']
                     if not isinstance(path, str):
                         self.errors.append(f"'{prefix}.recording.path' must be a string")
-                    elif path:
-                        path = self._project_path(path, config_path)
-                        if not os.path.exists(path):
-                            try:
-                                os.makedirs(path, exist_ok=True)
-                            except OSError:
-                                self.warnings.append(f"Recording directory '{path}' cannot be created")
                 if 'idle_timeout' in recording:
                     idle_timeout = recording['idle_timeout']
                     if not isinstance(idle_timeout, (int, float)) or isinstance(idle_timeout, bool):

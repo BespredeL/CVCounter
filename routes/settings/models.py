@@ -4,16 +4,27 @@
 # Developed by: Aleksandr Kireev
 # Website: https://bespredel.name
 
+from pathlib import Path
 from flask import jsonify, request
 
 from routes.settings import settings_bp
-from system.auth import login_required
+from system.auth import admin_required
 from system.utils.app_context import get_app_context
 from system.utils.i18n import trans as translate
 
 
+def _confine_model_path(raw_path: str, config=None) -> str | None:
+    from system.utils.paths import get_project_root, resolve_confined_path
+    root = Path(config.project_root) if config and getattr(config, 'project_root', None) else Path(get_project_root())
+    return resolve_confined_path(
+        raw_path,
+        [root / 'models', root / 'config', root / 'storage'],
+        project_root=str(root),
+    )
+
+
 @settings_bp.route('/settings/api/model_classes', methods=['POST'])
-@login_required
+@admin_required
 def api_model_classes():
     """
     Extract detection classes from the specified model weights file.
@@ -31,12 +42,15 @@ def api_model_classes():
             'error': translate('Weights path is required')
         }), 400
 
-    from system.utils.paths import resolve_project_path
     context = get_app_context()
     config = context.get('config') if context else None
-    resolved_path = config.resolve_path(weights_path) if config else resolve_project_path(weights_path)
+    resolved_path = _confine_model_path(weights_path, config=config)
     if not resolved_path:
-        resolved_path = weights_path
+        return jsonify({
+            'ok': False,
+            'success': False,
+            'error': translate('Invalid or disallowed weights path')
+        }), 400
 
     from system.detection.metadata import extract_model_classes
     classes_dict, source = extract_model_classes(resolved_path)
@@ -61,7 +75,7 @@ def api_model_classes():
 
 
 @settings_bp.route('/settings/api/models/list', methods=['GET'])
-@login_required
+@admin_required
 def api_models_list():
     """
     List exportable and available models in the project.
@@ -81,7 +95,7 @@ def api_models_list():
 
 
 @settings_bp.route('/settings/api/models/export/capabilities', methods=['GET'])
-@login_required
+@admin_required
 def api_models_export_capabilities():
     """Return manifest-aware export capabilities for a selected model artifact."""
     from system.utils.model_exporter import model_export_manager
@@ -89,15 +103,20 @@ def api_models_export_capabilities():
     weights_path = (request.args.get('weights') or '').strip()
     if not weights_path:
         return jsonify({'ok': False, 'error': translate('Weights path is required')}), 400
+    context = get_app_context()
+    config = context.get('config') if context else None
+    confined_path = _confine_model_path(weights_path, config=config)
+    if not confined_path:
+        return jsonify({'ok': False, 'error': translate('Invalid or disallowed weights path')}), 400
     try:
-        artifact = model_export_manager.get_model_export_capabilities(weights_path)
+        artifact = model_export_manager.get_model_export_capabilities(confined_path)
     except FileNotFoundError as exc:
         return jsonify({'ok': False, 'error': str(exc)}), 404
     return jsonify({'ok': True, 'artifact': artifact})
 
 
 @settings_bp.route('/settings/api/models/export', methods=['POST'])
-@login_required
+@admin_required
 def api_models_export():
     """
     Start background export of a YOLO model to ONNX or TensorRT Engine.
@@ -111,10 +130,13 @@ def api_models_export():
     weights_path = (data.get('weights') or data.get('weights_path') or '').strip()
     export_format = (data.get('format') or 'onnx').strip().lower()
     half = bool(data.get('half', False))
-    imgsz = int(data.get('imgsz') or 640)
+    try:
+        imgsz = int(data.get('imgsz') or 640)
+        workspace = int(data.get('workspace') or 4)
+    except (ValueError, TypeError):
+        return jsonify({'ok': False, 'error': translate('Invalid numeric parameter')}), 400
     device = data.get('device') or 'auto'
     dynamic = bool(data.get('dynamic', False))
-    workspace = int(data.get('workspace') or 4)
 
     if not weights_path:
         return jsonify({
@@ -122,8 +144,14 @@ def api_models_export():
             'error': translate('Weights path is required')
         }), 400
 
+    context = get_app_context()
+    config = context.get('config') if context else None
+    confined_path = _confine_model_path(weights_path, config=config)
+    if not confined_path:
+        return jsonify({'ok': False, 'error': translate('Invalid or disallowed weights path')}), 400
+
     result = model_export_manager.start_export(
-        weights_path=weights_path,
+        weights_path=confined_path,
         export_format=export_format,
         half=half,
         imgsz=imgsz,
@@ -141,7 +169,7 @@ def api_models_export():
 
 
 @settings_bp.route('/settings/api/models/export/status', methods=['GET'])
-@login_required
+@admin_required
 def api_models_export_status():
     """
     Get current status and logs of the YOLO model exporter.

@@ -136,7 +136,11 @@ def _request_from_yaml(config_name: str, args: argparse.Namespace, provider_id: 
     if not dataset_root.is_dir():
         raise FileNotFoundError(f'Dataset directory not found: {dataset_root}')
 
-    classes = [str(data['names'][key]) for key in sorted(data.get('names') or {})]
+    raw_names = data.get('names') or {}
+    if isinstance(raw_names, list):
+        classes = [str(item) for item in raw_names]
+    else:
+        classes = [str(raw_names[key]) for key in sorted(raw_names)]
     print(f'Training {config_name} with provider {provider_id}')
     print(f'  data: {data_yaml}')
     print(f'  dataset: {dataset_root}')

@@ -112,13 +112,10 @@ class ThreadManager:
             thread.join(timeout=timeout)
 
             if thread.is_alive():
-                self.logger.warning(f"Thread '{location}' did not finish within timeout {timeout}s")
-                # Cleanup resources even if thread didn't finish
-                if object_counter is not None:
-                    try:
-                        object_counter.cleanup()
-                    except Exception as e:
-                        self.logger.error(f"Error during cleanup for {location}: {e}")
+                self.logger.warning(
+                    f"Thread '{location}' did not finish within timeout {timeout}s; "
+                    "skipping resource cleanup while thread is still running"
+                )
                 return False
             else:
                 self.logger.info(f"Thread '{location}' finished successfully")

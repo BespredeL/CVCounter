@@ -358,7 +358,7 @@
 
         async loadImageList() {
             try {
-                const res = await fetch(`/datasets/api/${this.name}/images`, {
+                const res = await fetch(`/datasets/api/${encodeURIComponent(this.name)}/images`, {
                     headers: { 'X-Requested-With': 'XMLHttpRequest' },
                 });
                 const data = await res.json();
@@ -1201,7 +1201,7 @@
         async save() {
             this.setStatus(t('Saving...'), 'info');
             try {
-                const res = await fetch(`/datasets/api/${this.name}/annotations/${encodeURIComponent(this.currentName)}`, {
+                const res = await fetch(`/datasets/api/${encodeURIComponent(this.name)}/annotations/${encodeURIComponent(this.currentName)}`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -1227,7 +1227,7 @@
 
         async copyPrev() {
             try {
-                const res = await fetch(`/datasets/api/${this.name}/annotations/${encodeURIComponent(this.currentName)}/copy-prev`, {
+                const res = await fetch(`/datasets/api/${encodeURIComponent(this.name)}/annotations/${encodeURIComponent(this.currentName)}/copy-prev`, {
                     method: 'POST',
                     headers: { 'X-Requested-With': 'XMLHttpRequest' },
                 });
@@ -1256,7 +1256,7 @@
                 return;
             }
             try {
-                const res = await fetch(`/datasets/api/${this.name}/tracks/interpolate`, {
+                const res = await fetch(`/datasets/api/${encodeURIComponent(this.name)}/tracks/interpolate`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',

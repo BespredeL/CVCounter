@@ -368,6 +368,8 @@ class ObjectCounter:
         Returns:
             dict: The current count.
         """
+        if self.store is None:
+            return {}
         return self.store.get_current(self.location) or {}
 
     def save_count(self, location: str, correct_count: int, defect_count: int, custom_fields: str,
@@ -734,8 +736,6 @@ class ObjectCounter:
             self.vsm.stop()
         if hasattr(self, 'model') and self.model is not None:
             self.model.cleanup()
-        if getattr(self, 'store', None) is not None:
-            self.store.close()
 
     # ------------------------------------------------------------------
     # Internal helpers

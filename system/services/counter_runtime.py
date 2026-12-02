@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 import time
-from threading import Thread
+from threading import Lock, Thread
 
 from flask import abort, current_app
 
@@ -41,6 +41,9 @@ def require_detection_location(location: str) -> None:
         abort(400, translate('Detection config not found'))
 
 
+_COUNTER_INIT_LOCKS: dict[str, Lock] = {}
+
+
 def init_object_detector(location: str):
     """
     Initialize an object detector for a specific location.
@@ -61,36 +64,46 @@ def init_object_detector(location: str):
     socketio = context['socketio']
     lock = context['lock']
 
-    if location in object_counters:
-        return object_counters
-
-    detector_config = config.get("detections." + location)
-    counter = None
-    try:
-        counter = ObjectCounter(
-            location=location,
-            config_manager=config,
-            socketio=socketio,
-            event_sink=NotificationEventSink(NotificationManager(socketio=socketio, location=location)),
-            store=DatabaseCountStore(db_manager),
-            video_path=detector_config['video_path'],
-            weights=detector_config.get('weights_path'),
-            counting_areas=detector_config.get('counting_areas'),
-            counting_area=detector_config.get('counting_area'),
-            counting_area_color=tuple(
-                detector_config.get('counting_area_color', DEFAULT_COUNTING_AREA_COLOR)
-            ),
-        )
-    except Exception:
-        if counter is not None:
-            counter.cleanup()
-        raise
-
     with lock:
-        if location not in object_counters:
-            object_counters[location] = counter
-        else:
-            counter.cleanup()
+        if location in object_counters:
+            return object_counters
+        loc_lock = _COUNTER_INIT_LOCKS.get(location)
+        if loc_lock is None:
+            loc_lock = Lock()
+            _COUNTER_INIT_LOCKS[location] = loc_lock
+
+    with loc_lock:
+        with lock:
+            if location in object_counters:
+                return object_counters
+
+        detector_config = config.get("detections." + location)
+        counter = None
+        try:
+            counter = ObjectCounter(
+                location=location,
+                config_manager=config,
+                socketio=socketio,
+                event_sink=NotificationEventSink(NotificationManager(socketio=socketio, location=location)),
+                store=DatabaseCountStore(db_manager),
+                video_path=detector_config['video_path'],
+                weights=detector_config.get('weights_path'),
+                counting_areas=detector_config.get('counting_areas'),
+                counting_area=detector_config.get('counting_area'),
+                counting_area_color=tuple(
+                    detector_config.get('counting_area_color', DEFAULT_COUNTING_AREA_COLOR)
+                ),
+            )
+        except Exception:
+            if counter is not None:
+                counter.cleanup()
+            raise
+
+        with lock:
+            if location not in object_counters:
+                object_counters[location] = counter
+            else:
+                counter.cleanup()
 
     return object_counters
 
@@ -378,9 +391,12 @@ def set_pause(counter, action: str | None = None) -> bool:
             counter.pause()
     elif action == 'resume':
         if counter.is_pause():
-            counter.pause()
+            counter.start()
     else:
-        counter.pause()
+        if counter.is_pause():
+            counter.start()
+        else:
+            counter.pause()
     return counter.is_pause()
 
 

@@ -675,10 +675,6 @@ def reset_count_current(location: str = None) -> dict:
         # Validate request data
         validated_data = validate_reset_count_current_request(location, locations)
 
-        if location not in object_counters:
-            from system.services.counter_runtime import init_counter_for_location
-            init_counter_for_location(location)
-
         object_counters[location].reset_count_current(
             location=validated_data['location'],
             correct_count=validated_data['correct_count'],
@@ -717,7 +713,11 @@ def save_capture(location: str = None) -> dict[str, Any] | Response:
 
     data = (request.get_json(silent=True) or request.values) if request else {}
     target_dataset = (data.get('dataset') or '').strip() or None
-    split = (data.get('split') or 'inbox').strip()
+    split = (data.get('split') or 'inbox').strip().lower()
+    if split not in ('train', 'val', 'test', 'inbox'):
+        split = 'inbox'
+    if target_dataset and not re.match(r'^[A-Za-z0-9._-]+$', target_dataset):
+        return jsonify({'status': 'error', 'message': translate('Invalid dataset name')}), 400
 
     context = get_app_context()
     object_counters = context['object_counters']
@@ -785,10 +785,18 @@ def counter_interval_capture(location: str = None):
             st = counter.get_interval_capture_status()
             return jsonify({'status': 'ok', 'action': 'status', 'running': bool(st.get('active')), **st})
         else:
-            interval_sec = float(data.get('interval') or 2.0)
-            max_frames = int(data.get('max_frames') or 30)
+            import re
+            try:
+                interval_sec = float(data.get('interval') or 2.0)
+                max_frames = int(data.get('max_frames') or 30)
+            except (ValueError, TypeError):
+                return jsonify({'status': 'error', 'message': translate('Invalid numeric parameter')}), 400
             target_dataset = (data.get('dataset') or '').strip() or None
-            split = (data.get('split') or 'inbox').strip()
+            if target_dataset and not re.match(r'^[A-Za-z0-9._-]+$', target_dataset):
+                return jsonify({'status': 'error', 'message': translate('Invalid dataset name')}), 400
+            split = (data.get('split') or 'inbox').strip().lower()
+            if split not in ('train', 'val', 'test', 'inbox'):
+                split = 'inbox'
             st = counter.start_interval_capture(
                 interval_sec=interval_sec,
                 max_frames=max_frames,

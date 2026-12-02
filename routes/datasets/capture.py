@@ -20,6 +20,7 @@ from routes.datasets.common import (
     cv2,
 )
 from system.auth import login_required
+from system.datasets.dataset_service import _normalize_split
 from system.utils.app_context import get_app_context
 from system.utils.i18n import trans as translate
 
@@ -87,7 +88,10 @@ def api_capture_camera(name: str):
 
     data = request.get_json(silent=True) or request.form or {}
     location = (data.get('location') or '').strip()
-    split = (data.get('split') or 'inbox').strip()
+    try:
+        split = _normalize_split((data.get('split') or 'inbox').strip())
+    except ValueError as exc:
+        return _json_error(str(exc))
     if not location:
         return _json_error(translate('Camera location is required'))
 
@@ -140,9 +144,12 @@ def api_interval_camera(name: str):
     data = request.get_json(silent=True) or request.form or {}
     location = (data.get('location') or '').strip()
     action = (data.get('action') or 'start').strip().lower()
-    split = (data.get('split') or 'inbox').strip()
-    interval_sec = float(data.get('interval') or 2.0)
-    max_frames = int(data.get('max_frames') or 30)
+    try:
+        split = _normalize_split((data.get('split') or 'inbox').strip())
+        interval_sec = float(data.get('interval') or 2.0)
+        max_frames = int(data.get('max_frames') or 30)
+    except (ValueError, TypeError) as exc:
+        return _json_error(str(exc))
 
     if not location:
         return _json_error(translate('Camera location is required'))
@@ -276,16 +283,26 @@ def api_import_recording(name: str):
     Returns:
         JSON response
     """
+    from system.utils.paths import get_project_root, resolve_confined_path
+
     data = request.get_json(silent=True) or {}
     path = (data.get('path') or '').strip()
-    clean_path = path.replace('\\', '/')
-    if not clean_path or '..' in clean_path or clean_path.startswith('/'):
+    root = Path(get_project_root())
+    confined_path = resolve_confined_path(
+        path,
+        [root / 'storage' / 'saved_recordings', root / 'storage'],
+        project_root=str(root),
+    )
+    if not confined_path:
         return _json_error(translate('Invalid recording path'))
-    every_n = int(data.get('every_n') or 10)
-    max_frames = int(data.get('max_frames') or 500)
-    split = (data.get('split') or 'inbox').strip()
     try:
-        result = _service().import_recording_frames(name, clean_path, every_n=every_n, max_frames=max_frames, split=split)
+        every_n = int(data.get('every_n') or 10)
+        max_frames = int(data.get('max_frames') or 500)
+        split = _normalize_split((data.get('split') or 'inbox').strip())
+    except (ValueError, TypeError) as exc:
+        return _json_error(str(exc))
+    try:
+        result = _service().import_recording_frames(name, confined_path, every_n=every_n, max_frames=max_frames, split=split)
     except Exception as exc:
         return _json_error(str(exc))
     if not result.get('imported') and not result.get('skipped'):

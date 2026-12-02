@@ -124,26 +124,33 @@ class DatasetCapture:
         """
         Start periodic background frame capturing.
         """
-        self.interval = max(self.MIN_INTERVAL, float(interval_sec))
-        self.max_frames = max(1, int(max_frames))
-        self.target_dataset = target_dataset
-        self.split = split
-        self.count = 0
-        self._last_capture_time = time.monotonic()
-        self.active = True
-        return self.status()
+        lock = getattr(self, '_interval_lock', None)
+        if lock is None:
+            import threading
+            lock = self._interval_lock = threading.Lock()
+        with lock:
+            self.interval = max(self.MIN_INTERVAL, float(interval_sec))
+            self.max_frames = max(1, int(max_frames))
+            self.target_dataset = target_dataset
+            self.split = split
+            self.count = 0
+            self._last_capture_time = time.monotonic()
+            self.active = True
+            return self._status_unlocked()
 
     def stop_interval(self) -> dict:
         """
         Stop periodic background frame capturing.
         """
-        self.active = False
-        return self.status()
+        lock = getattr(self, '_interval_lock', None)
+        if lock is None:
+            import threading
+            lock = self._interval_lock = threading.Lock()
+        with lock:
+            self.active = False
+            return self._status_unlocked()
 
-    def status(self) -> dict:
-        """
-        Get status of periodic background frame capturing.
-        """
+    def _status_unlocked(self) -> dict:
         return {
             'active': bool(self.active),
             'count': int(self.count),
@@ -152,6 +159,16 @@ class DatasetCapture:
             'dataset': self.target_dataset,
             'split': self.split,
         }
+
+    def status(self) -> dict:
+        """
+        Get status of periodic background frame capturing.
+        """
+        lock = getattr(self, '_interval_lock', None)
+        if lock is None:
+            return self._status_unlocked()
+        with lock:
+            return self._status_unlocked()
 
     def maybe_capture_interval(self, frame: np.ndarray) -> None:
         """
@@ -163,18 +180,25 @@ class DatasetCapture:
         Returns:
             None
         """
-        if not self.active:
-            return
+        lock = getattr(self, '_interval_lock', None)
+        if lock is None:
+            import threading
+            lock = self._interval_lock = threading.Lock()
+        with lock:
+            if not self.active:
+                return
+            now = time.monotonic()
+            if now - self._last_capture_time < self.interval:
+                return
+            self._last_capture_time = now
+            target_dataset = self.target_dataset
+            split = self.split
 
-        now = time.monotonic()
-        if now - self._last_capture_time < self.interval:
-            return
-
-        self._last_capture_time = now
-        if self.save_image(frame, target_dataset=self.target_dataset, split=self.split):
-            self.count += 1
-            if self.count >= self.max_frames:
-                self.active = False
+        if self.save_image(frame, target_dataset=target_dataset, split=split):
+            with lock:
+                self.count += 1
+                if self.count >= self.max_frames:
+                    self.active = False
 
     def save_image(
             self,

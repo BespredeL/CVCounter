@@ -232,7 +232,7 @@
     <!-- Modal Shortcuts -->
     <div class="modal fade" id="shortcutsModal" tabindex="-1" aria-labelledby="shortcutsModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content">
+            <div class="modal-content border-0 shadow-lg">
                 <div class="modal-header">
                     <h5 class="modal-title d-flex align-items-center gap-2" id="shortcutsModalLabel">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" class="bi bi-keyboard" viewBox="0 0 16 16" aria-hidden="true">
@@ -241,9 +241,10 @@
                         </svg>
                         <span>{{ trans('Keyboard shortcuts') }}</span>
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ trans('Cancel') }}"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ trans('Close') }}"></button>
                 </div>
                 <div class="modal-body p-0">
+                    <div class="table-responsive">
                     <table class="table table-sm table-hover mb-0">
                         <tbody>
                             <tr><td class="ps-3"><kbd>A</kbd> / <kbd>D</kbd> / <kbd>&larr;</kbd> / <kbd>&rarr;</kbd></td><td>{{ trans('Previous') }} / {{ trans('Next image') }}</td></tr>
@@ -262,6 +263,7 @@
                             <tr><td class="ps-3">{{ trans('RMB pan') }}</td><td>{{ trans('Pan canvas') }}</td></tr>
                         </tbody>
                     </table>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ trans('Close') }}</button>

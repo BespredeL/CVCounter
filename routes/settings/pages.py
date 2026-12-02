@@ -7,9 +7,10 @@
 from flask import flash, redirect, render_template, request, url_for
 
 from routes.settings import settings_bp
-from system.auth import generate_password_hash, is_admin_user, login_required
+from system.auth import admin_required, generate_password_hash, is_admin_user, login_required
 from system.__version__ import APP_VERSION
 from system.utils.app_context import get_app_context, refresh_app_context
+from system.utils.exception_handler import ConfigError, InvalidConfigError
 from system.utils.i18n import trans as translate
 from system.utils.telemetry import get_telemetry
 
@@ -48,7 +49,7 @@ def settings() -> str:
 
 
 @settings_bp.route('/settings_save', methods=['POST'])
-@login_required
+@admin_required
 def settings_save():
     """
     Save application settings.
@@ -57,7 +58,7 @@ def settings_save():
         Response: Redirect to settings page with flash message
 
     Note:
-        This route requires authentication
+        This route requires admin privileges
     """
     context = get_app_context()
     config = context['config']
@@ -66,15 +67,44 @@ def settings_save():
     active_tab = form_data.pop('_active_tab', None)
 
     # Retrieving users from a form and encrypting passwords
-    for key, value in form_data.items():
-        if key.startswith('users-'):
+    for key in list(form_data.keys()):
+        value = form_data[key]
+        if key.startswith('users-') and key.endswith('-password'):
+            username = key[len('users-'):-len('-password')]
             if value == '':
-                form_data[key] = config.get('users.' + key.replace('users-', ''))
+                existing = config.get(f'users.{username}.password')
+                if existing is None:
+                    raw_user = config.get(f'users.{username}')
+                    existing = raw_user if isinstance(raw_user, str) else None
+                if existing is None:
+                    form_data.pop(key, None)
+                else:
+                    form_data[key] = existing
+            else:
+                form_data[key] = generate_password_hash(value)
+        elif key.startswith('users-') and key.endswith('-role'):
+            role = str(value).strip().lower()
+            form_data[key] = 'admin' if role == 'admin' else 'user'
+        elif key.startswith('users-'):
+            username = key.removeprefix('users-')
+            if value == '':
+                existing = config.get(f'users.{username}')
+                if existing is None:
+                    form_data.pop(key, None)
+                else:
+                    form_data[key] = existing
             else:
                 form_data[key] = generate_password_hash(value)
 
     # Saving updated form data to a configuration file
-    config.save_from_request(form_data)
+    try:
+        config.save_from_request(form_data)
+    except (InvalidConfigError, ConfigError) as exc:
+        flash(str(exc), 'danger')
+        if active_tab:
+            return redirect(url_for('settings.settings', _anchor=f'pills-{active_tab}'))
+        return redirect(url_for('settings.settings'))
+
     refresh_app_context(context)
 
     # Re-apply telemetry settings after save

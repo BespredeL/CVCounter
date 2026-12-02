@@ -387,7 +387,8 @@ def register_error_handlers(app: Flask, context: dict):
         except Exception:
             pass
 
-    from flask import jsonify, render_template, request
+    from flask import jsonify
+    from werkzeug.exceptions import HTTPException
 
     def _is_api_request() -> bool:
         return request.path.startswith('/api/v1')
@@ -478,13 +479,20 @@ def register_error_handlers(app: Flask, context: dict):
         """Handle base application errors."""
         logger.error(f"Application error: {error.message}")
         logger.log_exception()
+        if _is_api_request():
+            return jsonify({'success': False, 'error': {'code': 'application_error', 'message': error.message}}), 500
         return render_template('errors/500.html', error=error, error_message=error.message), 500
 
     @app.errorhandler(Exception)
     def handle_exception(error):
         """Handle all unhandled exceptions."""
+        if isinstance(error, HTTPException):
+            return error
         logger.error(f"Unhandled exception: {type(error).__name__}: {str(error)}")
         logger.log_exception()
+
+        if _is_api_request():
+            return jsonify({'success': False, 'error': {'code': 'internal_server_error', 'message': str(error)}}), 500
 
         # In debug mode, show more details
         if context['config'].get('general.debug', False):

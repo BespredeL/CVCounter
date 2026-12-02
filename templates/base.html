@@ -99,6 +99,7 @@
             {% if config.get('general.button_change_theme') %}
                 <button type="button" class="btn toolbar-btn d-flex align-items-center justify-content-center"
                         id="theme-switch"
+                        aria-label="{{ trans('Switch theme color') }}"
                         data-bs-toggle="tooltip" data-bs-placement="top"
                         data-bs-title="{{ trans('Switch theme color') }}">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
@@ -114,6 +115,7 @@
             {% if config.get('general.button_fullscreen') %}
                 <button type="button" class="btn toolbar-btn d-flex align-items-center justify-content-center"
                         id="toggle-fullscreen"
+                        aria-label="{{ trans('Switch fullscreen mode') }}"
                         data-bs-toggle="tooltip" data-bs-placement="top"
                         data-bs-title="{{ trans('Switch fullscreen mode') }}">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
@@ -133,6 +135,7 @@
 
             {% if config.get('general.button_backward') %}
                 <a href="/" class="btn toolbar-btn d-flex align-items-center justify-content-center"
+                   aria-label="{{ trans('Back to homepage') }}"
                    data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ trans('Back to homepage') }}">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
                          class="bi bi-arrow-return-left"
@@ -146,6 +149,7 @@
             {% if config.get('general.button_save_capture') and request.path.startswith('/counter/') and request.path.endswith('/video') %}
                 <button type="button" class="btn toolbar-btn d-flex align-items-center justify-content-center"
                         id="save-capture"
+                        aria-label="{{ trans('Save capture to disk') }}"
                         data-bs-toggle="tooltip" data-bs-placement="top"
                         data-bs-title="{{ trans('Save capture to disk') }}">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"

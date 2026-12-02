@@ -31,13 +31,16 @@ def system_health():
     locations = context.get('locations', [])
 
     db_ok = False
+    session = None
     try:
         session = db_manager.create_session()
         session.execute(db_manager._text("SELECT 1"))
-        session.close()
         db_ok = True
     except Exception:
         db_ok = False
+    finally:
+        if session is not None:
+            session.close()
 
     uptime = int(time.time() - _SERVER_START_TIME)
 

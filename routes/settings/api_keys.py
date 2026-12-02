@@ -8,13 +8,28 @@ import os
 from flask import Response, jsonify, request
 
 from routes.settings import settings_bp
-from system.auth import login_required
+from system.auth import admin_required, login_required
 from system.utils.app_context import get_app_context, refresh_app_context
 from system.utils.i18n import trans as translate
 
 
+def _parse_bool(value, default: bool = True) -> bool:
+    if isinstance(value, bool):
+        return value
+    if value is None:
+        return default
+    if isinstance(value, (int, float)):
+        return bool(value)
+    text = str(value).strip().lower()
+    if text in ('false', '0', 'no', 'off', ''):
+        return False
+    if text in ('true', '1', 'yes', 'on'):
+        return True
+    return default
+
+
 @settings_bp.route('/settings/api/keys/create', methods=['POST'])
-@login_required
+@admin_required
 def api_create_key():
     """Create a new REST API key entry."""
     context = get_app_context()
@@ -44,7 +59,7 @@ def api_create_key():
 
 
 @settings_bp.route('/settings/api/keys/delete', methods=['POST'])
-@login_required
+@admin_required
 def api_delete_key():
     """Revoke and delete a REST API key by its unique ID."""
     context = get_app_context()
@@ -73,13 +88,13 @@ def api_delete_key():
 
 
 @settings_bp.route('/settings/api/toggle', methods=['POST'])
-@login_required
+@admin_required
 def api_toggle():
     """Toggle global REST API enable state."""
     context = get_app_context()
     config = context['config']
     data = request.get_json(silent=True) or request.form.to_dict()
-    enabled = bool(data.get('enabled', True))
+    enabled = _parse_bool(data.get('enabled', True), default=True)
     config.set('api.enabled', enabled)
     config.save_config()
     refresh_app_context(context)

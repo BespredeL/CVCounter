@@ -174,10 +174,23 @@ def migrate_detection_entry(det_cfg: Dict[str, Any], name: str = "") -> Tuple[Di
             )
             direction = str(det_cfg.get("counting_area_direction") or "any").strip().lower()
 
+            try:
+                migrated_points = [
+                    [int(p[0]), int(p[1])]
+                    for p in legacy_points
+                    if isinstance(p, (list, tuple)) and len(p) >= 2
+                ]
+                migrated_color = [int(color[0]), int(color[1]), int(color[2])]
+            except (ValueError, TypeError) as exc:
+                from system.utils.exception_handler import InvalidConfigError
+                raise InvalidConfigError(
+                    f"Invalid legacy counting area coordinates or color in '{name or 'camera'}': {exc}"
+                ) from exc
+
             det_cfg["counting_areas"] = [
                 {
-                    "points": [[int(p[0]), int(p[1])] for p in legacy_points if isinstance(p, (list, tuple)) and len(p) >= 2],
-                    "color": [int(color[0]), int(color[1]), int(color[2])],
+                    "points": migrated_points,
+                    "color": migrated_color,
                     "direction": direction,
                 }
             ]
@@ -240,6 +253,20 @@ def migrate_legacy_config(config_data: Dict[str, Any], in_place: bool = True) ->
                 _, migrated = migrate_detection_entry(cam_cfg, name=f"detections.{cam_name}")
                 if migrated:
                     total_migrated = True
+
+    # 3. Upgrade users from {username: hash} to {username: {password, role}}
+    users = cfg.get("users")
+    if isinstance(users, dict):
+        for uname, uval in list(users.items()):
+            if isinstance(uval, str):
+                users[uname] = {"password": uval, "role": "admin"}
+                total_migrated = True
+            elif isinstance(uval, dict) and "role" not in uval:
+                uval["role"] = "admin"
+                total_migrated = True
+    if "user_roles" in cfg:
+        cfg.pop("user_roles", None)
+        total_migrated = True
 
     if total_migrated:
         _logger.info("[LegacyMigrator] Successfully migrated legacy configuration fields to modern canonical format.")

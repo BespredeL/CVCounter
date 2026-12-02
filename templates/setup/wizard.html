@@ -65,17 +65,29 @@
             <h2 class="h5 mb-1">{{ trans('Choose your goal') }}</h2>
             <p class="text-body-secondary small mb-3">{{ trans('Setup goal help') }}</p>
             <div class="row g-2">
-                {% for sid, icon, title, hint in [
-                    ('count_objects', '🎯', 'Count objects with a model', 'Setup hint count'),
-                    ('test_camera', '📹', 'Test camera / video', 'Setup hint camera'),
-                    ('collect_dataset', '🖼️', 'Collect dataset images', 'Setup hint collect'),
-                    ('train', '🧠', 'Train a model', 'Setup hint train'),
-                    ('explore', '🧭', 'Explore the app', 'Setup hint explore')
+                {% for sid, title, hint in [
+                    ('count_objects', 'Count objects with a model', 'Setup hint count'),
+                    ('test_camera', 'Test camera / video', 'Setup hint camera'),
+                    ('collect_dataset', 'Collect dataset images', 'Setup hint collect'),
+                    ('train', 'Train a model', 'Setup hint train'),
+                    ('explore', 'Explore the app', 'Setup hint explore')
                 ] %}
                 <div class="col-md-6">
                     <button type="button" class="setup-scenario{% if onboarding.scenario == sid %} is-selected{% endif %}" data-scenario="{{ sid }}">
                         <div class="d-flex align-items-center gap-2 mb-1">
-                            <span class="setup-scenario__icon" aria-hidden="true">{{ icon }}</span>
+                            <span class="setup-scenario__icon text-primary d-inline-flex align-items-center" aria-hidden="true">
+                                {% if sid == 'count_objects' %}
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2"/></svg>
+                                {% elif sid == 'test_camera' %}
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="3.5" width="9.5" height="9" rx="1.5"/><path d="M11 6.5l3.5-2v7L11 9.5z"/></svg>
+                                {% elif sid == 'collect_dataset' %}
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><circle cx="5.5" cy="6" r="1"/><path d="M2.5 11.5l3-3 2.5 2.5 2-2 3.5 3.5"/></svg>
+                                {% elif sid == 'train' %}
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 13V7m5 6V3m5 10V9"/></svg>
+                                {% else %}
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M10.5 5.5l-1.5 4-4 1.5 1.5-4z"/></svg>
+                                {% endif %}
+                            </span>
                             <span class="setup-scenario__title">{{ trans(title) }}</span>
                         </div>
                         <span class="setup-scenario__hint">{{ trans(hint) }}</span>
@@ -234,12 +246,12 @@
                 <span class="small text-body-secondary" id="setup-install-count"></span>
                 <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="setup-install-cancel">{{ trans('Cancel') }}</button>
             </div>
-            <div class="progress mb-2" style="height: 6px;" aria-hidden="true">
+            <div class="progress progress--thin mb-2" aria-hidden="true">
                 <div class="progress-bar" id="setup-install-bar" style="width: 0;"></div>
             </div>
             <p class="small mb-2" id="setup-install-status"></p>
             <button type="button" class="btn btn-outline-warning btn-sm d-none" id="setup-install-restart">{{ trans('Restart server') }}</button>
-            <pre class="small bg-body-tertiary rounded p-2 mb-0 d-none" id="setup-install-log" style="max-height: 180px; overflow: auto;"></pre>
+            <pre class="small bg-body-tertiary rounded p-2 mb-0 d-none cv-pre-viewer" id="setup-install-log"></pre>
         </div>
 
         <div class="d-flex justify-content-between mt-4 pt-3 border-top">

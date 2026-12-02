@@ -7,14 +7,14 @@
 from flask import jsonify
 
 from routes.settings import settings_bp
-from system.auth import login_required
+from system.auth import admin_required
 from system.utils.app_context import get_app_context
 from system.utils.i18n import trans as translate
 
 
 @settings_bp.route('/settings/api/restart', methods=['POST'])
 @settings_bp.route('/api/server/restart', methods=['POST'])
-@login_required
+@admin_required
 def api_server_restart():
     """
     Restart the application server process via web control.
@@ -51,7 +51,7 @@ def api_server_restart():
 
 @settings_bp.route('/settings/api/shutdown', methods=['POST'])
 @settings_bp.route('/api/server/shutdown', methods=['POST'])
-@login_required
+@admin_required
 def api_server_shutdown():
     """
     Shut down the application server process via web control.

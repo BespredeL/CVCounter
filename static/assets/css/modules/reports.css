@@ -166,7 +166,7 @@
 
 .reports-media__modal .modal-header,
 .reports-media__modal .modal-footer {
-    border-color: rgba(255, 255, 255, 0.08);
+    border-color: var(--cv-border);
 }
 
 .reports-media__modal-body {
@@ -235,7 +235,7 @@
 
 .reports-kpi-card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    box-shadow: var(--cv-shadow);
 }
 
 .reports-kpi-icon {
@@ -339,7 +339,7 @@
 .reports-loc-card:hover {
     transform: translateY(-2px);
     border-color: rgba(var(--cv-accent-rgb), 0.4);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--cv-shadow);
 }
 
 .reports-media__nav-btn {
@@ -386,7 +386,7 @@
 }
 
 .reports-class-row:hover {
-    background: rgba(255, 255, 255, 0.05) !important;
+    background: var(--cv-hover-overlay) !important;
 }
 
 /* --- Reports: detail list --- */

@@ -67,5 +67,5 @@ class DatabaseCountStore:
         return self.db_manager.close_current_count(location, class_counts=class_counts)
 
     def close(self) -> None:
-        """Close the shared database connection."""
-        self.db_manager.close()
+        """No-op: DatabaseManager is shared application-wide and closed on shutdown."""
+        return None

@@ -172,6 +172,9 @@ class DatasetConverter:
         lbl_dst.mkdir(parents=True, exist_ok=True)
 
         images = {img["id"]: img for img in data.get("images", [])}
+        categories = data.get("categories", [])
+        cat_id_to_idx = {c["id"]: idx for idx, c in enumerate(categories) if "id" in c}
+
         annotations_by_img: dict[int, list[dict]] = {}
         for anno in data.get("annotations", []):
             annotations_by_img.setdefault(anno["image_id"], []).append(anno)
@@ -190,7 +193,8 @@ class DatasetConverter:
 
             lines = []
             for a in annos:
-                cid = int(a.get("category_id", 0))
+                raw_cid = int(a.get("category_id", 0))
+                cid = cat_id_to_idx.get(raw_cid, raw_cid)
                 bbox = a.get("bbox", [])
                 if len(bbox) == 4 and w > 0 and h > 0:
                     bx, by, bw, bh = bbox
