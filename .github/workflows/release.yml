@@ -1,0 +1,81 @@
+name: Auto Release
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'system/__version__.py'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check version change
+        id: version
+        run: |
+          CURRENT_VERSION=$(python3 -c "
+          import ast
+          tree = ast.parse(open('system/__version__.py', encoding='utf-8').read())
+          for node in tree.body:
+              if isinstance(node, ast.Assign):
+                  for target in node.targets:
+                      if isinstance(target, ast.Name) and target.id == 'APP_VERSION':
+                          print(ast.literal_eval(node.value))
+          ")
+
+          if [ -z "$CURRENT_VERSION" ]; then
+            echo "APP_VERSION not found in system/__version__.py"
+            exit 1
+          fi
+
+          PREV_VERSION=""
+          if git rev-parse HEAD~1 >/dev/null 2>&1; then
+            PREV_VERSION=$(git show HEAD~1:system/__version__.py 2>/dev/null | python3 -c "
+          import ast, sys
+          src = sys.stdin.read()
+          if src.strip():
+              tree = ast.parse(src)
+              for node in tree.body:
+                  if isinstance(node, ast.Assign):
+                      for target in node.targets:
+                          if isinstance(target, ast.Name) and target.id == 'APP_VERSION':
+                              print(ast.literal_eval(node.value))
+          " || true)
+          fi
+
+          if [ "$CURRENT_VERSION" = "$PREV_VERSION" ]; then
+            echo "APP_VERSION ($CURRENT_VERSION) did not change; skipping release."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          TAG="v${CURRENT_VERSION}"
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "Tag $TAG already exists; skipping release."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "version=${CURRENT_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "should_release=true" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        if: steps.version.outputs.should_release == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" \
+            --target "${{ github.sha }}" \
+            --title "v${{ steps.version.outputs.version }}" \
+            --generate-notes
