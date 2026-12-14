@@ -20,7 +20,7 @@ Take a look at CVCounter in action and explore its main features in this video.
 
 **The video is currently without voice-over. I'll try to add narration in future videos. 😁**
 
-[![CVCounter — Project Overview](https://img.youtube.com/vi/EMfdmiuBY54/maxresdefault.jpg)](https://www.youtube.com/watch?v=EMfdmiuBY54)
+[![CVCounter — Project Overview](https://img.youtube.com/vi/EMfdmiuBY54/maxresdefault.jpg)](https://youtu.be/vKN0A2WoQ1Y)
 
 *Click on the image to watch the video on YouTube.*
 

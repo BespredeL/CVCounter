@@ -20,7 +20,7 @@ CVCounter — это гибкая и производительная веб-с�
 
 **Пока видео без озвучки, но постараюсь добавить её в будущем. 😁**
 
-[![CVCounter — обзор проекта](https://img.youtube.com/vi/EMfdmiuBY54/maxresdefault.jpg)](https://www.youtube.com/watch?v=EMfdmiuBY54)
+[![CVCounter — обзор проекта](https://img.youtube.com/vi/EMfdmiuBY54/maxresdefault.jpg)](https://youtu.be/vKN0A2WoQ1Y)
 
 *Нажмите на изображение, чтобы посмотреть видео на YouTube.*
 
