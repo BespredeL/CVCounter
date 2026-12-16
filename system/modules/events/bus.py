@@ -44,9 +44,11 @@ class EventBus:
     ) -> dict[str, Any]:
         if not isinstance(name, str) or not name.strip() or len(name) > 128:
             raise ValueError("Event name must be a non-empty string of at most 128 characters")
+
         raw_payload = payload if payload is not None else {}
         if not isinstance(raw_payload, dict):
             raise TypeError("Event payload must be an object")
+
         serialized = json.dumps(raw_payload, ensure_ascii=False, allow_nan=False)
         if len(serialized.encode("utf-8")) > self._max_payload_bytes:
             raise ValueError("Event payload exceeds the configured size limit")
@@ -80,9 +82,11 @@ class EventBus:
     ) -> str:
         if isinstance(max_queue_size, bool) or not isinstance(max_queue_size, int) or not 1 <= max_queue_size <= 4096:
             raise ValueError("max_queue_size must be an integer from 1 to 4096")
+
         selected_names = None if names is None else frozenset(names)
         if selected_names is not None and any(not isinstance(item, str) or not item for item in selected_names):
             raise ValueError("Subscriber event names must be non-empty strings")
+
         import uuid
         token = uuid.uuid4().hex
         with self._lock:

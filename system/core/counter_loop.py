@@ -76,8 +76,10 @@ class CounterLoop:
                         counter.logger.error(
                             f"Camera connection failed after {counter.video_reconnect_attempts} attempts | {counter.location}"
                         )
-                        get_telemetry().track('stream_lost',
-                                              {'location': counter.location, 'reason': 'reconnect_limit'})
+                        get_telemetry().track(
+                            'stream_lost',
+                            {'location': counter.location, 'reason': 'reconnect_limit'}
+                        )
                         counter.events.notify(trans('Lost connection to camera!'), 'danger')
                         counter.events.status('error')
                         counter.stop()
@@ -104,13 +106,9 @@ class CounterLoop:
                     with counter._lock:
                         self.cached_frame = frame
 
-                    # Publish the original source frame before any drawing or mutation.
-                    # Broker errors are contained so extensions cannot interrupt counting.
                     if counter.module_manager is not None:
                         try:
-                            counter.module_manager.publish_frame(
-                                counter.location, frame, timestamp=time.time()
-                            )
+                            counter.module_manager.publish_frame(counter.location, frame, timestamp=time.time())
                         except Exception:
                             pass
 
@@ -121,12 +119,11 @@ class CounterLoop:
                         counter.set_frame(None, copy=False)
                         self.process(frame)
 
-                    # Live RTSP already returns the newest frame, so a fixed pause is
-                    # unnecessary while a viewer is connected: JPEG encode keeps the
-                    # loop near the output rate. With no viewer that encode is skipped
-                    # and inference would run as fast as the GPU allows.
-                    if counter.paused:
+                    # Keep video preview FPS independent from counting state.
+                    # Pausing counting must not throttle the video stream.
+                    if counter.paused and not counter.stream.watching:
                         sleep_time = self.DEFAULT_PAUSED_SLEEP_TIME
+
                     elif counter.vsm.is_stream() and not counter.vsm.is_hls() and counter.video_fps <= 0:
                         if counter.stream.watching:
                             sleep_time = 0.0
@@ -137,13 +134,17 @@ class CounterLoop:
                                 sleep_time = 0.0
                     else:
                         sleep_time = self.DEFAULT_SLEEP_TIME
+
                 if sleep_time > 0:
                     time.sleep(sleep_time)
+
             except Exception as e:
                 counter.logger.error(f"Error processing frame | {counter.location}: {e}")
                 counter.logger.log_exception()
-                get_telemetry().track('stream_lost',
-                                      {'location': counter.location, 'reason': 'exception', 'error': str(e)})
+                get_telemetry().track(
+                    'stream_lost',
+                    {'location': counter.location, 'reason': 'exception', 'error': str(e)}
+                )
                 counter.events.notify(f"{trans('Counter processing error')}: {e}", 'danger')
                 counter.events.status('error')
                 time.sleep(self.DEFAULT_PAUSED_SLEEP_TIME)
@@ -365,8 +366,6 @@ class CounterLoop:
         Returns:
             float: Score in range [0.0, 1.0], where > 0.0 indicates a spatial match.
         """
-        # If the old object was actively moving and elapsed frames exceed the physical
-        # movement window (~0.35s), it has already moved on; any new detection is a follower / new object.
         if is_moving and dt > max_moving_dt:
             return 0.0
 
@@ -375,8 +374,6 @@ class CounterLoop:
         dx = float(cx1 - cx2)
         dy = float(cy1 - cy2)
 
-        # Upstream follower rejection: if old object was moving, a new object
-        # appearing behind it along its trajectory is a follower, NOT the same object!
         if is_moving and (motion_vec[0] != 0.0 or motion_vec[1] != 0.0):
             proj = dx * motion_vec[0] + dy * motion_vec[1]
             if proj < -15.0:
@@ -436,8 +433,6 @@ class CounterLoop:
                 return image
 
             if generation is not None and generation != counter._generation:
-                # Counter was reset between detection and count_and_draw.
-                # Discard stale detections to prevent ghost counts immediately after reset.
                 return image
 
             self.frame_count += 1

@@ -44,7 +44,8 @@ class ModuleStatus(str, Enum):
 
 @dataclass(frozen=True)
 class ModuleContext:
-    """Serializable, module-scoped startup context.
+    """
+    Serializable, module-scoped startup context.
 
     Do not put Flask objects, database sessions, camera capture handles, or other
     process-local runtime objects here. Keep this payload safe to pass over IPC.
@@ -60,7 +61,8 @@ class ModuleContext:
 
 @dataclass(frozen=True)
 class FramePacket:
-    """A frame snapshot delivered to a module.
+    """
+    A frame snapshot delivered to a module.
 
     The broker will own the copying/transport policy. Consumers must treat the
     ndarray as read-only and must not retain it indefinitely.

@@ -12,7 +12,15 @@ import numpy as np
 
 
 def _confidence_value(value: Any) -> float:
-    """Normalize scalar, sequence, or NumPy per-character OCR confidence."""
+    """
+    Normalize scalar, sequence, or NumPy per-character OCR confidence.
+
+    Args:
+        value: The value to normalize.
+
+    Returns:
+        The normalized confidence value.
+    """
     if value is None:
         return 0.0
     try:
@@ -37,13 +45,25 @@ class FastALPRBackend:
     """
 
     def __init__(
-        self,
-        *,
-        detector_model: str = "yolo-v9-t-384-license-plate-end2end",
-        ocr_model: str = "cct-s-v2-global-model",
-        device: str = "cpu",
-        confidence: float = 0.25,
+            self,
+            *,
+            detector_model: str = "yolo-v9-t-384-license-plate-end2end",
+            ocr_model: str = "cct-s-v2-global-model",
+            device: str = "cpu",
+            confidence: float = 0.25,
     ) -> None:
+        """
+        Initialize the FastALPR backend.
+
+        Args:
+            detector_model: The model to use for plate detection.
+            ocr_model: The model to use for plate-specific OCR.
+            device: The device to use for inference.
+            confidence: The confidence threshold for plate detection.
+
+        Returns:
+            None
+        """
         try:
             from fast_alpr import ALPR
         except ImportError as exc:
@@ -55,7 +75,14 @@ class FastALPRBackend:
         if device not in {"cpu", "cuda", "auto"}:
             raise ValueError("ANPR device must be cpu, cuda, or auto")
 
-        detector_providers = ["CPUExecutionProvider"] if device == "cpu" else None
+        if device == "cpu":
+            detector_providers = ["CPUExecutionProvider"]
+        else:
+            detector_providers = [
+                "CUDAExecutionProvider",
+                "CPUExecutionProvider",
+            ]
+            
         self._alpr = ALPR(
             detector_model=detector_model,
             ocr_model=ocr_model,
@@ -66,7 +93,15 @@ class FastALPRBackend:
         self.device = device
 
     def detect(self, frame: np.ndarray) -> list[dict[str, Any]]:
-        """Return normalized plate detections from an OpenCV BGR frame."""
+        """
+        Return normalized plate detections from an OpenCV BGR frame.
+
+        Args:
+            frame: The frame to detect plates in.
+
+        Returns:
+            A list of normalized plate detections.
+        """
         if frame is None or not isinstance(frame, np.ndarray) or frame.size == 0:
             return []
 
@@ -95,5 +130,10 @@ class FastALPRBackend:
         return detections
 
     def close(self) -> None:
-        """Release the adapter reference; ONNX sessions are process-local."""
+        """
+        Release the adapter reference; ONNX sessions are process-local.
+
+        Returns:
+            None
+        """
         self._alpr = None

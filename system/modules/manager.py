@@ -23,6 +23,17 @@ class ModuleManager:
 
     def __init__(self, registry: ModuleRegistry, config: Mapping[str, Any] | None = None,
                  frame_broker: FrameBroker | None = None) -> None:
+        """
+        Initialize the ModuleManager.
+
+        Args:
+            registry: The module registry to use.
+            config: The configuration to use.
+            frame_broker: The frame broker to use.
+
+        Returns:
+            None
+        """
         self.registry = registry
         self._config = config if isinstance(config, Mapping) else {}
         self._modules: dict[str, ModuleDescriptor] = {}
@@ -34,13 +45,24 @@ class ModuleManager:
         self.route_errors: dict[str, str] = {}
 
     def discover(self) -> dict[str, ModuleDescriptor]:
+        """
+        Discover the modules.
+
+        Returns:
+            A dictionary of module descriptors.
+        """
         self._modules = self.registry.discover()
         self.settings_registry.configure(self._modules)
         self._sync_statuses()
         return dict(self._modules)
 
     def translation_dirs(self) -> dict[str, str]:
-        """Return module IDs mapped to their shipped language directories."""
+        """
+        Return module IDs mapped to their shipped language directories.
+
+        Returns:
+            A dictionary of module IDs mapped to their shipped language directories.
+        """
         return {
             descriptor.translation_namespace or module_id: descriptor.translations_dir
             for module_id, descriptor in self._modules.items()
@@ -48,15 +70,40 @@ class ModuleManager:
         }
 
     def configure(self, config: Mapping[str, Any] | None) -> None:
+        """
+        Configure the ModuleManager.
+
+        Args:
+            config: The configuration to use.
+
+        Returns:
+            None
+        """
         self._config = config if isinstance(config, Mapping) else {}
         self._sync_statuses()
 
     def get_settings_ui(self, config: Mapping[str, Any], *, camera_id: str | None = None,
                         camera_config: Mapping[str, Any] | None = None) -> dict[str, Any]:
+        """
+        Get the settings UI data.
+
+        Args:
+            config: The configuration to use.
+            camera_id: The camera ID to use.
+            camera_config: The camera configuration to use.
+
+        Returns:
+            A dictionary of settings UI data.
+        """
         return self.settings_registry.ui_data(config, camera_id=camera_id, camera_config=camera_config)
 
     def frontend_assets(self) -> list[dict[str, Any]]:
-        """Return declared assets for enabled modules, preserving manifest order."""
+        """
+        Return declared assets for enabled modules, preserving manifest order.
+
+        Returns:
+            A list of dictionaries of declared assets.
+        """
         assets: list[dict[str, Any]] = []
         for module_id, descriptor in sorted(self._modules.items()):
             if not self.is_enabled(module_id):
@@ -72,7 +119,12 @@ class ModuleManager:
         return assets
 
     def template_directories(self) -> dict[str, str]:
-        """Return discovered module template roots keyed by their isolated namespace."""
+        """
+        Return discovered module template roots keyed by their isolated namespace.
+
+        Returns:
+            A dictionary of module IDs mapped to their template roots.
+        """
         return {
             module_id: descriptor.templates_dir
             for module_id, descriptor in sorted(self._modules.items())
@@ -81,7 +133,12 @@ class ModuleManager:
         }
 
     def ui_components(self) -> dict[str, list[dict[str, str]]]:
-        """Return enabled module templates grouped by their declared core placement."""
+        """
+        Return enabled module templates grouped by their declared core placement.
+
+        Returns:
+            A dictionary of module IDs mapped to their template roots.
+        """
         components: dict[str, list[dict[str, str]]] = {}
         for module_id, descriptor in sorted(self._modules.items()):
             if not self.is_enabled(module_id):
@@ -104,7 +161,15 @@ class ModuleManager:
         return components
 
     def register_blueprints(self, app: Any) -> dict[str, str]:
-        """Import and mount manifest-declared Flask blueprints under /modules/<id>."""
+        """
+        Import and mount manifest-declared Flask blueprints under /modules/<id>.
+
+        Args:
+            app: The Flask application to use.
+
+        Returns:
+            A dictionary of module IDs mapped to their template roots.
+        """
         import importlib
         import inspect
 
@@ -156,7 +221,15 @@ class ModuleManager:
         return dict(self.route_errors)
 
     def counter_data_fields(self, camera_id: str) -> list[dict[str, Any]]:
-        """Return safe counter form fields declared by enabled modules for one camera."""
+        """
+        Return safe counter form fields declared by enabled modules for one camera.
+
+        Args:
+            camera_id: The camera ID to use.
+
+        Returns:
+            A list of dictionaries of counter form fields.
+        """
         result: list[dict[str, Any]] = []
         for module_id, descriptor in sorted(self._modules.items()):
             if not self.is_enabled(module_id):
@@ -187,12 +260,17 @@ class ModuleManager:
                 })
         return result
 
-    def validate_settings(
-            self,
-            config: Mapping[str, Any],
-            *,
-            module_ids: set[str] | None = None,
-    ) -> list[str]:
+    def validate_settings(self, config: Mapping[str, Any], *, module_ids: set[str] | None = None) -> list[str]:
+        """
+        Validate the settings.
+
+        Args:
+            config: The configuration to use.
+            module_ids: The module IDs to use.
+
+        Returns:
+            A list of strings of errors.
+        """
         errors = self.settings_registry.validate_config(config, module_ids=module_ids)
         modules = config.get("modules", {}) if isinstance(config, Mapping) else {}
         if not isinstance(modules, Mapping):
@@ -227,9 +305,24 @@ class ModuleManager:
         return errors
 
     def get(self, module_id: str) -> ModuleDescriptor | None:
+        """
+        Get the module descriptor.
+
+        Args:
+            module_id: The module ID to use.
+
+        Returns:
+            The module descriptor.
+        """
         return self._modules.get(module_id)
 
     def list_modules(self) -> list[dict[str, Any]]:
+        """
+        List the modules.
+
+        Returns:
+            A list of dictionaries of modules.
+        """
         self._refresh_runtime_statuses()
         result = []
         for module_id, descriptor in sorted(self._modules.items()):
@@ -246,24 +339,44 @@ class ModuleManager:
         return result
 
     def is_enabled(self, module_id: str) -> bool:
+        """
+        Check if the module is enabled.
+
+        Args:
+            module_id: The module ID to use.
+
+        Returns:
+            True if the module is enabled, False otherwise.
+        """
         return bool(self._module_config(module_id).get("enabled", False))
 
     def start_module(self, module_id: str, *, execution: ExecutionMode | str | None = None) -> None:
+        """
+        Start the module.
+
+        Args:
+            module_id: The module ID to use.
+            execution: The execution mode to use.
+        
+        Returns:
+            None
+        """
         descriptor = self._require_module(module_id)
         if module_id in self.settings_registry.settings_errors:
             raise ValueError(
                 f"Module '{module_id}' has an invalid settings schema: "
                 f"{self.settings_registry.settings_errors[module_id]}"
             )
+
         if self._supervisor.is_running(module_id):
             raise RuntimeError(f"Module '{module_id}' is already running")
+
         if not self.is_enabled(module_id):
             raise RuntimeError(f"Module '{module_id}' is disabled")
+
         # A broken or not-yet-configured optional module must not prevent a
         # different, independently configured module from starting.
-        module_validation_errors = self.validate_settings(
-            self._config, module_ids={module_id}
-        )
+        module_validation_errors = self.validate_settings(self._config, module_ids={module_id})
         if module_validation_errors:
             raise ValueError("; ".join(module_validation_errors))
         settings, camera_settings = self.settings_registry.runtime_settings(module_id, self._config)
@@ -285,13 +398,9 @@ class ModuleManager:
                 max_fps=frame_options.get("max_fps", settings.get("process_fps", 5.0)),
                 camera_ids=cameras,
             )
-        context = ModuleContext(
-            module_id=module_id, config=settings, camera_settings=camera_settings
-        )
+        context = ModuleContext(module_id=module_id, config=settings, camera_settings=camera_settings)
         try:
-            self._supervisor.start(
-                descriptor, context, execution=selected_execution, frame_queue=frame_queue
-            )
+            self._supervisor.start(descriptor, context, execution=selected_execution, frame_queue=frame_queue)
         except Exception:
             self.frame_broker.unsubscribe(module_id)
             raise
@@ -299,11 +408,23 @@ class ModuleManager:
         self.publish_event("module.lifecycle", {"status": "starting"}, source_module=module_id)
 
     def stop_module(self, module_id: str, timeout: float = 5.0) -> bool:
+        """
+        Stop the module.
+
+        Args:
+            module_id: The module ID to use.
+            timeout: The timeout to use.
+
+        Returns:
+            True if the module stopped, False otherwise.
+        """
         if module_id not in self._modules:
             raise KeyError(f"Unknown module '{module_id}'")
+
         stopped = self._supervisor.stop(module_id, timeout=timeout)
         if stopped:
             self.frame_broker.unsubscribe(module_id)
+
         self._statuses[module_id] = ModuleStatus.STOPPED if stopped else ModuleStatus.FAILED
         self.publish_event(
             "module.lifecycle",
@@ -314,12 +435,28 @@ class ModuleManager:
 
     def restart_module(self, module_id: str, *, timeout: float = 5.0,
                        execution: ExecutionMode | str | None = None) -> None:
+        """
+        Restart the module.
+
+        Args:
+            module_id: The module ID to use.
+            timeout: The timeout to use.
+            execution: The execution mode to use.
+        
+        Returns:
+            None
+        """
         if not self.stop_module(module_id, timeout=timeout):
             raise RuntimeError(f"Module '{module_id}' did not stop cleanly")
         self.start_module(module_id, execution=execution)
 
     def start_enabled_modules(self) -> dict[str, str]:
-        """Start all enabled modules that are not yet running, isolating per-module errors."""
+        """
+        Start all enabled modules that are not yet running, isolating per-module errors.
+
+        Returns:
+            A dictionary of module IDs mapped to their errors.
+        """
         errors: dict[str, str] = {}
         for module_id in sorted(self._modules):
             if not self.is_enabled(module_id) or self._supervisor.is_running(module_id):
@@ -331,7 +468,12 @@ class ModuleManager:
         return errors
 
     def sync_enabled_modules(self) -> dict[str, str]:
-        """Stop newly disabled modules and start enabled ones."""
+        """
+        Stop newly disabled modules and start enabled ones.
+
+        Returns:
+            A dictionary of module IDs mapped to their errors.
+        """
         errors: dict[str, str] = {}
         for module_id in sorted(self._modules):
             if not self.is_enabled(module_id) and self._supervisor.is_running(module_id):
@@ -344,7 +486,16 @@ class ModuleManager:
         return errors
 
     def publish_frame(self, camera_id: str, frame: Any, *, timestamp: float | None = None) -> int:
-        """Publish a source frame from an existing counter loop."""
+        """
+        Publish a source frame from an existing counter loop.
+
+        Args:
+            camera_id: The camera ID to use.
+            frame: The frame to publish.
+            timestamp: The timestamp to use.
+        Returns:
+            The number of frames published.
+        """
         try:
             return self.frame_broker.publish(camera_id, frame, timestamp=timestamp, frame_type="source")
         except Exception:
@@ -352,9 +503,21 @@ class ModuleManager:
             return 0
 
     def frame_stats(self) -> dict[str, dict[str, int | float | str]]:
+        """
+        Get the frame stats.
+
+        Returns:
+            A dictionary of frame stats.
+        """
         return self.frame_broker.stats()
 
     def poll_events(self) -> list[dict[str, Any]]:
+        """
+        Poll the events.
+
+        Returns:
+            A list of dictionaries of events.
+        """
         events = self._supervisor.poll_events()
         self._refresh_runtime_statuses()
         for event in events:
@@ -372,14 +535,44 @@ class ModuleManager:
     def publish_event(
             self, name: str, payload: dict[str, Any] | None = None, *, source_module: str | None = None
     ) -> dict[str, Any]:
+        """
+        Publish an event.
+
+        Args:
+            name: The name of the event.
+            payload: The payload of the event.
+            source_module: The source module of the event.
+
+        Returns:
+            A dictionary of the event.
+        """
         return self.event_bus.publish(name, payload, source_module=source_module)
 
     def get_events(self, *, after_id: int = 0, limit: int = 100) -> list[dict[str, Any]]:
+        """
+        Get the events.
+
+        Args:
+            after_id: The after ID to use.
+            limit: The limit to use.
+
+        Returns:
+            A list of dictionaries of events.
+        """
         # Ingest worker IPC events before returning the shared event history.
         self.poll_events()
         return self.event_bus.history(after_id=after_id, limit=limit)
 
     def shutdown(self, timeout: float = 5.0) -> dict[str, bool]:
+        """
+        Shutdown the ModuleManager.
+
+        Args:
+            timeout: The timeout to use.
+
+        Returns:
+            A dictionary of module IDs mapped to their shutdown results.
+        """
         results = self._supervisor.shutdown(timeout=timeout)
         self._refresh_runtime_statuses()
         if all(results.values()):
@@ -387,12 +580,30 @@ class ModuleManager:
         return results
 
     def _require_module(self, module_id: str) -> ModuleDescriptor:
+        """
+        Require the module descriptor.
+
+        Args:
+            module_id: The module ID to use.
+
+        Returns:
+            The module descriptor.
+        """
         descriptor = self._modules.get(module_id)
         if descriptor is None:
             raise KeyError(f"Unknown module '{module_id}'")
         return descriptor
 
     def _module_config(self, module_id: str) -> Mapping[str, Any]:
+        """
+        Get the module configuration.
+
+        Args:
+            module_id: The module ID to use.
+
+        Returns:
+            The module configuration.
+        """
         modules = self._config.get("modules", {})
         if not isinstance(modules, Mapping):
             return {}
@@ -400,9 +611,21 @@ class ModuleManager:
         return value if isinstance(value, Mapping) else {}
 
     def _refresh_runtime_statuses(self) -> None:
+        """
+        Refresh the runtime statuses.
+
+        Returns:
+            None
+        """
         self._statuses.update(self._supervisor.statuses())
 
     def _sync_statuses(self) -> None:
+        """
+        Sync the statuses.
+
+        Returns:
+            None
+        """
         for module_id in self._modules:
             if self._supervisor.is_running(module_id):
                 self._statuses[module_id] = ModuleStatus.RUNNING

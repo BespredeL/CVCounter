@@ -18,19 +18,32 @@ from system.modules.contracts import FramePacket, ModuleContext
 
 
 def normalize_plate_text(value: str) -> str:
-    """Keep Latin/Cyrillic letters and digits, normalize case and whitespace."""
+    """
+    Keep Latin/Cyrillic letters and digits, normalize case and whitespace.
+
+    Args:
+        value: The value to normalize.
+
+    Returns:
+        The normalized plate text.
+    """
     return "".join(character for character in str(value).upper() if character.isalnum())
 
 
 class LicensePlateModule:
     """Recognize vehicle plates from frames supplied by CVCounter's FrameBroker."""
 
-    def __init__(
-        self,
-        backend: Any = None,
-        *,
-        clock: Callable[[], float] = time.monotonic,
-    ) -> None:
+    def __init__(self, backend: Any = None, *, clock: Callable[[], float] = time.monotonic) -> None:
+        """
+        Initialize the LicensePlateModule.
+
+        Args:
+            backend: The backend to use for plate detection.
+            clock: The clock to use for timing.
+
+        Returns:
+            None
+        """
         self.context: ModuleContext | None = None
         self.backend = backend
         self._clock = clock
@@ -39,13 +52,25 @@ class LicensePlateModule:
         self._min_ocr_confidence = 0.0
         self._detect_every_n_frames = 1
         self._processed_frames: dict[str, int] = {}
+        self._process_fps = 1.0
+        self._last_detection_at: dict[str, float] = {}
 
     def initialize(self, context: ModuleContext) -> None:
+        """
+        Initialize the LicensePlateModule.
+
+        Args:
+            context: The context to use for initialization.
+
+        Returns:
+            None
+        """
         self.context = context
         settings = dict(context.config)
         self._cooldown = max(0.0, float(settings.get("duplicate_cooldown", 3.0)))
         self._min_ocr_confidence = min(1.0, max(0.0, float(settings.get("min_ocr_confidence", 0.25))))
         self._detect_every_n_frames = max(1, min(30, int(settings.get("detect_every_n_frames", 1))))
+        self._process_fps = max(1.0, min(30.0, float(settings.get("process_fps", 1))))
 
         if self.backend is None:
             self.backend = FastALPRBackend(
@@ -56,6 +81,16 @@ class LicensePlateModule:
             )
 
     def run(self, stop_event: Any, emit: Callable[[dict[str, Any]], None]) -> None:
+        """
+        Run the LicensePlateModule.
+
+        Args:
+            stop_event: The event to use for stopping the module.
+            emit: The function to use for emitting messages.
+
+        Returns:
+            None
+        """
         if self.context is None:
             raise RuntimeError("Module must be initialized before run()")
         if self.context.frames is None:
@@ -82,11 +117,17 @@ class LicensePlateModule:
                     "error": f"{type(exc).__name__}: {exc}",
                 })
 
-    def process_packet(
-        self,
-        packet: FramePacket,
-        emit: Callable[[dict[str, Any]], None],
-    ) -> int:
+    def process_packet(self, packet: FramePacket, emit: Callable[[dict[str, Any]], None]) -> int:
+        """
+        Process a packet of frames.
+
+        Args:
+            packet: The packet of frames to process.
+            emit: The function to use for emitting messages.
+
+        Returns:
+            The number of plates recognized.
+        """
         if self.context is None or self.backend is None:
             raise RuntimeError("FastALPR backend is not initialized")
 
@@ -100,12 +141,24 @@ class LicensePlateModule:
 
         frame_number = self._processed_frames.get(packet.camera_id, 0) + 1
         self._processed_frames[packet.camera_id] = frame_number
-        if (frame_number - 1) % self._detect_every_n_frames:
+        detect_every_n_frames = max(
+            1,
+            min(300, int(camera_settings.get("detect_every_n_frames", self._detect_every_n_frames)))
+        )
+        if (frame_number - 1) % detect_every_n_frames:
             return 0
 
         height, width = frame.shape[:2]
         min_width = max(1, int(camera_settings.get("min_plate_width", 80)))
         emitted = 0
+
+        process_fps = max(1.0, min(30.0, float(camera_settings.get("process_fps", self._process_fps))))
+        now = self._clock()
+        interval = 1.0 / process_fps
+        last_detection = self._last_detection_at.get(packet.camera_id)
+        if last_detection is not None and now - last_detection < interval:
+            return 0
+        self._last_detection_at[packet.camera_id] = now
 
         for result in self.backend.detect(frame):
             x1, y1, x2, y2 = result["bbox"]
@@ -156,6 +209,12 @@ class LicensePlateModule:
         """The run loop observes the supervisor's cooperative stop event."""
 
     def shutdown(self) -> None:
+        """
+        Shutdown the LicensePlateModule.
+
+        Returns:
+            None
+        """
         close = getattr(self.backend, "close", None)
         if callable(close):
             close()

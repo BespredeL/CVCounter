@@ -107,9 +107,7 @@ class ModuleRegistry:
     def _read_local_manifest(self, path: Path) -> ModuleDescriptor:
         manifest = self._load_manifest(path)
         if path.parent.name != manifest.id:
-            raise ValueError(
-                f"Module folder '{path.parent.name}' must match manifest id '{manifest.id}'"
-            )
+            raise ValueError(f"Module folder '{path.parent.name}' must match manifest id '{manifest.id}'")
         return ModuleDescriptor(
             manifest=manifest,
             source="local",
@@ -122,9 +120,8 @@ class ModuleRegistry:
 
     def _read_external_manifest(self, entry_point: metadata.EntryPoint) -> ModuleDescriptor:
         if entry_point.dist is None:
-            raise ValueError(
-                f"Entry point '{entry_point.name}' has no distribution metadata"
-            )
+            raise ValueError(f"Entry point '{entry_point.name}' has no distribution metadata")
+
         distribution = entry_point.dist
         manifest_path = Path(distribution.locate_file(EXTERNAL_MANIFEST_NAME))
         if not manifest_path.is_file():
@@ -132,12 +129,14 @@ class ModuleRegistry:
                 f"Installed module '{entry_point.name}' is missing "
                 f"'{EXTERNAL_MANIFEST_NAME}'"
             )
+
         manifest = self._load_manifest(manifest_path)
         if manifest.id != entry_point.name:
             raise ValueError(
                 f"Entry point name '{entry_point.name}' does not match "
                 f"manifest id '{manifest.id}'"
             )
+
         return ModuleDescriptor(
             manifest=manifest,
             source="external",
