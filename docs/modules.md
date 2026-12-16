@@ -163,11 +163,10 @@ Frame broker options live in modules.<id>.frames:
 | Key        | Default | Validation                                 |
 |------------|--------:|--------------------------------------------|
 | queue_size |       2 | Integer 1–64; latest always uses one slot. |
-| max_fps    |       0 | Number 0–120; 0 means no broker limit.     |
+| max_fps    |     5.0 | Number 0–120; 0 means no broker limit.     |
 | cameras    |   unset | Optional list of camera IDs.               |
 
-If frames.max_fps is omitted, the broker falls back to module setting process_fps, otherwise zero. The broker never
-waits for a consumer; copying and IPC serialization still use CPU and memory.
+If `frames.max_fps` is omitted, the broker falls back to module setting `process_fps`, or `5.0` if neither is set. Set `frames.max_fps` to `0` to disable the broker FPS limit. The broker never waits for a consumer; copying and IPC serialization still use CPU and memory.
 
 ## Settings schema
 
@@ -309,9 +308,9 @@ global base-template slots, not page-specific camera/report/counter slots.
 3. Restart CVCounter to refresh discovery and template loaders.
 4. Check GET /api/v1/modules, enable the module, then explicitly start it.
 
-The bundled license-plate module dependencies are installed with:
-pip install -r modules/license_plate/requirements.txt.
-The CPU backend uses fast-alpr[onnx]; GPU use requires compatible ONNX Runtime GPU and FastALPR onnx-gpu.
+The bundled license-plate module (`modules/license_plate/`) is the built-in reference implementation. Its dependencies are installed with:
+`pip install -r modules/license_plate/requirements.txt`.
+The CPU backend uses `fast-alpr[onnx]`; GPU use requires compatible ONNX Runtime GPU and `fast-alpr[onnx-gpu]`.
 
 Enable persists permission; Start launches; Stop leaves enabled; Disable stops and persists disabled state. Settings are
 retained. Changes to Python code, dependencies, manifest, or templates require app restart. Changes to a running
@@ -344,14 +343,11 @@ Examples:
     curl -H "X-API-Key: YOUR_READ_OR_ADMIN_KEY" "http://127.0.0.1:5000/api/v1/modules/events?after_id=0&limit=100"
     curl -H "X-API-Key: YOUR_READ_OR_ADMIN_KEY" http://127.0.0.1:5000/api/v1/modules/frames/stats
 
-Events accepts after_id (non-negative integer) and limit (1–500, default 100). Stop/restart accept optional JSON {"
-timeout":5}; timeout is 0–60 seconds.
+Events accepts `after_id` (non-negative integer) and `limit` (1–500, default 100). Stop/restart accept optional JSON `{"timeout": 5}`; timeout is 0–60 seconds.
 
 ## Testing and troubleshooting
 
-Run python -m unittest tests.test_module_system -v. Before release, test manifest validation, entry-point imports,
-optional dependencies, all assets/templates, settings defaults and overrides, cooperative stop, missing/malformed
-frames, inference failures, slow consumers, event serialization, and disable behavior.
+Before release, test manifest validation, entry-point imports, optional dependencies, all assets/templates, settings defaults and overrides, cooperative stop, missing/malformed frames, inference failures, slow consumers, event serialization, and disable behavior.
 
 | Symptom             | Check                                                                                               |
 |---------------------|-----------------------------------------------------------------------------------------------------|
