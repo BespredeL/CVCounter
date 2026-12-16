@@ -155,16 +155,8 @@ class FrameBroker:
                 self._pending_frames = {}
 
             for camera_id, (frame, timestamp, frame_type, metadata) in pending.items():
-                try:
-                    snapshot = np.ascontiguousarray(frame).copy()
-                    snapshot.setflags(write=False)
-                except Exception:
-                    continue
-
                 now = time.monotonic()
                 with self._lock:
-                    sequence = self._sequences.get(camera_id, 0) + 1
-                    self._sequences[camera_id] = sequence
                     eligible = []
                     for subscription in self._subscriptions.values():
                         if subscription.camera_ids is not None and camera_id not in subscription.camera_ids:
@@ -173,8 +165,17 @@ class FrameBroker:
                             continue
                         subscription.last_sent = now
                         eligible.append(subscription)
+                    if eligible:
+                        sequence = self._sequences.get(camera_id, 0) + 1
+                        self._sequences[camera_id] = sequence
 
                 if not eligible:
+                    continue
+
+                try:
+                    snapshot = np.ascontiguousarray(frame).copy()
+                    snapshot.setflags(write=False)
+                except Exception:
                     continue
 
                 packet = FramePacket(
