@@ -1,6 +1,7 @@
 # CVCounterWEB — REST API v1 Documentation
 
-CVCounterWEB provides a secure, versioned HTTP REST API under the `/api/v1/` prefix for headless integration, remote automation, robotics, CRM, ERP, and external monitoring systems.
+CVCounterWEB provides a secure, versioned HTTP REST API under the `/api/v1/` prefix for headless integration, remote
+automation, robotics, CRM, ERP, and external monitoring systems.
 
 ---
 
@@ -11,7 +12,9 @@ All requests to `/api/v1/*` require an active API key passed in either of the fo
 ```http
 X-API-Key: cvc_adm_example1234567890abcdef
 ```
+
 *or*
+
 ```http
 Authorization: Bearer cvc_adm_example1234567890abcdef
 ```
@@ -20,13 +23,14 @@ Authorization: Bearer cvc_adm_example1234567890abcdef
 
 API keys can have one of three hierarchical roles:
 
-| Role | Hierarchy | Allowed Operations |
-|---|---|---|
-| `read` | Level 1 | Read counter metrics, inspect active locations, download JPEG camera snapshots, query reports, view system health. |
-| `write` | Level 2 | All `read` capabilities + control counter states (`start`, `stop`, `pause`, `reset`, `save` counts). |
-| `admin` | Level 3 | All `write` capabilities + delete saved reports and manage API keys. |
+| Role    | Hierarchy | Allowed Operations                                                                                                 |
+|---------|-----------|--------------------------------------------------------------------------------------------------------------------|
+| `read`  | Level 1   | Read counter metrics, inspect active locations, download JPEG camera snapshots, query reports, view system health. |
+| `write` | Level 2   | All `read` capabilities + control counter states (`start`, `stop`, `pause`, `reset`, `save` counts).               |
+| `admin` | Level 3   | All `write` capabilities + delete saved reports and manage API keys.                                               |
 
-API keys can be generated, viewed (masked), and revoked at any time via the **Settings -> API** panel in the web interface, or directly in `config/config.json`.
+API keys can be generated, viewed (masked), and revoked at any time via the **Settings -> API** panel in the web
+interface, or directly in `config/config.json`.
 
 ---
 
@@ -35,25 +39,30 @@ API keys can be generated, viewed (masked), and revoked at any time via the **Se
 All JSON endpoints return a consistent envelope structure:
 
 ### Success Response (`200 OK`)
+
 ```json
 {
-  "success": true,
-  "data": { ... }
+    "success": true,
+    "data": {
+        ...
+    }
 }
 ```
 
 ### Error Response (`4xx` / `5xx`)
+
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "unauthorized",
-    "message": "Missing API key. Provide via 'X-API-Key' or 'Authorization: Bearer <key>'"
-  }
+    "success": false,
+    "error": {
+        "code": "unauthorized",
+        "message": "Missing API key. Provide via 'X-API-Key' or 'Authorization: Bearer <key>'"
+    }
 }
 ```
 
 Common error codes:
+
 - `unauthorized` (`401`): Missing, invalid, or disabled API key.
 - `forbidden` (`403`): The API key does not have the required permission level for this action.
 - `not_found` (`404`): The requested counter, report, or resource does not exist.
@@ -67,39 +76,44 @@ Common error codes:
 ### 3.1 System (`/api/v1/system`)
 
 #### Check System Health
+
 - **Method:** `GET`
 - **Path:** `/api/v1/system/health`
 - **Required Role:** `read`
 - **Description:** Returns health status of database, active counter threads, and server uptime.
 
 **Example Request:**
+
 ```bash
 curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/system/health
 ```
 
 **Example Response:**
+
 ```json
 {
-  "success": true,
-  "data": {
-    "status": "healthy",
-    "database": "connected",
-    "active_counters_count": 1,
-    "total_counters_count": 2,
-    "uptime_seconds": 3600
-  }
+    "success": true,
+    "data": {
+        "status": "healthy",
+        "database": "connected",
+        "active_counters_count": 1,
+        "total_counters_count": 2,
+        "uptime_seconds": 3600
+    }
 }
 ```
 
 ---
 
 #### System & Hardware Info
+
 - **Method:** `GET`
 - **Path:** `/api/v1/system/info`
 - **Required Role:** `read`
 - **Description:** Returns hardware specs, GPU/CUDA details, and PyTorch runtime versions.
 
 **Example Request:**
+
 ```bash
 curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/system/info
 ```
@@ -109,52 +123,63 @@ curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/system/info
 ### 3.2 Counters (`/api/v1/counters`)
 
 #### List All Counters
+
 - **Method:** `GET`
 - **Path:** `/api/v1/counters`
 - **Required Role:** `read`
-- **Description:** Lists all configured detection locations, runtime statuses (`running`, `paused`, `collection`, `stopped`), and live metrics.
+- **Description:** Lists all configured detection locations, runtime statuses (`running`, `paused`, `collection`,
+  `stopped`), and live metrics.
 
 **Example Request:**
+
 ```bash
 curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters
 ```
 
 **Example Response:**
+
 ```json
 {
-  "success": true,
-  "data": [
-    {
-      "id": "cam_entrance",
-      "name": "Main Entrance",
-      "status": "running",
-      "video_source": "rtsp://admin:••••••••@192.168.1.100:554/stream",
-      "weights": "config/ultralytics/models/yolov8n.pt",
-      "counts": {
-        "total": 142,
-        "current": 142,
-        "defect": 0,
-        "correct": 0,
-        "pending_defect": 0,
-        "pending_correct": 0,
-        "by_class": [
-          {"class_id": 0, "name": "person", "total": 142, "current": 142}
-        ]
-      }
-    }
-  ]
+    "success": true,
+    "data": [
+        {
+            "id": "cam_entrance",
+            "name": "Main Entrance",
+            "status": "running",
+            "video_source": "rtsp://admin:••••••••@192.168.1.100:554/stream",
+            "weights": "config/ultralytics/models/yolov8n.pt",
+            "counts": {
+                "total": 142,
+                "current": 142,
+                "defect": 0,
+                "correct": 0,
+                "pending_defect": 0,
+                "pending_correct": 0,
+                "by_class": [
+                    {
+                        "class_id": 0,
+                        "name": "person",
+                        "total": 142,
+                        "current": 142
+                    }
+                ]
+            }
+        }
+    ]
 }
 ```
 
 ---
 
 #### Get Single Counter Detail
+
 - **Method:** `GET`
 - **Path:** `/api/v1/counters/{location}`
 - **Required Role:** `read`
 - **Description:** Detailed status, counting areas, and performance metrics for a specific counter.
 
 **Example Request:**
+
 ```bash
 curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters/cam_entrance
 ```
@@ -162,12 +187,14 @@ curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters/cam_entrance
 ---
 
 #### Start Counter
+
 - **Method:** `POST`
 - **Path:** `/api/v1/counters/{location}/start`
 - **Required Role:** `write`
 - **Description:** Starts video capture, tracking, and YOLO inference for the location.
 
 **Example Request:**
+
 ```bash
 curl -X POST -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters/cam_entrance/start
 ```
@@ -175,6 +202,7 @@ curl -X POST -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters/cam_e
 ---
 
 #### Pause / Resume Counter
+
 - **Method:** `POST`
 - **Path:** `/api/v1/counters/{location}/pause`
 - **Required Role:** `write`
@@ -185,6 +213,7 @@ curl -X POST -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters/cam_e
   *(Pass `"pause"`, `"resume"`, or omit to toggle state)*
 
 **Example Request:**
+
 ```bash
 curl -X POST \
   -H "X-API-Key: YOUR_API_KEY" \
@@ -196,12 +225,14 @@ curl -X POST \
 ---
 
 #### Reset Counter
+
 - **Method:** `POST`
 - **Path:** `/api/v1/counters/{location}/reset`
 - **Required Role:** `write`
 - **Description:** Resets total and class counts to 0 for a running counter.
 
 **Example Request:**
+
 ```bash
 curl -X POST -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters/cam_entrance/reset
 ```
@@ -209,10 +240,13 @@ curl -X POST -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters/cam_e
 ---
 
 #### Complete Batch & Reset Current Counts
+
 - **Method:** `POST`
 - **Path:** `/api/v1/counters/{location}/batch/new` *(alias: `/api/v1/counters/{location}/reset-current`)*
 - **Required Role:** `write`
-- **Description:** Completes the current production batch: persists batch metrics and class breakdown into the database parts table (with optional manual corrections/defects) and resets the current batch counter to 0, while keeping the total session counter running. Ideal for MES, SCADA, and PLC conveyor line automation.
+- **Description:** Completes the current production batch: persists batch metrics and class breakdown into the database
+  parts table (with optional manual corrections/defects) and resets the current batch counter to 0, while keeping the
+  total session counter running. Ideal for MES, SCADA, and PLC conveyor line automation.
 - **Payload (Optional):**
   ```json
   {
@@ -222,6 +256,7 @@ curl -X POST -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters/cam_e
   ```
 
 **Example Request:**
+
 ```bash
 curl -X POST \
   -H "X-API-Key: YOUR_API_KEY" \
@@ -231,26 +266,28 @@ curl -X POST \
 ```
 
 **Example Response:**
+
 ```json
 {
-  "success": true,
-  "data": {
-    "id": "cam_entrance",
-    "batch_completed": true,
-    "counts": {
-      "total": 150,
-      "current": 0,
-      "defect": 1,
-      "correct": 0,
-      "by_class": []
+    "success": true,
+    "data": {
+        "id": "cam_entrance",
+        "batch_completed": true,
+        "counts": {
+            "total": 150,
+            "current": 0,
+            "defect": 1,
+            "correct": 0,
+            "by_class": []
+        }
     }
-  }
 }
 ```
 
 ---
 
 #### Save Report
+
 - **Method:** `POST`
 - **Path:** `/api/v1/counters/{location}/save`
 - **Required Role:** `write`
@@ -268,6 +305,7 @@ curl -X POST \
   ```
 
 **Example Request:**
+
 ```bash
 curl -X POST \
   -H "X-API-Key: YOUR_API_KEY" \
@@ -279,12 +317,14 @@ curl -X POST \
 ---
 
 #### Stop Counter
+
 - **Method:** `POST`
 - **Path:** `/api/v1/counters/{location}/stop`
 - **Required Role:** `write`
 - **Description:** Stops background video stream and frees GPU/CPU resources.
 
 **Example Request:**
+
 ```bash
 curl -X POST -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters/cam_entrance/stop
 ```
@@ -292,15 +332,18 @@ curl -X POST -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters/cam_e
 ---
 
 #### Capture Snapshot
+
 - **Method:** `GET`
 - **Path:** `/api/v1/counters/{location}/snapshot`
 - **Required Role:** `read`
 - **Query Parameters:**
-  - `annotated`: `true` or `false` (default: `false`). When `true` and the counter is running, returns frame with detected bounding boxes and tracking polygons.
-  - `quality`: JPEG compression quality from `1` to `100` (default: `85`).
+    - `annotated`: `true` or `false` (default: `false`). When `true` and the counter is running, returns frame with
+      detected bounding boxes and tracking polygons.
+    - `quality`: JPEG compression quality from `1` to `100` (default: `85`).
 - **Response:** Raw binary image with `Content-Type: image/jpeg`.
 
 **Example Request:**
+
 ```bash
 curl -H "X-API-Key: YOUR_API_KEY" \
   http://127.0.0.1/api/v1/counters/cam_entrance/snapshot?annotated=true \
@@ -312,57 +355,68 @@ curl -H "X-API-Key: YOUR_API_KEY" \
 ### 3.3 Reports (`/api/v1/reports`)
 
 #### List Reports
+
 - **Method:** `GET`
 - **Path:** `/api/v1/reports`
 - **Required Role:** `read`
 - **Query Parameters:**
-  - `location`: filter by camera location (optional)
-  - `active`: filter by active state (`true` or `false`, optional)
-  - `limit`: items per page (default: `20`, max: `100`)
-  - `offset`: page offset (default: `0`)
+    - `location`: filter by camera location (optional)
+    - `active`: filter by active state (`true` or `false`, optional)
+    - `limit`: items per page (default: `20`, max: `100`)
+    - `offset`: page offset (default: `0`)
 
 **Example Request:**
+
 ```bash
 curl -H "X-API-Key: YOUR_API_KEY" "http://127.0.0.1/api/v1/reports?limit=10&location=cam_entrance"
 ```
 
 **Example Response:**
+
 ```json
 {
-  "success": true,
-  "data": {
-    "total": 42,
-    "limit": 10,
-    "offset": 0,
-    "items": [
-      {
-        "id": 15,
-        "location": "cam_entrance",
-        "total_count": 250,
-        "source_count": 250,
-        "defects_count": 4,
-        "correct_count": 0,
-        "custom_fields": {"operator": "Alex"},
-        "class_counts": [
-          {"class_id": 0, "name": "person", "total": 250}
-        ],
-        "active": false,
-        "created_at": "2026-10-20T08:00:00",
-        "updated_at": "2026-10-20T08:30:00"
-      }
-    ]
-  }
+    "success": true,
+    "data": {
+        "total": 42,
+        "limit": 10,
+        "offset": 0,
+        "items": [
+            {
+                "id": 15,
+                "location": "cam_entrance",
+                "total_count": 250,
+                "source_count": 250,
+                "defects_count": 4,
+                "correct_count": 0,
+                "custom_fields": {
+                    "operator": "Alex"
+                },
+                "class_counts": [
+                    {
+                        "class_id": 0,
+                        "name": "person",
+                        "total": 250
+                    }
+                ],
+                "active": false,
+                "created_at": "2026-10-20T08:00:00",
+                "updated_at": "2026-10-20T08:30:00"
+            }
+        ]
+    }
 }
 ```
 
 ---
 
 #### Get Report Details
+
 - **Method:** `GET`
 - **Path:** `/api/v1/reports/{report_id}`
 - **Required Role:** `read`
 
 **Example Request:**
+
 ```bash
 curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/reports/15
 ```
@@ -370,12 +424,14 @@ curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/reports/15
 ---
 
 #### Delete Report
+
 - **Method:** `DELETE`
 - **Path:** `/api/v1/reports/{report_id}`
 - **Required Role:** `admin`
 - **Description:** Permanently deletes a saved count session from the database.
 
 **Example Request:**
+
 ```bash
 curl -X DELETE -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/reports/15
 ```

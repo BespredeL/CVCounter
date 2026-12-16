@@ -29,27 +29,41 @@ Welcome to the comprehensive technical documentation for **CVCounter**!
 
 ## 🧠 Overview & Features
 
-**CVCounter** is a production-grade, scalable computer vision system designed for real-time object detection, tracking, and counting in video streams. Built as a self-hosted Flask web application, it requires no client-side software installations: operators interact with the system via standard web browsers across PCs, tablets, or touch terminals.
+**CVCounter** is a production-grade, scalable computer vision system designed for real-time object detection, tracking,
+and counting in video streams. Built as a self-hosted Flask web application, it requires no client-side software
+installations: operators interact with the system via standard web browsers across PCs, tablets, or touch terminals.
 
 ### Key Capabilities:
 
-- 🎯 **Multi-Zone Counting:** Interactive visual polygon editor (arbitrary number of zones per counter, custom BGR colors, union mask logic).
-- 🔄 **Multi-Object Tracking:** High-accuracy tracker maintaining persistent IDs between frames to prevent double-counting.
-- 🏷️ **Per-Class Breakdown:** Real-time counters showing both total counts and current batch counts partitioned by detection classes.
+- 🎯 **Multi-Zone Counting:** Interactive visual polygon editor (arbitrary number of zones per counter, custom BGR
+  colors, union mask logic).
+- 🔄 **Multi-Object Tracking:** High-accuracy tracker maintaining persistent IDs between frames to prevent
+  double-counting.
+- 🏷️ **Per-Class Breakdown:** Real-time counters showing both total counts and current batch counts partitioned by
+  detection classes.
 - 🎥 **Flexible Video Inputs:** RTSP/RTMP network camera streams, local webcams (USB/V4L2), and pre-recorded video files.
-- 🎬 **Event-Driven Recording:** Video clips start recording automatically upon object detection and stop following a configurable `idle_timeout`.
-- 🧠 **Multi-Architecture Detection:** Seamless architecture and runtime support across Ultralytics YOLO, ONNX Runtime, RF-DETR, D-FINE, and RTMDet.
-- 📚 **Full Dataset Workflow:** In-browser frame capture, bounding box/polygon annotation, active learning, autolabeling, YOLO + COCO export, training through pluggable providers (Ultralytics YOLO, torchvision), and 1-click model weight deployment.
-- 📊 **Reports & Analytics:** Paginated session history, defect and manual correction logs, saved media playback, and A4 print-ready layouts with sign-off blocks.
-- 🚀 **1-Click Installer:** Cross-platform scripts (`install.bat` / `install.sh`) automatically detecting GPUs (NVIDIA CUDA, AMD DirectML, Intel Arc / OpenVINO).
-- 🛠️ **AI Runtimes Center:** In-app inspection and automated installation of missing inference libraries (CUDA, TensorRT, OpenVINO).
-- 🔐 **Security:** Session authentication, administrative protection for settings and datasets, and scrypt password hashing.
+- 🎬 **Event-Driven Recording:** Video clips start recording automatically upon object detection and stop following a
+  configurable `idle_timeout`.
+- 🧠 **Multi-Architecture Detection:** Seamless architecture and runtime support across Ultralytics YOLO, ONNX Runtime,
+  RF-DETR, D-FINE, and RTMDet.
+- 📚 **Full Dataset Workflow:** In-browser frame capture, bounding box/polygon annotation, active learning, autolabeling,
+  YOLO + COCO export, training through pluggable providers (Ultralytics YOLO, torchvision), and 1-click model weight
+  deployment.
+- 📊 **Reports & Analytics:** Paginated session history, defect and manual correction logs, saved media playback, and A4
+  print-ready layouts with sign-off blocks.
+- 🚀 **1-Click Installer:** Cross-platform scripts (`install.bat` / `install.sh`) automatically detecting GPUs (NVIDIA
+  CUDA, AMD DirectML, Intel Arc / OpenVINO).
+- 🛠️ **AI Runtimes Center:** In-app inspection and automated installation of missing inference libraries (CUDA,
+  TensorRT, OpenVINO).
+- 🔐 **Security:** Session authentication, administrative protection for settings and datasets, and scrypt password
+  hashing.
 
 ---
 
 ## 🏛️ Application Architecture
 
-CVCounter is designed as a layered, modular platform with strict separation of concerns across video ingestion, computer vision inference, tracking, counting logic, web UI, and background workers.
+CVCounter is designed as a layered, modular platform with strict separation of concerns across video ingestion, computer
+vision inference, tracking, counting logic, web UI, and background workers.
 
 ### Video Frame Processing & Data Pipeline:
 
@@ -107,14 +121,14 @@ CVCounter/
 
 ### Core Blueprints:
 
-| Blueprint | Module / Package | URL Prefix | Purpose |
-|---|---|---|---|
-| `main` | `routes/main.py` | `/` | Dashboard, authentication (`/login`, `/logout`), help (`/page/help`) |
-| `counters` | `routes/counters.py` | `/` | Counter screens, MJPEG video, zone editor, batch recording |
-| `reports` | `routes/reports.py` | `/reports` | Session histories, captured media viewer, printable A4 layouts |
-| `datasets` | `routes/datasets.py` | `/datasets` | Data preparation, image annotation, model training (*auth*) |
-| `settings` | `routes/settings/` | `/settings`, `/system_info` | Camera configuration, AI runtimes, log terminal, models (*auth*) |
-| `api_v1` | `routes/api/v1/` | `/api/v1` | Programmatic REST API v1: counter metrics, reports, system health |
+| Blueprint  | Module / Package     | URL Prefix                  | Purpose                                                              |
+|------------|----------------------|-----------------------------|----------------------------------------------------------------------|
+| `main`     | `routes/main.py`     | `/`                         | Dashboard, authentication (`/login`, `/logout`), help (`/page/help`) |
+| `counters` | `routes/counters.py` | `/`                         | Counter screens, MJPEG video, zone editor, batch recording           |
+| `reports`  | `routes/reports.py`  | `/reports`                  | Session histories, captured media viewer, printable A4 layouts       |
+| `datasets` | `routes/datasets.py` | `/datasets`                 | Data preparation, image annotation, model training (*auth*)          |
+| `settings` | `routes/settings/`   | `/settings`, `/system_info` | Camera configuration, AI runtimes, log terminal, models (*auth*)     |
+| `api_v1`   | `routes/api/v1/`     | `/api/v1`                   | Programmatic REST API v1: counter metrics, reports, system health    |
 
 ---
 
@@ -122,7 +136,8 @@ CVCounter/
 
 ### Method 1: Automatic 1-Click Installation (Recommended)
 
-The `install.py` script detects a hardware profile but installs only Core dependencies by default. ML runtimes and PyTorch/Ultralytics are installed only when explicitly requested:
+The `install.py` script detects a hardware profile but installs only Core dependencies by default. ML runtimes and
+PyTorch/Ultralytics are installed only when explicitly requested:
 
 - **Windows:** Double-click **`install.bat`**. Launch the app with **`start.bat`**.
 - **Linux / macOS:**
@@ -133,12 +148,15 @@ The `install.py` script detects a hardware profile but installs only Core depend
   ```
 
 #### Supported Acceleration Profiles:
-- **`nvidia_cuda`:** NVIDIA target profile; `--with-inference` installs `onnxruntime-gpu`, while `--with-pytorch` installs a compatible PyTorch build.
+
+- **`nvidia_cuda`:** NVIDIA target profile; `--with-inference` installs `onnxruntime-gpu`, while `--with-pytorch`
+  installs a compatible PyTorch build.
 - **`amd_directml`:** AMD target profile; `--with-inference` installs ONNX Runtime DirectML.
 - **`intel_openvino`:** Intel target profile; `--with-inference` installs OpenVINO and ONNX Runtime.
 - **`cpu`:** CPU target profile; `--with-inference` installs ONNX Runtime CPU.
 
 Installer options:
+
 ```bash
 python install.py --profile nvidia_cuda  # Force hardware acceleration profile
 python install.py --with-inference       # Install inference runtime for the selected profile
@@ -207,95 +225,122 @@ forced hardware profile.
 ```bash
 docker-compose up --build
 ```
+
 Mounted volumes ensure persistent storage for configuration (`config/`) and media/logs (`storage/`).
 
 ---
 
 ## 🧠 Detection Systems & Inference
 
-The unified detection subsystem (`system/detection/`) provides a standardized `IDetector` interface (`system/detection/interface.py`) and a centralized factory `load_detector` (`system/detection/registry.py`). The subsystem completely decouples diverse model architectures (Ultralytics YOLO, Generic ONNX, RF-DETR, D-FINE, RTMDet) from the video pipeline.
+The unified detection subsystem (`system/detection/`) provides a standardized `IDetector` interface (
+`system/detection/interface.py`) and a centralized factory `load_detector` (`system/detection/registry.py`). The
+subsystem completely decouples diverse model architectures (Ultralytics YOLO, Generic ONNX, RF-DETR, D-FINE, RTMDet)from
+the video pipeline.
 
-Each detector returns a structured `DetectionFrameResult` containing a list of `Detection` objects and a `.to_tracker_array() -> np.ndarray(N, 6)` method formatted as `[x1, y1, x2, y2, score, class_id]` consumed directly by ByteTrack.
+Each detector returns a structured `DetectionFrameResult` containing a list of `Detection` objects and a
+`.to_tracker_array() -> np.ndarray(N, 6)` method formatted as `[x1, y1, x2, y2, score, class_id]` consumed directly by
+ByteTrack.
 
-> For a comprehensive walkthrough of the multi-architecture detection platform, CPU/CUDA inference, fine-tuning, and export workflows, see the [Multi-Architecture Platform Guide](multi_architecture_guide.md).
+> For a comprehensive walkthrough of the multi-architecture detection platform, CPU/CUDA inference, fine-tuning, and
+> export workflows, see the [Multi-Architecture Platform Guide](multi_architecture_guide.md).
 
 ### Optional Model Manifest
 
-An optional `<model-stem>.manifest.json` sidecar can declare model details without assuming that a file extension identifies its architecture or output format:
+An optional `<model-stem>.manifest.json` sidecar can declare model details without assuming that a file extension
+identifies its architecture or output format:
 
 ```json
 {
-  "schema_version": 1,
-  "architecture": "yolo",
-  "task": "object_detection",
-  "format": "onnx",
-  "runtime": "onnxruntime",
-  "preprocessing": {
-    "color_order": "BGR",
-    "resize": "letterbox"
-  },
-  "input_contract": {
-    "dtype": "float32",
-    "layout": "NCHW",
-    "shape": [1, 3, 640, 640]
-  },
-  "output_contract": {
-    "layout": "BNC",
-    "coordinates": "xywh"
-  },
-  "decoder": "yolo_outputs"
+    "schema_version": 1,
+    "architecture": "yolo",
+    "task": "object_detection",
+    "format": "onnx",
+    "runtime": "onnxruntime",
+    "preprocessing": {
+        "color_order": "BGR",
+        "resize": "letterbox"
+    },
+    "input_contract": {
+        "dtype": "float32",
+        "layout": "NCHW",
+        "shape": [
+            1,
+            3,
+            640,
+            640
+        ]
+    },
+    "output_contract": {
+        "layout": "BNC",
+        "coordinates": "xywh"
+    },
+    "decoder": "yolo_outputs"
 }
 ```
 
-Preprocessing, tensor input, output, and decoder declarations are separate so a model is not assumed compatible merely because a runtime can open its artifact. The postprocessing module (`system/detection/postprocessing.py`) supports `yolo_outputs` (anchor grids and end-to-end `[N, 6]` tensors), `detr_outputs` (class logits and normalized boxes for DETR/RF-DETR/D-FINE), and `rtmdet_outputs`. Canonical ONNX models are executed via ONNX Runtime (`system/detection/backends/onnx_session.py`) with dynamic Execution Provider selection (CUDA, OpenVINO, DirectML, CPU).
+Preprocessing, tensor input, output, and decoder declarations are separate so a model is not assumed compatible merely
+because a runtime can open its artifact. The postprocessing module (`system/detection/postprocessing.py`) supports
+`yolo_outputs` (anchor grids and end-to-end `[N, 6]` tensors), `detr_outputs` (class logits and normalized boxes for
+DETR/RF-DETR/D-FINE), and `rtmdet_outputs`. Canonical ONNX models are executed via ONNX Runtime (
+`system/detection/backends/onnx_session.py`) with dynamic Execution Provider selection (CUDA, OpenVINO, DirectML, CPU).
 
 ### Supported `model_type` Options:
 
-| `model_type` | Architecture / Engine | License | Formats | Best Use Case |
-|---|---|---|---|---|
-| **`auto`** | Auto-selection | — | `.onnx`, `.pt`, `.engine`, `.pth` | **Default.** Automatically identifies architecture from filename and format |
-| **`yolo`**, `ultralytics` | [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) | AGPL-3.0 | `.pt`, `.engine` (TensorRT) | YOLOv8–YOLO26, native PyTorch, TensorRT engines, model training |
-| **`onnx`**, `onnxruntime` | [ONNX Runtime](https://onnxruntime.ai/) | MIT | `.onnx` (YOLO, DETR, RTMDet) | Maximum cross-platform throughput (CUDA, DirectML, OpenVINO, CPU) |
-| **`rf_detr`** | [Roboflow RF-DETR](https://github.com/roboflow/rf-detr) | Apache-2.0 | `.pth`, `.pt`, `.onnx` | Transformer RF-DETR detectors (Nano, Small, Medium, Large) |
-| **`d_fine`** | [Peterande D-FINE](https://github.com/Peterande/D-FINE) | Apache-2.0 | `.pth`, `.pt`, `.onnx` | Real-time DETR with fine-grained distribution refinement (N/S/M/L/X) |
-| **`rtmdet`** | [OpenMMLab RTMDet](https://github.com/open-mmlab/mmdetection) | Apache-2.0 | `.pth`, `.onnx` | High-speed OpenMMLab RTMDet detectors (Tiny, S, M, L, X) |
+| `model_type`              | Architecture / Engine                                          | License    | Formats                           | Best Use Case                                                               |
+|---------------------------|----------------------------------------------------------------|------------|-----------------------------------|-----------------------------------------------------------------------------|
+| **`auto`**                | Auto-selection                                                 | —          | `.onnx`, `.pt`, `.engine`, `.pth` | **Default.** Automatically identifies architecture from filename and format |
+| **`yolo`**, `ultralytics` | [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) | AGPL-3.0   | `.pt`, `.engine` (TensorRT)       | YOLOv8–YOLO26, native PyTorch, TensorRT engines, model training             |
+| **`onnx`**, `onnxruntime` | [ONNX Runtime](https://onnxruntime.ai/)                        | MIT        | `.onnx` (YOLO, DETR, RTMDet)      | Maximum cross-platform throughput (CUDA, DirectML, OpenVINO, CPU)           |
+| **`rf_detr`**             | [Roboflow RF-DETR](https://github.com/roboflow/rf-detr)        | Apache-2.0 | `.pth`, `.pt`, `.onnx`            | Transformer RF-DETR detectors (Nano, Small, Medium, Large)                  |
+| **`d_fine`**              | [Peterande D-FINE](https://github.com/Peterande/D-FINE)        | Apache-2.0 | `.pth`, `.pt`, `.onnx`            | Real-time DETR with fine-grained distribution refinement (N/S/M/L/X)        |
+| **`rtmdet`**              | [OpenMMLab RTMDet](https://github.com/open-mmlab/mmdetection)  | Apache-2.0 | `.pth`, `.onnx`                   | High-speed OpenMMLab RTMDet detectors (Tiny, S, M, L, X)                    |
 
 ### Sample Detection Configurations
 
 **Automatic Backend (Recommended):**
+
 ```json
 {
-  "model_type": "auto",
-  "weights_path": "config/ultralytics/models/yolo11n.onnx"
+    "model_type": "auto",
+    "weights_path": "config/ultralytics/models/yolo11n.onnx"
 }
 ```
 
 **ONNX Runtime with Hardware Execution Providers (CUDA):**
+
 ```json
 {
-  "model_type": "onnx",
-  "weights_path": "config/ultralytics/models/yolo11n.onnx",
-  "input_size": 640,
-  "providers": ["CUDAExecutionProvider", "CPUExecutionProvider"]
+    "model_type": "onnx",
+    "weights_path": "config/ultralytics/models/yolo11n.onnx",
+    "input_size": 640,
+    "providers": [
+        "CUDAExecutionProvider",
+        "CPUExecutionProvider"
+    ]
 }
 ```
 
 **ONNX Runtime with OpenVINO Execution Provider (Intel CPUs, iGPUs, Arc GPUs):**
+
 ```json
 {
-  "model_type": "onnx",
-  "weights_path": "config/ultralytics/models/yolo11n.onnx",
-  "device": "cpu",
-  "providers": ["OpenVINOExecutionProvider", "CPUExecutionProvider"]
+    "model_type": "onnx",
+    "weights_path": "config/ultralytics/models/yolo11n.onnx",
+    "device": "cpu",
+    "providers": [
+        "OpenVINOExecutionProvider",
+        "CPUExecutionProvider"
+    ]
 }
 ```
 
 **Ultralytics YOLO / TensorRT Engine:**
+
 ```json
 {
-  "model_type": "yolo",
-  "weights_path": "config/ultralytics/models/yolo11n.engine",
-  "device": 0
+    "model_type": "yolo",
+    "weights_path": "config/ultralytics/models/yolo11n.engine",
+    "device": 0
 }
 ```
 
@@ -347,149 +392,165 @@ The configuration file is divided into logical sections:
 
 ### 1. `general` — Global Application Settings
 
-| Key | Description | Default |
-|---|---|---|
-| `debug` | Enable Flask debug mode | `true` |
-| `system_check` | Print available GPU/runtime and optional PyTorch status on startup | `true` |
-| `log_path` | Application log file location | `"storage/logs/cvcounter.log"` |
-| `log_level` | Minimum logging verbosity (`DEBUG`, `INFO`, `WARNING`, `ERROR`) | `"INFO"` |
-| `log_console` | Mirror log output to terminal standard output | `false` |
-| `default_language` | UI language (`"ru"`, `"en"`) | `"ru"` |
-| `allow_unsafe_werkzeug` | Allow running Werkzeug server in production environments | `true` |
-| `button_change_theme` | Display dark/light theme switch button | `true` |
-| `button_fullscreen` | Display fullscreen toggle button | `true` |
-| `button_backward` | Display back navigation button | `false` |
-| `button_save_capture` | Display manual snapshot button on counter views | `false` |
-| `collapsed_keyboard` | Show on-screen keyboard initially collapsed | `true` |
+| Key                     | Description                                                        | Default                        |
+|-------------------------|--------------------------------------------------------------------|--------------------------------|
+| `debug`                 | Enable Flask debug mode                                            | `true`                         |
+| `system_check`          | Print available GPU/runtime and optional PyTorch status on startup | `true`                         |
+| `log_path`              | Application log file location                                      | `"storage/logs/cvcounter.log"` |
+| `log_level`             | Minimum logging verbosity (`DEBUG`, `INFO`, `WARNING`, `ERROR`)    | `"INFO"`                       |
+| `log_console`           | Mirror log output to terminal standard output                      | `false`                        |
+| `default_language`      | UI language (`"ru"`, `"en"`)                                       | `"ru"`                         |
+| `allow_unsafe_werkzeug` | Allow running Werkzeug server in production environments           | `true`                         |
+| `button_change_theme`   | Display dark/light theme switch button                             | `true`                         |
+| `button_fullscreen`     | Display fullscreen toggle button                                   | `true`                         |
+| `button_backward`       | Display back navigation button                                     | `false`                        |
+| `button_save_capture`   | Display manual snapshot button on counter views                    | `false`                        |
+| `collapsed_keyboard`    | Show on-screen keyboard initially collapsed                        | `true`                         |
 
 ### 2. `server` — Web Server Options
 
-| Key | Description | Default |
-|---|---|---|
-| `host` | Network listening address (`"0.0.0.0"` binds all adapters) | `"0.0.0.0"` |
-| `port` | HTTP server port | `8080` |
-| `use_reloader` | Auto-reload server process on code modification | `false` |
-| `log_output` | Log incoming HTTP requests | `false` |
-| `secret_key` | Flask session secret key (auto-generated if empty) | `""` |
-| `allowed_origins` | CORS policy for Socket.IO | `"*"` |
-| `socketio_async_mode` | Asynchronous runtime (`"threading"`, `"eventlet"`, `"gevent"`) | `"threading"` |
-| `socketio_transports` | Allowed transport mechanisms | `["polling", "websocket"]` |
-| `socketio_upgrade` | Permit transport upgrades from polling to WebSocket | `true` |
-| `allow_web_control` | Allow server restart and shutdown actions from UI | `true` |
+| Key                   | Description                                                    | Default                    |
+|-----------------------|----------------------------------------------------------------|----------------------------|
+| `host`                | Network listening address (`"0.0.0.0"` binds all adapters)     | `"0.0.0.0"`                |
+| `port`                | HTTP server port                                               | `8080`                     |
+| `use_reloader`        | Auto-reload server process on code modification                | `false`                    |
+| `log_output`          | Log incoming HTTP requests                                     | `false`                    |
+| `secret_key`          | Flask session secret key (auto-generated if empty)             | `""`                       |
+| `allowed_origins`     | CORS policy for Socket.IO                                      | `"*"`                      |
+| `socketio_async_mode` | Asynchronous runtime (`"threading"`, `"eventlet"`, `"gevent"`) | `"threading"`              |
+| `socketio_transports` | Allowed transport mechanisms                                   | `["polling", "websocket"]` |
+| `socketio_upgrade`    | Permit transport upgrades from polling to WebSocket            | `true`                     |
+| `allow_web_control`   | Allow server restart and shutdown actions from UI              | `true`                     |
 
 ### 3. `datasets` — Dataset Limits
 
-| Key | Description | Default |
-|---|---|---|
-| `max_upload_mb` | Maximum file size for image/ZIP uploads in MB | `512` |
+| Key             | Description                                   | Default |
+|-----------------|-----------------------------------------------|---------|
+| `max_upload_mb` | Maximum file size for image/ZIP uploads in MB | `512`   |
 
 ### 4. `users` — Authentication Accounts
 
 Passwords are stored as scrypt hashes:
+
 ```json
 "users": {
-    "admin": "scrypt:32768:8:1$rsdPYhqaQqpXQQ0o$aa3359c86228b4cee5fe8c4ed694db4b371fa7fab5100fa7b446db7e1ed8077e3bb63228d4a1899aeeef9b8d15f8e8bdbcc3457f020bcb3ec320332c76b5896b"
+"admin": "scrypt:32768:8:1$rsdPYhqaQqpXQQ0o$aa3359c86228b4cee5fe8c4ed694db4b371fa7fab5100fa7b446db7e1ed8077e3bb63228d4a1899aeeef9b8d15f8e8bdbcc3457f020bcb3ec320332c76b5896b"
 }
 ```
+
 *(Default credentials: `admin` / `admin`)*.
 
 ### 5. `db` — Database Connection
 
-| Key | Description | Default |
-|---|---|---|
-| `uri` | SQLAlchemy database connection URI | `"sqlite:///config/database.sqlite"` |
-| `prefix` | Table prefix for database tables | `""` |
+| Key      | Description                        | Default                              |
+|----------|------------------------------------|--------------------------------------|
+| `uri`    | SQLAlchemy database connection URI | `"sqlite:///config/database.sqlite"` |
+| `prefix` | Table prefix for database tables   | `""`                                 |
 
 ### 6. `telemetry` — Diagnostics and Telemetry
 
-| Key | Description | Default |
-|---|---|---|
-| `enabled` | Automatic transmission of pseudonymized error reports | `true` |
-| `endpoint` | HTTPS receiver endpoint URL | `"https://bespredel.name/api/cvcounter/telemetry"` |
-| `send_errors` | Send unhandled exceptions | `true` |
-| `send_usage` | Send pseudonymized system usage events (camera labels travel as stable aliases) | `true` |
-| `flush_interval_sec`| Interval for sending background telemetry batches (sec) | `3600` |
-| `max_batch_size` | Maximum events per HTTP request; also flushes early when the buffer fills | `200` |
-| `max_queue_size` | Maximum in-memory command queue size | `400` |
-| `error_dedup_sec` | Window that suppresses identical error reports (sec) | `600` |
-| `timeout_sec` | HTTP timeout for telemetry requests | `10` |
-| `hmac_secret` | Secret key for signing requests (`X-CVCounter-Signature`) | `""` |
-| `compress` | Gzip compression for telemetry batches | `true` |
+| Key                  | Description                                                                     | Default                                            |
+|----------------------|---------------------------------------------------------------------------------|----------------------------------------------------|
+| `enabled`            | Automatic transmission of pseudonymized error reports                           | `true`                                             |
+| `endpoint`           | HTTPS receiver endpoint URL                                                     | `"https://bespredel.name/api/cvcounter/telemetry"` |
+| `send_errors`        | Send unhandled exceptions                                                       | `true`                                             |
+| `send_usage`         | Send pseudonymized system usage events (camera labels travel as stable aliases) | `true`                                             |
+| `flush_interval_sec` | Interval for sending background telemetry batches (sec)                         | `3600`                                             |
+| `max_batch_size`     | Maximum events per HTTP request; also flushes early when the buffer fills       | `200`                                              |
+| `max_queue_size`     | Maximum in-memory command queue size                                            | `400`                                              |
+| `error_dedup_sec`    | Window that suppresses identical error reports (sec)                            | `600`                                              |
+| `timeout_sec`        | HTTP timeout for telemetry requests                                             | `10`                                               |
+| `hmac_secret`        | Secret key for signing requests (`X-CVCounter-Signature`)                       | `""`                                               |
+| `compress`           | Gzip compression for telemetry batches                                          | `true`                                             |
 
 ### 7. `form` — Batch Form Custom Fields
 
 Configures dynamic metadata fields collected during counting (e.g., lot number, shift, operator):
+
 - `defect_show`: Display defect count entry form (`true`/`false`).
 - `correct_show`: Display manual count correction form (`true`/`false`).
-- `custom_fields`: Field definitions dictionary. Supported types: `text`, `number`, `textarea`, `date`, `datetime-local`, `select` (with `options` array).
+- `custom_fields`: Field definitions dictionary. Supported types: `text`, `number`, `textarea`, `date`,`datetime-local`,
+  `select` (with `options` array).
 
 ### 8. `detection_default` and `detections.<location>`
 
 Cameras configured under `detections` inherit missing values from `detection_default`:
 
-| Key | Description | Example |
-|---|---|---|
-| `label` | Human-readable camera display title | `"Packaging Line #1"` |
-| `video_path` | RTSP stream URL, video file path, or webcam index (`0`, `1`) | `"rtsp://admin:12345@192.168.1.10:554/ch1"` |
-| `start_total_count` | Initial total count value | `0` |
-| `model_type` | Model architecture (`auto`, `ultralytics`, `onnx`, `rf_detr`, `d_fine`, `rtmdet`) | `"auto"` |
-| `weights_path` | Model file path | `"config/ultralytics/models/yolo11n.onnx"` |
-| `confidence` | Minimum detection confidence score (0.0 – 1.0) | `0.6` |
-| `iou` | Non-Maximum Suppression (IoU) threshold | `0.7` |
-| `device` | Inference execution device (`0`, `"cpu"`, `"GPU"`, `"AUTO"`) | `0` |
-| `vid_stride` | Frame stride (1: process all frames, 2: process every second frame) | `1` |
-| `video_show_scale` | Downscaled stream resolution for browser streaming (%) | `70` |
-| `video_show_quality` | JPEG compression quality for stream frames (1–100) | `50` |
-| `video_fps` | Manual frame rate lock (0: match source) | `0` |
-| `video_reconnect_attempts` | Connection retry limit before entering error state | `5` |
-| `counting_areas` | Array of polygonal counting areas with BGR colors and motion direction | `[{"points": [[0,0],[100,0],[100,100],[0,100]], "color": [67,211,255], "direction": "top_to_bottom"}]` |
-| `classes` | Class filter and custom labels for per-class counts | `{"0": "Carton", "1": "Pallet"}` |
-| `dataset_create.enable` | Enable automatic dataset frame collection | `false` |
-| `dataset_create.probability` | Sampling probability for frame saving (0.0 – 1.0) | `0.1` |
-| `dataset_create.path` | Base directory for captured frames (camera subfolder created automatically) | `"storage/saved_images"` |
-| `recording.enable` | Enable event-driven video recording | `false` |
-| `recording.path` | Base directory for recorded video clips (camera subfolder created automatically) | `"storage/saved_recordings"` |
-| `recording.idle_timeout` | Idle seconds without detections before closing video clip | `30` |
+| Key                          | Description                                                                       | Example                                                                                                |
+|------------------------------|-----------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
+| `label`                      | Human-readable camera display title                                               | `"Packaging Line #1"`                                                                                  |
+| `video_path`                 | RTSP stream URL, video file path, or webcam index (`0`, `1`)                      | `"rtsp://admin:12345@192.168.1.10:554/ch1"`                                                            |
+| `start_total_count`          | Initial total count value                                                         | `0`                                                                                                    |
+| `model_type`                 | Model architecture (`auto`, `ultralytics`, `onnx`, `rf_detr`, `d_fine`, `rtmdet`) | `"auto"`                                                                                               |
+| `weights_path`               | Model file path                                                                   | `"config/ultralytics/models/yolo11n.onnx"`                                                             |
+| `confidence`                 | Minimum detection confidence score (0.0 – 1.0)                                    | `0.6`                                                                                                  |
+| `iou`                        | Non-Maximum Suppression (IoU) threshold                                           | `0.7`                                                                                                  |
+| `device`                     | Inference execution device (`0`, `"cpu"`, `"GPU"`, `"AUTO"`)                      | `0`                                                                                                    |
+| `vid_stride`                 | Frame stride (1: process all frames, 2: process every second frame)               | `1`                                                                                                    |
+| `video_show_scale`           | Downscaled stream resolution for browser streaming (%)                            | `70`                                                                                                   |
+| `video_show_quality`         | JPEG compression quality for stream frames (1–100)                                | `50`                                                                                                   |
+| `video_fps`                  | Manual frame rate lock (0: match source)                                          | `0`                                                                                                    |
+| `video_reconnect_attempts`   | Connection retry limit before entering error state                                | `5`                                                                                                    |
+| `counting_areas`             | Array of polygonal counting areas with BGR colors and motion direction            | `[{"points": [[0,0],[100,0],[100,100],[0,100]], "color": [67,211,255], "direction": "top_to_bottom"}]` |
+| `classes`                    | Class filter and custom labels for per-class counts                               | `{"0": "Carton", "1": "Pallet"}`                                                                       |
+| `dataset_create.enable`      | Enable automatic dataset frame collection                                         | `false`                                                                                                |
+| `dataset_create.probability` | Sampling probability for frame saving (0.0 – 1.0)                                 | `0.1`                                                                                                  |
+| `dataset_create.path`        | Base directory for captured frames (camera subfolder created automatically)       | `"storage/saved_images"`                                                                               |
+| `recording.enable`           | Enable event-driven video recording                                               | `false`                                                                                                |
+| `recording.path`             | Base directory for recorded video clips (camera subfolder created automatically)  | `"storage/saved_recordings"`                                                                           |
+| `recording.idle_timeout`     | Idle seconds without detections before closing video clip                         | `30`                                                                                                   |
 
 ---
 
 ## 🖥️ Web Interface & Operation Modes
 
 ### 1. Dashboard (`/`)
+
 The command center:
+
 - Live status badges for all counters (*Running*, *Paused*, *Stopped*).
 - Real-time video thumbnails.
 - Quick actions: Start, Pause, Stop, Reset, and Settings modal.
 - Search and status filtering.
 
 ### 2. Video Counter View (`/counter/<location>`)
+
 Primary workstation for line operators:
+
 - Real-time video canvas with detection bounding boxes, tracker trails, and active zones.
 - Metrics sidebar: **Total Count**, **Current Batch**, **Defects**, and **Corrections**.
 - Collapsible **By Classes** breakdown showing `batch / total` statistics.
 - Batch data entry form with database persistence.
 
 ### 3. Text-Only View (`/counter/<location>/text`)
+
 High-efficiency view stripped of video streaming:
+
 - Extremely low bandwidth and CPU consumption.
 - Optimal for battery-powered warehouse handhelds and tablets.
 
 ### 4. Multi-Counter Grid (`/counter_multi/text?locations=Cam1,Cam2`)
+
 Unified dashboard monitoring multiple lines simultaneously.
 
 ### 5. Interactive Zone Editor (`/counter/<location>/counting_area`)
+
 Visual polygon tool operating directly over a camera freeze-frame:
+
 - Create multiple polygons with distinct colors.
-- **Motion direction filtering:** 8 directional vectors (cardinal & diagonal) or "Any direction" per zone with $\pm 60^\circ$ angular cone acceptance and dynamic directional arrow overlay at zone center.
+- **Motion direction filtering:** 8 directional vectors (cardinal & diagonal) or "Any direction" per zone
+  with $\pm 60^\circ$ angular cone acceptance and dynamic directional arrow overlay at zone center.
 - Add, drag, and delete polygon vertices.
 - Preset templates: "Full Frame", "Centered Rectangle".
 - Layout-independent keyboard shortcuts (RU/EN), Undo/Redo history (`Ctrl+Z`, `Ctrl+Y`).
 - Immediate bidirectional sync with `config.json`.
 
 ### 6. Reports & A4 Printing (`/reports`)
+
 - Searchable and paginated shift and batch history.
 - Integrated video player and snapshot viewer for captured media.
-- Dedicated A4 print layout: auto-light theme, stripped interface controls, formal metric tables, and approval sign-off blocks.
+- Dedicated A4 print layout: auto-light theme, stripped interface controls, formal metric tables, and approval sign-off
+  blocks.
 
 ---
 
@@ -499,23 +560,23 @@ The `/datasets` suite provides end-to-end tooling for custom vision models:
 
 1. **Dataset Creation:** Name, task selection (Detection / Segmentation), and class definitions.
 2. **Data Ingestion:**
-   - Upload local image folders or ZIP archives;
-   - Live camera snapshots;
-   - Interval-based frame capture from active video feeds;
-   - Extracting frames from event recordings.
+    - Upload local image folders or ZIP archives;
+    - Live camera snapshots;
+    - Interval-based frame capture from active video feeds;
+    - Extracting frames from event recordings.
 3. **Annotation:**
-   - Bounding box (`W`) and segmentation polygon (`P`) tools;
-   - Layout-independent keyboard shortcuts (RU/EN), frame stepping (`A`/`D` or `←`/`→`), Undo/Redo (`Ctrl+Z`, `Ctrl+Y`);
-   - Persistent Track IDs and object attribute tags;
-   - Quick "copy previous annotations" shortcut for high-frame-rate sequences;
-   - **Autolabeling:** Automated pre-annotation using standard foundation models (`Ctrl+A`);
-   - **Active Learning:** Prioritizing uncertain frames to maximize training efficiency.
+    - Bounding box (`W`) and segmentation polygon (`P`) tools;
+    - Layout-independent keyboard shortcuts (RU/EN), frame stepping (`A`/`D` or `←`/`→`), Undo/Redo (`Ctrl+Z`,`Ctrl+Y`);
+    - Persistent Track IDs and object attribute tags;
+    - Quick "copy previous annotations" shortcut for high-frame-rate sequences;
+    - **Autolabeling:** Automated pre-annotation using standard foundation models (`Ctrl+A`);
+    - **Active Learning:** Prioritizing uncertain frames to maximize training efficiency.
 4. **Model Training:**
-   - Select a training provider — training is not tied to any single framework;
-   - Pick a base checkpoint from the catalog the chosen provider can actually download;
-   - Configure epochs, batch sizes, and image resolution;
-   - Real-time training progress graphs;
-   - Deploy the trained weights to any counter with 1 click.
+    - Select a training provider — training is not tied to any single framework;
+    - Pick a base checkpoint from the catalog the chosen provider can actually download;
+    - Configure epochs, batch sizes, and image resolution;
+    - Real-time training progress graphs;
+    - Deploy the trained weights to any counter with 1 click.
 
 ### Training Providers
 
@@ -524,10 +585,10 @@ Training capabilities are declared, not assumed: `BuiltinTrainingProvider`
 architectures a provider genuinely supports. The UI and the API only offer what a provider
 declares, so a job that asks it to export a format it cannot produce never gets queued.
 
-| Provider | Tasks | Dataset format | Export | Dependency install | License |
-|---|---|---|---|---|---|
-| `ultralytics` | `detect`, `segment`, `classify`, `pose` | `yolo` (`.txt` + `data.yaml`) | `onnx`, `engine` | `python install.py --provider ultralytics` | AGPL-3.0 |
-| `torchvision` | `detect` | `coco` (COCO JSON) | *not implemented* | `python install.py --provider pytorch` | BSD-3-Clause |
+| Provider      | Tasks                                   | Dataset format                | Export            | Dependency install                         | License      |
+|---------------|-----------------------------------------|-------------------------------|-------------------|--------------------------------------------|--------------|
+| `ultralytics` | `detect`, `segment`, `classify`, `pose` | `yolo` (`.txt` + `data.yaml`) | `onnx`, `engine`  | `python install.py --provider ultralytics` | AGPL-3.0     |
+| `torchvision` | `detect`                                | `coco` (COCO JSON)            | *not implemented* | `python install.py --provider pytorch`     | BSD-3-Clause |
 
 - Every provider keeps its configs, base weights and runs under `config/<provider>/{cfg,models,runs}`;
   Ultralytics keeps the historic `config/ultralytics/` layout with a fallback to the legacy
@@ -588,87 +649,87 @@ declare.
 
 ### Counter Operations (`routes/counters.py`)
 
-| Method | URL | Description |
-|---|---|---|
-| `GET` | `/counter/<location>/bootstrap` | Initialize and start background counter thread |
-| `GET`, `POST` | `/start_count/<location>` | Start or resume counting |
-| `GET`, `POST` | `/pause_count/<location>` | Pause counting |
-| `GET`, `POST` | `/stop_count/<location>` | Stop counter thread and release video resource |
-| `POST` | `/save_count/<location>` | Save current batch and form data to database |
-| `GET`, `POST` | `/reset_count/<location>` | Reset total counter to zero |
-| `POST` | `/reset_count_current/<location>` | Reset current batch counter |
-| `POST` | `/update_pending_counts/<location>` | Modify temporary uncommitted count / defect values |
-| `GET`, `POST` | `/save_capture/<location>` | Save single camera frame snapshot to storage |
-| `GET`, `POST` | `/counter/<location>/capture/interval` | Configure automated interval image capture |
-| `GET` | `/counter_get_frames/<location>` | Stream live MJPEG video feed |
-| `GET` | `/counter/<location>/preview` | Fetch latest JPEG preview thumbnail |
-| `GET` | `/counter/<location>/settings/form` | Render HTML camera settings form for modals |
-| `POST` | `/counter/<location>/settings` | Save camera detection parameters |
-| `GET` | `/counter/<location>/counting_area/data` | Retrieve JSON coordinates of counting areas |
-| `GET` | `/counter/<location>/counting_area/snapshot` | Fetch still frame for the zone editor canvas |
-| `POST` | `/counter/<location>/counting_area` | Save updated counting area polygon coordinates |
+| Method        | URL                                          | Description                                        |
+|---------------|----------------------------------------------|----------------------------------------------------|
+| `GET`         | `/counter/<location>/bootstrap`              | Initialize and start background counter thread     |
+| `GET`, `POST` | `/start_count/<location>`                    | Start or resume counting                           |
+| `GET`, `POST` | `/pause_count/<location>`                    | Pause counting                                     |
+| `GET`, `POST` | `/stop_count/<location>`                     | Stop counter thread and release video resource     |
+| `POST`        | `/save_count/<location>`                     | Save current batch and form data to database       |
+| `GET`, `POST` | `/reset_count/<location>`                    | Reset total counter to zero                        |
+| `POST`        | `/reset_count_current/<location>`            | Reset current batch counter                        |
+| `POST`        | `/update_pending_counts/<location>`          | Modify temporary uncommitted count / defect values |
+| `GET`, `POST` | `/save_capture/<location>`                   | Save single camera frame snapshot to storage       |
+| `GET`, `POST` | `/counter/<location>/capture/interval`       | Configure automated interval image capture         |
+| `GET`         | `/counter_get_frames/<location>`             | Stream live MJPEG video feed                       |
+| `GET`         | `/counter/<location>/preview`                | Fetch latest JPEG preview thumbnail                |
+| `GET`         | `/counter/<location>/settings/form`          | Render HTML camera settings form for modals        |
+| `POST`        | `/counter/<location>/settings`               | Save camera detection parameters                   |
+| `GET`         | `/counter/<location>/counting_area/data`     | Retrieve JSON coordinates of counting areas        |
+| `GET`         | `/counter/<location>/counting_area/snapshot` | Fetch still frame for the zone editor canvas       |
+| `POST`        | `/counter/<location>/counting_area`          | Save updated counting area polygon coordinates     |
 
 ### Settings & System (package `routes/settings/` — Authentication Required)
 
-| Method | URL | Description |
-|---|---|---|
-| `POST` | `/settings_save` | Save global system configuration |
-| `POST` | `/settings/api/detections/add` | Add a new camera to configuration |
-| `POST` | `/settings/api/detections/<location>/delete` | Remove a camera from configuration |
-| `POST` | `/settings/api/custom_fields/add` | Create a dynamic form field |
-| `POST` | `/settings/api/custom_fields/delete` | Delete a dynamic form field |
-| `POST` | `/settings/api/model_classes` | Inspect model file and extract class names automatically |
-| `GET` | `/settings/api/runtimes/status` | Check installed hardware acceleration runtimes |
-| `POST` | `/settings/api/runtimes/install` | Trigger automated installation of an inference runtime |
-| `GET` | `/settings/api/runtimes/install/status` | Poll runtime installation progress |
-| `GET` | `/settings/api/models/list` | List available model files in system directories |
-| `POST` | `/settings/api/models/export` | Start model export task (ONNX, TensorRT Engine) |
-| `GET` | `/settings/api/models/export/status` | Monitor model export progress |
-| `GET` | `/settings/api/logs` | Fetch real-time system logs with filtering |
-| `GET` | `/settings/api/logs/download` | Download full log file |
-| `POST` | `/settings/api/logs/clear` | Clear log file |
-| `POST` | `/settings/api/restart` | Restart the web server process |
-| `POST` | `/settings/api/shutdown` | Shut down the web server process |
+| Method | URL                                          | Description                                              |
+|--------|----------------------------------------------|----------------------------------------------------------|
+| `POST` | `/settings_save`                             | Save global system configuration                         |
+| `POST` | `/settings/api/detections/add`               | Add a new camera to configuration                        |
+| `POST` | `/settings/api/detections/<location>/delete` | Remove a camera from configuration                       |
+| `POST` | `/settings/api/custom_fields/add`            | Create a dynamic form field                              |
+| `POST` | `/settings/api/custom_fields/delete`         | Delete a dynamic form field                              |
+| `POST` | `/settings/api/model_classes`                | Inspect model file and extract class names automatically |
+| `GET`  | `/settings/api/runtimes/status`              | Check installed hardware acceleration runtimes           |
+| `POST` | `/settings/api/runtimes/install`             | Trigger automated installation of an inference runtime   |
+| `GET`  | `/settings/api/runtimes/install/status`      | Poll runtime installation progress                       |
+| `GET`  | `/settings/api/models/list`                  | List available model files in system directories         |
+| `POST` | `/settings/api/models/export`                | Start model export task (ONNX, TensorRT Engine)          |
+| `GET`  | `/settings/api/models/export/status`         | Monitor model export progress                            |
+| `GET`  | `/settings/api/logs`                         | Fetch real-time system logs with filtering               |
+| `GET`  | `/settings/api/logs/download`                | Download full log file                                   |
+| `POST` | `/settings/api/logs/clear`                   | Clear log file                                           |
+| `POST` | `/settings/api/restart`                      | Restart the web server process                           |
+| `POST` | `/settings/api/shutdown`                     | Shut down the web server process                         |
 
 ### Datasets (`routes/datasets.py` — Authentication Required)
 
-| Method | URL | Description |
-|---|---|---|
-| `GET` | `/datasets/api/list` | List all datasets and their statuses |
-| `POST` | `/datasets/api/create` | Create a new dataset |
-| `DELETE` | `/datasets/api/<name>` | Delete a dataset |
-| `GET` | `/datasets/api/<name>/summary` | Get image counts, class statistics, and annotations |
-| `POST` | `/datasets/api/<name>/capture-camera` | Capture frame from camera directly to dataset |
-| `POST` | `/datasets/api/<name>/import/upload` | Upload images or ZIP archive to dataset |
-| `POST` | `/datasets/api/<name>/split` | Automatically split images into train/val subsets |
-| `GET`, `POST`| `/datasets/api/<name>/annotations/<image>` | Read or write annotations for an image |
-| `POST` | `/datasets/api/<name>/export` | Export the dataset as `yolo`, `coco` or `both` (`dataset_format`) |
-| `GET` | `/datasets/api/<name>/export-zip` | ZIP archive of the dataset in both formats |
-| `POST` | `/datasets/api/<name>/autolabel` | Batch auto-annotate dataset images |
-| `GET` | `/datasets/api/models/base` | Base checkpoint catalog of a provider (`?provider=`) |
-| `POST` | `/datasets/api/<name>/train` | Launch a training job (`provider`, `base_model`) |
-| `GET` | `/datasets/api/training/status` | Monitor training metrics and progress |
-| `POST` | `/datasets/api/training/cancel` | Cancel active training run |
-| `GET` | `/datasets/api/training/runs` | List finished runs (`?provider=`, `?task=`) |
-| `POST` | `/datasets/api/training/apply-weights` | Deploy trained weights to a camera detector |
+| Method        | URL                                        | Description                                                       |
+|---------------|--------------------------------------------|-------------------------------------------------------------------|
+| `GET`         | `/datasets/api/list`                       | List all datasets and their statuses                              |
+| `POST`        | `/datasets/api/create`                     | Create a new dataset                                              |
+| `DELETE`      | `/datasets/api/<name>`                     | Delete a dataset                                                  |
+| `GET`         | `/datasets/api/<name>/summary`             | Get image counts, class statistics, and annotations               |
+| `POST`        | `/datasets/api/<name>/capture-camera`      | Capture frame from camera directly to dataset                     |
+| `POST`        | `/datasets/api/<name>/import/upload`       | Upload images or ZIP archive to dataset                           |
+| `POST`        | `/datasets/api/<name>/split`               | Automatically split images into train/val subsets                 |
+| `GET`, `POST` | `/datasets/api/<name>/annotations/<image>` | Read or write annotations for an image                            |
+| `POST`        | `/datasets/api/<name>/export`              | Export the dataset as `yolo`, `coco` or `both` (`dataset_format`) |
+| `GET`         | `/datasets/api/<name>/export-zip`          | ZIP archive of the dataset in both formats                        |
+| `POST`        | `/datasets/api/<name>/autolabel`           | Batch auto-annotate dataset images                                |
+| `GET`         | `/datasets/api/models/base`                | Base checkpoint catalog of a provider (`?provider=`)              |
+| `POST`        | `/datasets/api/<name>/train`               | Launch a training job (`provider`, `base_model`)                  |
+| `GET`         | `/datasets/api/training/status`            | Monitor training metrics and progress                             |
+| `POST`        | `/datasets/api/training/cancel`            | Cancel active training run                                        |
+| `GET`         | `/datasets/api/training/runs`              | List finished runs (`?provider=`, `?task=`)                       |
+| `POST`        | `/datasets/api/training/apply-weights`     | Deploy trained weights to a camera detector                       |
 
 ### Programmatic REST API v1 (package `routes/api/v1/` — Prefix `/api/v1`)
 
-| Method | URL | Description |
-|---|---|---|
-| `GET` | `/api/v1/counters` | List all configured counters and their current execution status |
-| `GET` | `/api/v1/counters/<location>` | Retrieve metrics and state for a specific counter |
-| `POST` | `/api/v1/counters/<location>/start` | Start counting on a counter |
-| `POST` | `/api/v1/counters/<location>/pause` | Pause counting |
-| `POST` | `/api/v1/counters/<location>/stop` | Stop counter and release video source |
-| `POST` | `/api/v1/counters/<location>/reset` | Reset total counter metrics |
-| `POST` | `/api/v1/counters/<location>/save` | Save current batch count and form fields |
-| `GET` | `/api/v1/counters/<location>/snapshot` | Capture current still frame |
-| `GET` | `/api/v1/reports` | List saved session reports |
-| `GET` | `/api/v1/reports/<id>` | Fetch detailed report record |
-| `DELETE` | `/api/v1/reports/<id>` | Delete report record from database |
-| `GET` | `/api/v1/system/health` | Service health check endpoint |
-| `GET` | `/api/v1/system/info` | System diagnostic details (version, OS, GPU, available runtimes) |
+| Method   | URL                                    | Description                                                      |
+|----------|----------------------------------------|------------------------------------------------------------------|
+| `GET`    | `/api/v1/counters`                     | List all configured counters and their current execution status  |
+| `GET`    | `/api/v1/counters/<location>`          | Retrieve metrics and state for a specific counter                |
+| `POST`   | `/api/v1/counters/<location>/start`    | Start counting on a counter                                      |
+| `POST`   | `/api/v1/counters/<location>/pause`    | Pause counting                                                   |
+| `POST`   | `/api/v1/counters/<location>/stop`     | Stop counter and release video source                            |
+| `POST`   | `/api/v1/counters/<location>/reset`    | Reset total counter metrics                                      |
+| `POST`   | `/api/v1/counters/<location>/save`     | Save current batch count and form fields                         |
+| `GET`    | `/api/v1/counters/<location>/snapshot` | Capture current still frame                                      |
+| `GET`    | `/api/v1/reports`                      | List saved session reports                                       |
+| `GET`    | `/api/v1/reports/<id>`                 | Fetch detailed report record                                     |
+| `DELETE` | `/api/v1/reports/<id>`                 | Delete report record from database                               |
+| `GET`    | `/api/v1/system/health`                | Service health check endpoint                                    |
+| `GET`    | `/api/v1/system/info`                  | System diagnostic details (version, OS, GPU, available runtimes) |
 
 ---
 
@@ -678,9 +739,9 @@ declare.
 - Credentials and scrypt password hashes are managed under `users` in `config/config.json`.
 - When `users` is left empty, the application operates in open access mode.
 - Protected endpoints (`@login_required`):
-  - `/settings` (all configuration and runtime actions);
-  - `/system_info` (system diagnostics, log console);
-  - `/datasets` (all dataset creation, labeling, and training tasks).
+    - `/settings` (all configuration and runtime actions);
+    - `/system_info` (system diagnostics, log console);
+    - `/datasets` (all dataset creation, labeling, and training tasks).
 - Public endpoints: Dashboard, counter monitors, reports viewer, and help center.
 
 ---
@@ -689,45 +750,54 @@ declare.
 
 Browser clients receive instant updates via WebSocket/Socket.IO connections:
 
-| Event Name | Payload | Purpose |
-|---|---|---|
-| `{location}_count` | `{total, current, defect, correct, pending_*, by_class: [...]}` | Live count values and class breakdown |
-| `{location}_notification` | `{type: "success"|"warning"|"error", message: "..."}` | Operator notifications (saved batch, camera alert) |
-| `counter_status_event` | `{data: {status: "started"|"paused"|"stopped"|"error", location: "..."}}` | Camera stream lifecycle state change |
+| Event Name                | Payload                                                         | Purpose                               |
+|---------------------------|-----------------------------------------------------------------|---------------------------------------|
+| `{location}_count`        | `{total, current, defect, correct, pending_*, by_class: [...]}` | Live count values and class breakdown |
+| `{location}_notification` | `{type: "success"                                               | "warning"                             |"error", message: "..."}` | Operator notifications (saved batch, camera alert) |
+| `counter_status_event`    | `{data: {status: "started"                                      | "paused"                              |"stopped"|"error", location: "..."}}` | Camera stream lifecycle state change |
 
 ---
 
 ## ❓ Frequently Asked Questions (FAQ)
 
 ### 1. What are the recommended server hardware specifications?
+
 - **CPU:** Quad-core processor (Intel Core i5 / AMD Ryzen 5 or better).
 - **RAM:** Minimum 8 GB (16 GB recommended for multiple concurrent streams).
 - **GPU:**
-  - *NVIDIA GeForce GTX 1050 Ti (4 GB):* Up to 5–6 concurrent live streams with YOLOv8n/YOLO11n.
-  - *NVIDIA RTX 3060 / 4060 (8–12 GB):* 15–20 real-time streams or smooth local model training.
-  - *Intel Arc / integrated iGPUs:* Excellent hardware acceleration via OpenVINO without discrete graphics.
+    - *NVIDIA GeForce GTX 1050 Ti (4 GB):* Up to 5–6 concurrent live streams with YOLOv8n/YOLO11n.
+    - *NVIDIA RTX 3060 / 4060 (8–12 GB):* 15–20 real-time streams or smooth local model training.
+    - *Intel Arc / integrated iGPUs:* Excellent hardware acceleration via OpenVINO without discrete graphics.
 
 ### 2. How can I lock down the workstation for line operators?
+
 Run Chrome or Chromium in kiosk mode:
+
 ```bash
 google-chrome --kiosk --start-fullscreen http://localhost:8080/counter/Line1
 ```
 
 ### 3. What should I do if the RTSP stream drops frequently?
-Increase `video_reconnect_attempts` (e.g., to `10` or `20`) in camera settings. The engine will transparently reconnect upon temporary network glitches.
+
+Increase `video_reconnect_attempts` (e.g., to `10` or `20`) in camera settings. The engine will transparently reconnect
+upon temporary network glitches.
 
 ### 4. Where are saved video recordings and snapshots stored?
+
 All media is stored inside `storage/`:
+
 - **Video recordings:** `<recording.path>/<camera_id>/` (default: `storage/saved_recordings/<camera_id>/`)
 - **Captured frames / datasets:** `<dataset_create.path>/<camera_id>/` (default: `storage/saved_images/<camera_id>/`)
 
-The base directory is defined in configuration, and subfolders for each camera are created automatically. All recordings and frames can be browsed, played, and downloaded from **Reports ➔ Saved Media**.
+The base directory is defined in configuration, and subfolders for each camera are created automatically. All recordings
+and frames can be browsed, played, and downloaded from **Reports ➔ Saved Media**.
 
 ---
 
 ## 🤝 Contributing & License
 
 Contributions, bug reports, and pull requests are warmly welcomed:
+
 1. Fork [BespredeL/CVCounter](https://github.com/BespredeL/CVCounter).
 2. Create your feature branch (`git checkout -b feature/my-feature`).
 3. Commit your changes (`git commit -m 'Add awesome feature'`).

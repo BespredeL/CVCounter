@@ -1,12 +1,14 @@
 # Руководство по мультиархитектурной платформе детекции CVCounter
 
-Данный документ описывает мультиархитектурную платформу детекции объектов CVCounter и содержит подробные инструкции по инференсу, обучению, управлению датасетами и интеграции различных семейств нейросетевых моделей.
+Данный документ описывает мультиархитектурную платформу детекции объектов CVCounter и содержит подробные инструкции по
+инференсу, обучению, управлению датасетами и интеграции различных семейств нейросетевых моделей.
 
 ---
 
 ## 1. Архитектура движка детекции
 
-CVCounter полностью отвязан от какой-либо одной библиотеки машинного обучения. Система построена на базе расширяемого движка детекции (Detection Engine):
+CVCounter полностью отвязан от какой-либо одной библиотеки машинного обучения. Система построена на базе расширяемого
+движка детекции (Detection Engine):
 
 ```
                   ┌────────────────────────┐
@@ -33,43 +35,55 @@ CVCounter полностью отвязан от какой-либо одной 
 ### Базовые контракты
 
 - **`IDetector` (`system.detection.interface.IDetector`)**:
-  - `load_model(weights: str | Path, **kwargs) -> None` / `load(...)`: загрузка контрольной точки модели, инициализация ресурсов бэкенда и выбор целевого устройства.
-  - `unload() -> None` / `close()`: освобождение памяти GPU/VRAM, очистка буферов и сброс состояния загрузки.
-  - `detect(image: np.ndarray, **kwargs) -> DetectionFrameResult` / `predict(...)`: выполнение прямого прохода инференса и возврат стандартизированного результата детекции.
-  - `model_info() -> ModelInfo` / `get_model_info()`: получение информации об архитектуре, варианте, размере входа, активном провайдере и метаданных бэкенда.
-  - `get_classes() -> dict[int, str]`: получение словаря соответствия ID классов их названиям.
-  - `configure(**kwargs) -> None`: динамическое обновление параметров инференса (пороги confidence, IoU и др.).
-  - `warmup(input_size=None) -> None`: предварительный прогрев модели фиктивным тензором для устранения задержек первого кадра.
-  - `is_loaded() -> bool`: возвращает `True`, если веса модели загружены в память.
+    - `load_model(weights: str | Path, **kwargs) -> None` / `load(...)`: загрузка контрольной точки модели,
+      инициализация ресурсов бэкенда и выбор целевого устройства.
+    - `unload() -> None` / `close()`: освобождение памяти GPU/VRAM, очистка буферов и сброс состояния загрузки.
+    - `detect(image: np.ndarray, **kwargs) -> DetectionFrameResult` / `predict(...)`: выполнение прямого прохода
+      инференса и возврат стандартизированного результата детекции.
+    - `model_info() -> ModelInfo` / `get_model_info()`: получение информации об архитектуре, варианте, размере входа,
+      активном провайдере и метаданных бэкенда.
+    - `get_classes() -> dict[int, str]`: получение словаря соответствия ID классов их названиям.
+    - `configure(**kwargs) -> None`: динамическое обновление параметров инференса (пороги confidence, IoU и др.).
+    - `warmup(input_size=None) -> None`: предварительный прогрев модели фиктивным тензором для устранения задержек
+      первого кадра.
+    - `is_loaded() -> bool`: возвращает `True`, если веса модели загружены в память.
 
 - **`Detection` (`system.detection.result.Detection`)**:
-  - Поля: `class_id: int`, `class_name: str`, `confidence: float`, `x1: float`, `y1: float`, `x2: float`, `y2: float`.
-  - Координаты нормализованы в пиксельное пространство исходного изображения и ограничены его границами: `0 <= x1 <= x2 <= width`, `0 <= y1 <= y2 <= height`.
-  - Свойства: `.width`, `.height`, `.area`, `.center` `(cx, cy)`, `.to_xyxy() -> [x1, y1, x2, y2]`.
+    - Поля: `class_id: int`, `class_name: str`, `confidence: float`, `x1: float`, `y1: float`, `x2: float`, `y2: float`.
+    - Координаты нормализованы в пиксельное пространство исходного изображения и ограничены его границами:
+      `0 <= x1 <= x2 <= width`, `0 <= y1 <= y2 <= height`.
+    - Свойства: `.width`, `.height`, `.area`, `.center` `(cx, cy)`, `.to_xyxy() -> [x1, y1, x2, y2]`.
 
 - **`DetectionFrameResult` (`system.detection.result.DetectionFrameResult`)**:
-  - `detections: list[Detection]`: список объектов детекции на кадре.
-  - Метаданные: `model_name`, `model_version`, `inference_backend`, `inference_time` (в секундах), `image_width`, `image_height`.
-  - Свойства: `.boxes_xyxy -> np.ndarray((N, 4))`, `.confidences -> np.ndarray((N,))`, `.classes -> np.ndarray((N,))`, `.inference_time_ms -> float`, `.is_empty -> bool`.
-  - Методы:
-    - `.to_tracker_array() -> np.ndarray((N, 6))`: возвращает матрицу строк `[x1, y1, x2, y2, score, class_id]` для прямой передачи в трекер ByteTrack.
-    - `.to_legacy() -> tuple[np.ndarray, np.ndarray, np.ndarray]`: возвращает кортеж `(boxes_xyxy, confidences, classes)` для обратной совместимости.
-    - `.filter_by_confidence(min_conf: float) -> DetectionFrameResult`: фильтрация детекций по минимальной уверенности.
-    - `.filter_by_classes(allowed_classes: Sequence[int | str]) -> DetectionFrameResult`: фильтрация детекций по списку разрешённых классов.
-    - `.suppress_duplicates(iou_thresh: float) -> DetectionFrameResult`: подавление дубликатов детекций с учётом классов (NMS).
-    - `.clip_to_image(width, height) -> DetectionFrameResult`: обрезка координат боксов по границам изображения.
+    - `detections: list[Detection]`: список объектов детекции на кадре.
+    - Метаданные: `model_name`, `model_version`, `inference_backend`, `inference_time` (в секундах), `image_width`,
+      `image_height`.
+    - Свойства: `.boxes_xyxy -> np.ndarray((N, 4))`, `.confidences -> np.ndarray((N,))`, `.classes -> np.ndarray((N,))`,
+      `.inference_time_ms -> float`, `.is_empty -> bool`.
+    - Методы:
+        - `.to_tracker_array() -> np.ndarray((N, 6))`: возвращает матрицу строк `[x1, y1, x2, y2, score, class_id]` для
+          прямой передачи в трекер ByteTrack.
+        - `.to_legacy() -> tuple[np.ndarray, np.ndarray, np.ndarray]`: возвращает кортеж
+          `(boxes_xyxy, confidences, classes)` для обратной совместимости.
+        - `.filter_by_confidence(min_conf: float) -> DetectionFrameResult`: фильтрация детекций по минимальной
+          уверенности.
+        - `.filter_by_classes(allowed_classes: Sequence[int | str]) -> DetectionFrameResult`: фильтрация детекций по
+          списку разрешённых классов.
+        - `.suppress_duplicates(iou_thresh: float) -> DetectionFrameResult`: подавление дубликатов детекций с учётом
+          классов (NMS).
+        - `.clip_to_image(width, height) -> DetectionFrameResult`: обрезка координат боксов по границам изображения.
 
 ---
 
 ## 2. Поддерживаемые архитектуры моделей
 
-| Архитектура | Варианты моделей | Бэкенд по умолчанию | Лицензия | Форматы |
-| :--- | :--- | :--- | :--- | :--- |
-| **Ultralytics YOLO** | YOLOv8 (n/s/m/l/x), YOLO11 (n/s/m/l/x), YOLO26 (n/s/m/l/x) | PyTorch / TensorRT / ONNX | AGPL-3.0 / Enterprise | `.pt`, `.engine`, `.onnx` |
-| **Roboflow RF-DETR** | Nano, Small, Medium, Large | PyTorch / ONNX Runtime | Apache-2.0 (Core) | `.pth`, `.onnx` |
-| **Peterande D-FINE** | Nano, Small, Medium, Large, XLarge | PyTorch / ONNX Runtime | Apache-2.0 | `.pth`, `.onnx` |
-| **OpenMMLab RTMDet** | Tiny, Small, Medium, Large, Extra-Large | PyTorch (MMDet) / ONNX Runtime | Apache-2.0 | `.pth`, `.onnx` |
-| **Generic ONNX** | Любые экспортированные модели с головами YOLO, DETR или RTMDet | ONNX Runtime (CPU/CUDA) | MIT / Permissive | `.onnx` |
+| Архитектура          | Варианты моделей                                               | Бэкенд по умолчанию            | Лицензия              | Форматы                   |
+|:---------------------|:---------------------------------------------------------------|:-------------------------------|:----------------------|:--------------------------|
+| **Ultralytics YOLO** | YOLOv8 (n/s/m/l/x), YOLO11 (n/s/m/l/x), YOLO26 (n/s/m/l/x)     | PyTorch / TensorRT / ONNX      | AGPL-3.0 / Enterprise | `.pt`, `.engine`, `.onnx` |
+| **Roboflow RF-DETR** | Nano, Small, Medium, Large                                     | PyTorch / ONNX Runtime         | Apache-2.0 (Core)     | `.pth`, `.onnx`           |
+| **Peterande D-FINE** | Nano, Small, Medium, Large, XLarge                             | PyTorch / ONNX Runtime         | Apache-2.0            | `.pth`, `.onnx`           |
+| **OpenMMLab RTMDet** | Tiny, Small, Medium, Large, Extra-Large                        | PyTorch (MMDet) / ONNX Runtime | Apache-2.0            | `.pth`, `.onnx`           |
+| **Generic ONNX**     | Любые экспортированные модели с головами YOLO, DETR или RTMDet | ONNX Runtime (CPU/CUDA)        | MIT / Permissive      | `.onnx`                   |
 
 ---
 
@@ -108,7 +122,8 @@ pip install -r requirements-tensorrt.txt
 
 ## 4. Инференс на CPU
 
-Каждая архитектура поддерживает инференс на центральном процессоре без необходимости наличия дискретной видеокарты NVIDIA:
+Каждая архитектура поддерживает инференс на центральном процессоре без необходимости наличия дискретной видеокарты
+NVIDIA:
 
 ```python
 import cv2
@@ -151,6 +166,7 @@ detector.unload()
 ## 6. Загрузка предобученных весов
 
 ### RF-DETR
+
 ```python
 from system.detection.registry import load_detector
 
@@ -159,12 +175,14 @@ detector = load_detector("rf_detr", "models/rf_detr/rf_detr_small.pth", model_va
 ```
 
 ### D-FINE
+
 ```python
 # Загрузка контрольной точки D-FINE (.pth)
 detector = load_detector("d_fine", "models/dfine/dfine_s_coco.pth", model_variant="small", device="cuda:0")
 ```
 
 ### RTMDet
+
 ```python
 # Загрузка контрольной точки RTMDet с файлом конфигурации
 detector = load_detector(
@@ -179,7 +197,8 @@ detector = load_detector(
 
 ## 7. Обучение на пользовательских датасетах
 
-Модуль `TrainingEngine` (`system.training.engine.TrainingEngine`) выполняет обучение моделей асинхронно в изолированных потоках, публикуя метрики и промежуточные контрольные точки:
+Модуль `TrainingEngine` (`system.training.engine.TrainingEngine`) выполняет обучение моделей асинхронно в изолированных
+потоках, публикуя метрики и промежуточные контрольные точки:
 
 ```python
 from system.training.engine import TrainingEngine
@@ -202,6 +221,7 @@ print(f"Задача {job.job_id} запущена. Текущее состоя�
 ```
 
 Либо через CLI:
+
 ```bash
 python train.py train --config road-map --provider rf_detr --epochs 50 --export onnx
 python train.py train --config road-map --provider d_fine --epochs 40 --export onnx
@@ -252,6 +272,7 @@ job = engine.start_training(
 CVCounter поддерживает форматы датасетов **YOLO TXT** и **COCO JSON**.
 
 ### Валидация датасета и проверка утечек последовательностей (Data Leakage)
+
 ```python
 from system.datasets import DatasetValidator
 
@@ -267,6 +288,7 @@ if report.leakage_detected:
 ```
 
 ### Конвертация форматов датасета
+
 ```python
 from system.datasets import DatasetConverter
 
@@ -360,20 +382,26 @@ if manifest:
 Для добавления новой архитектуры детекции в CVCounter:
 
 1. Создайте класс-адаптер в `system/detection/adapters/my_detector_adapter.py`, наследующий `IDetector`.
-2. Реализуйте обязательные методы: `load_model`, `unload`, `detect` (или `predict`), `model_info`, `get_classes`, `configure`, `is_loaded`.
+2. Реализуйте обязательные методы: `load_model`, `unload`, `detect` (или `predict`), `model_info`, `get_classes`,
+   `configure`, `is_loaded`.
 3. В методе `detect()` возвращайте объект `DetectionFrameResult`, содержащий список объектов `Detection`.
 4. Зарегистрируйте адаптер в реестре `system/detection/registry.py`:
    ```python
    register_detector("my_detector", lambda **kwargs: MyDetectorAdapter(**kwargs))
    ```
-5. Готово! Детектор мгновенно становится доступен для `ObjectCounter`, видеопотоков `CounterLoop` и CLI-инструмента `train.py`.
+5. Готово! Детектор мгновенно становится доступен для `ObjectCounter`, видеопотоков `CounterLoop` и CLI-инструмента
+   `train.py`.
 
 ---
 
 ## 16. Устранение неполадок и частые вопросы (FAQ)
 
-- **`CUDA out of memory`**: Уменьшите `batch_size` при обучении или `input_size` при инференсе. Используйте `detector.unload()` для своевременного освобождения видеопамяти.
-- **`Missing dependencies for architecture`**: Проверьте требуемый профиль оборудования и установите соответствующий файл `requirements-<arch>.txt`.
-- **`BBox out of bounds warnings`**: Проверьте датасет валидатором `DatasetValidator`. Координаты в YOLO-разметке должны находиться строго в диапазоне `[0.0, 1.0]`.
-- **`Data leakage warning`**: Убедитесь, что последовательные кадры из одной видеозаписи сгруппированы целиком либо в `train`, либо в `val`, а не перемешаны случайным образом. Используйте `DatasetSplitter.split_items()`.
+- **`CUDA out of memory`**: Уменьшите `batch_size` при обучении или `input_size` при инференсе. Используйте
+  `detector.unload()` для своевременного освобождения видеопамяти.
+- **`Missing dependencies for architecture`**: Проверьте требуемый профиль оборудования и установите соответствующий
+  файл `requirements-<arch>.txt`.
+- **`BBox out of bounds warnings`**: Проверьте датасет валидатором `DatasetValidator`. Координаты в YOLO-разметке должны
+  находиться строго в диапазоне `[0.0, 1.0]`.
+- **`Data leakage warning`**: Убедитесь, что последовательные кадры из одной видеозаписи сгруппированы целиком либо в
+  `train`, либо в `val`, а не перемешаны случайным образом. Используйте `DatasetSplitter.split_items()`.
 

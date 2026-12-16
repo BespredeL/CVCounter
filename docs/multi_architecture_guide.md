@@ -1,12 +1,14 @@
 # CVCounter Multi-Architecture Object Detection Platform Guide
 
-This document describes the multi-architecture Object Detection platform in CVCounter, providing comprehensive guides for inference, training, dataset management, and integrating diverse model families.
+This document describes the multi-architecture Object Detection platform in CVCounter, providing comprehensive guides
+for inference, training, dataset management, and integrating diverse model families.
 
 ---
 
 ## 1. Detection Engine Architecture
 
-CVCounter is decoupled from any single neural network library. The system is structured around an extensible Detection Engine:
+CVCounter is decoupled from any single neural network library. The system is structured around an extensible Detection
+Engine:
 
 ```
                   ┌────────────────────────┐
@@ -33,43 +35,53 @@ CVCounter is decoupled from any single neural network library. The system is str
 ### Core Contracts
 
 - **`IDetector` (`system.detection.interface.IDetector`)**:
-  - `load_model(weights: str | Path, **kwargs) -> None` / `load(...)`: Loads model checkpoint, initializes backend resources, and sets target device.
-  - `unload() -> None` / `close()`: Releases GPU memory, cleans buffers, and resets loaded state.
-  - `detect(image: np.ndarray, **kwargs) -> DetectionFrameResult` / `predict(...)`: Executes inference forward pass and returns standardized detection results.
-  - `model_info() -> ModelInfo` / `get_model_info()`: Returns model architecture, variant, input size, active provider, and backend metadata.
-  - `get_classes() -> dict[int, str]`: Returns mapping of class IDs to human-readable labels.
-  - `configure(**kwargs) -> None`: Dynamically updates runtime parameters (confidence thresholds, IoU, etc.).
-  - `warmup(input_size=None) -> None`: Pre-warms backend with dummy tensor to eliminate cold-start latency.
-  - `is_loaded() -> bool`: Returns `True` when model weights are resident in memory.
+    - `load_model(weights: str | Path, **kwargs) -> None` / `load(...)`: Loads model checkpoint, initializes backend
+      resources, and sets target device.
+    - `unload() -> None` / `close()`: Releases GPU memory, cleans buffers, and resets loaded state.
+    - `detect(image: np.ndarray, **kwargs) -> DetectionFrameResult` / `predict(...)`: Executes inference forward pass
+      and returns standardized detection results.
+    - `model_info() -> ModelInfo` / `get_model_info()`: Returns model architecture, variant, input size, active
+      provider, and backend metadata.
+    - `get_classes() -> dict[int, str]`: Returns mapping of class IDs to human-readable labels.
+    - `configure(**kwargs) -> None`: Dynamically updates runtime parameters (confidence thresholds, IoU, etc.).
+    - `warmup(input_size=None) -> None`: Pre-warms backend with dummy tensor to eliminate cold-start latency.
+    - `is_loaded() -> bool`: Returns `True` when model weights are resident in memory.
 
 - **`Detection` (`system.detection.result.Detection`)**:
-  - Fields: `class_id: int`, `class_name: str`, `confidence: float`, `x1: float`, `y1: float`, `x2: float`, `y2: float`.
-  - Coordinates are in pixel space matching original image dimensions and clamped: `0 <= x1 <= x2 <= width`, `0 <= y1 <= y2 <= height`.
-  - Properties: `.width`, `.height`, `.area`, `.center` `(cx, cy)`, `.to_xyxy() -> [x1, y1, x2, y2]`.
+    - Fields: `class_id: int`, `class_name: str`, `confidence: float`, `x1: float`, `y1: float`, `x2: float`,
+      `y2: float`.
+    - Coordinates are in pixel space matching original image dimensions and clamped: `0 <= x1 <= x2 <= width`,
+      `0 <= y1 <= y2 <= height`.
+    - Properties: `.width`, `.height`, `.area`, `.center` `(cx, cy)`, `.to_xyxy() -> [x1, y1, x2, y2]`.
 
 - **`DetectionFrameResult` (`system.detection.result.DetectionFrameResult`)**:
-  - `detections: list[Detection]`: List of individual detected objects in the frame.
-  - Metadata: `model_name`, `model_version`, `inference_backend`, `inference_time` (seconds), `image_width`, `image_height`.
-  - Properties: `.boxes_xyxy -> np.ndarray((N, 4))`, `.confidences -> np.ndarray((N,))`, `.classes -> np.ndarray((N,))`, `.inference_time_ms -> float`, `.is_empty -> bool`.
-  - Methods:
-    - `.to_tracker_array() -> np.ndarray((N, 6))`: Returns matrix of `[x1, y1, x2, y2, score, class_id]` directly consumed by the ByteTrack tracker.
-    - `.to_legacy() -> tuple[np.ndarray, np.ndarray, np.ndarray]`: Returns `(boxes_xyxy, confidences, classes)` for legacy consumer compatibility.
-    - `.filter_by_confidence(min_conf: float) -> DetectionFrameResult`: Returns filtered copy.
-    - `.filter_by_classes(allowed_classes: Sequence[int | str]) -> DetectionFrameResult`: Returns class-filtered copy.
-    - `.suppress_duplicates(iou_thresh: float) -> DetectionFrameResult`: Performs class-aware NMS deduplication.
-    - `.clip_to_image(width, height) -> DetectionFrameResult`: Clamps all bounding boxes to image boundaries.
+    - `detections: list[Detection]`: List of individual detected objects in the frame.
+    - Metadata: `model_name`, `model_version`, `inference_backend`, `inference_time` (seconds), `image_width`,
+      `image_height`.
+    - Properties: `.boxes_xyxy -> np.ndarray((N, 4))`, `.confidences -> np.ndarray((N,))`,
+      `.classes -> np.ndarray((N,))`, `.inference_time_ms -> float`, `.is_empty -> bool`.
+    - Methods:
+        - `.to_tracker_array() -> np.ndarray((N, 6))`: Returns matrix of `[x1, y1, x2, y2, score, class_id]` directly
+          consumed by the ByteTrack tracker.
+        - `.to_legacy() -> tuple[np.ndarray, np.ndarray, np.ndarray]`: Returns `(boxes_xyxy, confidences, classes)` for
+          legacy consumer compatibility.
+        - `.filter_by_confidence(min_conf: float) -> DetectionFrameResult`: Returns filtered copy.
+        - `.filter_by_classes(allowed_classes: Sequence[int | str]) -> DetectionFrameResult`: Returns class-filtered
+          copy.
+        - `.suppress_duplicates(iou_thresh: float) -> DetectionFrameResult`: Performs class-aware NMS deduplication.
+        - `.clip_to_image(width, height) -> DetectionFrameResult`: Clamps all bounding boxes to image boundaries.
 
 ---
 
 ## 2. Supported Model Architectures
 
-| Architecture | Model Variants | Default Backend | Licensing | Format |
-| :--- | :--- | :--- | :--- | :--- |
-| **Ultralytics YOLO** | YOLOv8 (n/s/m/l/x), YOLO11 (n/s/m/l/x), YOLO26 (n/s/m/l/x) | PyTorch / TensorRT / ONNX | AGPL-3.0 / Enterprise | `.pt`, `.engine`, `.onnx` |
-| **Roboflow RF-DETR** | Nano, Small, Medium, Large | PyTorch / ONNX Runtime | Apache-2.0 (Core) | `.pth`, `.onnx` |
-| **Peterande D-FINE** | Nano, Small, Medium, Large, XLarge | PyTorch / ONNX Runtime | Apache-2.0 | `.pth`, `.onnx` |
-| **OpenMMLab RTMDet** | Tiny, Small, Medium, Large, Extra-Large | PyTorch (MMDet) / ONNX Runtime | Apache-2.0 | `.pth`, `.onnx` |
-| **Generic ONNX** | Any exported model with YOLO or DETR head | ONNX Runtime (CPU/CUDA) | MIT / Permissive | `.onnx` |
+| Architecture         | Model Variants                                             | Default Backend                | Licensing             | Format                    |
+|:---------------------|:-----------------------------------------------------------|:-------------------------------|:----------------------|:--------------------------|
+| **Ultralytics YOLO** | YOLOv8 (n/s/m/l/x), YOLO11 (n/s/m/l/x), YOLO26 (n/s/m/l/x) | PyTorch / TensorRT / ONNX      | AGPL-3.0 / Enterprise | `.pt`, `.engine`, `.onnx` |
+| **Roboflow RF-DETR** | Nano, Small, Medium, Large                                 | PyTorch / ONNX Runtime         | Apache-2.0 (Core)     | `.pth`, `.onnx`           |
+| **Peterande D-FINE** | Nano, Small, Medium, Large, XLarge                         | PyTorch / ONNX Runtime         | Apache-2.0            | `.pth`, `.onnx`           |
+| **OpenMMLab RTMDet** | Tiny, Small, Medium, Large, Extra-Large                    | PyTorch (MMDet) / ONNX Runtime | Apache-2.0            | `.pth`, `.onnx`           |
+| **Generic ONNX**     | Any exported model with YOLO or DETR head                  | ONNX Runtime (CPU/CUDA)        | MIT / Permissive      | `.onnx`                   |
 
 ---
 
@@ -148,6 +160,7 @@ detector.unload()
 ## 6. Pretrained Weights Loading
 
 ### RF-DETR
+
 ```python
 from system.detection.registry import load_detector
 
@@ -156,12 +169,14 @@ detector = load_detector("rf_detr", "models/rf_detr/rf_detr_small.pth", model_va
 ```
 
 ### D-FINE
+
 ```python
 # Loads pre-trained D-FINE checkpoint (.pth)
 detector = load_detector("d_fine", "models/dfine/dfine_s_coco.pth", model_variant="small", device="cuda:0")
 ```
 
 ### RTMDet
+
 ```python
 # Loads RTMDet checkpoint with configuration
 detector = load_detector(
@@ -176,7 +191,8 @@ detector = load_detector(
 
 ## 7. Training on Custom Datasets
 
-The independent `TrainingEngine` (`system.training.engine.TrainingEngine`) trains models asynchronously in isolated threads, reporting metrics and checkpoints:
+The independent `TrainingEngine` (`system.training.engine.TrainingEngine`) trains models asynchronously in isolated
+threads, reporting metrics and checkpoints:
 
 ```python
 from system.training.engine import TrainingEngine
@@ -199,6 +215,7 @@ print(f"Job {job.job_id} launched. Current state: {job.state}")
 ```
 
 Or via CLI:
+
 ```bash
 python train.py train --config road-map --provider rf_detr --epochs 50 --export onnx
 python train.py train --config road-map --provider d_fine --epochs 40 --export onnx
@@ -249,6 +266,7 @@ job = engine.start_training(
 CVCounter supports both **YOLO TXT** and **COCO JSON** datasets.
 
 ### Validation & Sequence Leakage Detection
+
 ```python
 from system.datasets import DatasetValidator
 
@@ -264,6 +282,7 @@ if report.leakage_detected:
 ```
 
 ### Dataset Format Conversion
+
 ```python
 from system.datasets import DatasetConverter
 
@@ -369,8 +388,12 @@ To add an object detector architecture to CVCounter:
 
 ## 16. Troubleshooting & FAQ
 
-- **`CUDA out of memory`**: Reduce `batch_size` during training or `input_size` during inference. Use `detector.unload()` to clear VRAM.
-- **`Missing dependencies for architecture`**: Check which profile is needed and install the corresponding `requirements-<arch>.txt`.
-- **`BBox out of bounds warnings`**: Verify your dataset with `DatasetValidator`. Coordinates in YOLO must be in `[0.0, 1.0]`.
-- **`Data leakage warning`**: Ensure video frames from the same camera/recording are grouped together in either train or val, not split across both. Use `DatasetSplitter.split_items()`.
+- **`CUDA out of memory`**: Reduce `batch_size` during training or `input_size` during inference. Use
+  `detector.unload()` to clear VRAM.
+- **`Missing dependencies for architecture`**: Check which profile is needed and install the corresponding
+  `requirements-<arch>.txt`.
+- **`BBox out of bounds warnings`**: Verify your dataset with `DatasetValidator`. Coordinates in YOLO must be in
+  `[0.0, 1.0]`.
+- **`Data leakage warning`**: Ensure video frames from the same camera/recording are grouped together in either train or
+  val, not split across both. Use `DatasetSplitter.split_items()`.
 
