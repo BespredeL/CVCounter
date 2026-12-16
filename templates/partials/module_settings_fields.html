@@ -1,0 +1,56 @@
+{# Restricted declarative module settings renderer. No plugin HTML is evaluated. #}
+<div class="cv-module-settings-grid">
+    {% for field in fields %}
+        <div class="cv-form-field cv-module-setting {% if field.type == 'checkbox' %}cv-module-setting--toggle{% endif %}"
+             data-module-setting="{{ field.module_id }}.{{ field.key }}">
+            {% if field.group %}
+                <div class="cv-module-setting__group">{{ translations.get('module.' ~ field.module_id ~ '.' ~ field.group, field.group) }}</div>
+            {% endif %}
+
+            {% if field.type == 'checkbox' %}
+                <div class="cv-module-setting__toggle-row">
+                    <div class="cv-module-setting__copy">
+                        <label class="cv-form-label" for="{{ field.name }}">{{ translations.get('module.' ~ field.module_id ~ '.' ~ field.label, field.label) }}</label>
+                        {% if field.help %}
+                            <div class="cv-form-hint">{{ translations.get('module.' ~ field.module_id ~ '.' ~ field.help, field.help) }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-check form-switch cv-module-setting__switch mb-0">
+                        <input type="hidden" name="{{ field.name }}" value="false">
+                        <input class="form-check-input" type="checkbox" role="switch"
+                               id="{{ field.name }}" name="{{ field.name }}" value="true"
+                               {% if field.value %}checked{% endif %}>
+                    </div>
+                </div>
+            {% else %}
+                <label class="cv-form-label" for="{{ field.name }}">{{ translations.get('module.' ~ field.module_id ~ '.' ~ field.label, field.label) }}</label>
+
+                {% if field.type == 'select' %}
+                    <select class="form-select cv-form-control cv-form-select"
+                            id="{{ field.name }}" name="{{ field.name }}">
+                        {% for option in field.options %}
+                            <option value="{{ option }}"
+                                    {% if field.value|string == option %}selected{% endif %}>{{ translations.get('module.' ~ field.module_id ~ '.' ~ option, option) }}</option>
+                        {% endfor %}
+                    </select>
+                {% elif field.type == 'textarea' %}
+                    <textarea class="form-control cv-form-control cv-form-control--textarea"
+                              id="{{ field.name }}" name="{{ field.name }}"
+                              rows="3">{{ field.value if field.value is not none else '' }}</textarea>
+                {% else %}
+                    <input class="form-control cv-form-control {% if field.type == 'range' %}cv-module-setting__range{% endif %}"
+                           id="{{ field.name }}" name="{{ field.name }}"
+                           type="{{ 'range' if field.type == 'range' else ('number' if field.type in ('number', 'integer') else field.type) }}"
+                           value="{{ field.value if field.value is not none else '' }}"
+                           {% if field.type in ('number', 'integer', 'range') %}
+                               {% if field.min is defined %}min="{{ field.min }}"{% endif %}
+                               {% if field.max is defined %}max="{{ field.max }}"{% endif %}
+                               {% if field.step is defined %}step="{{ field.step }}"{% elif field.type == 'integer' %}step="1"{% elif field.type == 'number' %}step="any"{% endif %}
+                           {% endif %}>
+                {% endif %}
+
+                {% if field.help %}<div class="cv-form-hint">{{ translations.get('module.' ~ field.module_id ~ '.' ~ field.help, field.help) }}</div>{% endif %}
+            {% endif %}
+        </div>
+    {% endfor %}
+</div>

@@ -37,7 +37,7 @@ def settings() -> str:
         available_models = []
 
     raw_config = config.read_config() or {}
-    clean_config = {k: v for k, v in raw_config.items() if k != 'onboarding'}
+    clean_config = {k: v for k, v in raw_config.items() if k not in ('onboarding', 'modules')}
 
     return render_template(
         'settings.html',
@@ -45,6 +45,7 @@ def settings() -> str:
         available_models=available_models,
         allow_web_control=config.get('server.allow_web_control', True),
         install_id=get_telemetry().install_id,
+        module_settings=(context.get('module_manager').get_settings_ui(raw_config) if context.get('module_manager') else {"global_fields": {}, "tabs": [], "camera_fields": [], "camera_default_fields": [], "camera_fields_by_id": {}}),
     )
 
 
@@ -63,7 +64,7 @@ def settings_save():
     context = get_app_context()
     config = context['config']
 
-    form_data = request.form.to_dict()
+    form_data = {key: request.form.getlist(key)[-1] for key in request.form}
     active_tab = form_data.pop('_active_tab', None)
 
     # Retrieving users from a form and encrypting passwords
@@ -106,6 +107,8 @@ def settings_save():
         return redirect(url_for('settings.settings'))
 
     refresh_app_context(context)
+    if context.get('module_manager'):
+        context['module_manager'].configure(config.read_config())
 
     # Re-apply telemetry settings after save
     get_telemetry().configure(config, runtime_context=context)

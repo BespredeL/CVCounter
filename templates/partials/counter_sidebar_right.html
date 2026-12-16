@@ -208,11 +208,11 @@
             {% for field in custom_fields %}
                 <div class="{{ 'mb-2' if not loop.last }}">
                     {% if field.label or field.name %}
-                        <label for="{{ field.name }}" class="form-label user-select-none">{{ trans(field.label or field.name) }}</label>
+                        <label for="{{ field.name }}" class="form-label user-select-none">{{ translations.get('module.' ~ field.module_id ~ '.' ~ field.label, trans(field.label or field.name)) if field.module_id else trans(field.label or field.name) }}</label>
                     {% endif %}
                     {% if field.type in ['text', 'number', 'date', 'datetime-local'] %}
                         <input type="{{ field.type }}" value="{{ field.value|e }}" name="{{ field.name }}" id="{{ field.name }}"
-                               class="form-control custom_field">
+                               class="form-control custom_field" {% if field.module_id %}data-module-field="{{ field.module_id }}.{{ field.name }}" data-module-event="{{ field.module_event }}" data-module-source="{{ field.module_source }}"{% endif %}>
                     {% elif field.type == 'textarea' %}
                         <textarea name="{{ field.name }}" id="{{ field.name }}"
                                   class="form-control custom_field">{{ field.value|e }}</textarea>

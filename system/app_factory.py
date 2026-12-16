@@ -15,6 +15,7 @@ from threading import Lock
 from typing import Any
 from flask import Flask
 from flask_socketio import SocketIO
+from jinja2 import ChoiceLoader, FileSystemLoader, PrefixLoader
 
 from system.auth import auth_enabled, get_authenticated_username, is_admin_user, setup_auth
 from system.managers.config_manager import init_config
@@ -22,6 +23,8 @@ from system.managers.database_manager import DatabaseManager
 from system.core.object_counter import ObjectCounter
 from system.managers.thread_manager import ThreadManager
 from system.runtime import AppRuntime
+from system.modules.manager import ModuleManager
+from system.modules.registry import ModuleRegistry
 from system.utils.dates import format_date, is_date
 from system.utils.i18n import load_translations, trans as translate
 from system.utils.paths import resolve_sqlite_uri
@@ -157,6 +160,45 @@ def create_app(config_path: str = "config/config.json", test_config: dict = None
     # Init objects
     _object_counters: dict[str, ObjectCounter] = {}
     _thread_manager: ThreadManager = ThreadManager()
+    _module_registry = ModuleRegistry([os.path.join(_config.project_root, 'modules')])
+    _module_manager = ModuleManager(_module_registry, _config.read_config())
+    try:
+        _module_manager.discover()
+        for discovery_error in _module_registry.discovery_errors:
+            from system.utils.logger import Logger
+            Logger().warning(f"Module skipped during discovery: {discovery_error}")
+        for module_id, settings_error in _module_manager.settings_registry.settings_errors.items():
+            from system.utils.logger import Logger
+            Logger().warning(f"Module '{module_id}' settings schema rejected: {settings_error}")
+        _module_config = _config.read_config()
+        _enabled_module_ids = {
+            module_id
+            for module_id, module_config in _module_config.get("modules", {}).items()
+            if isinstance(module_config, dict) and module_config.get("enabled") is True
+        }
+        for settings_error in _module_manager.validate_settings(
+                _module_config, module_ids=_enabled_module_ids
+        ):
+            from system.utils.logger import Logger
+            Logger().warning(f"Module configuration warning: {settings_error}")
+    except Exception as e:
+        # Extension discovery must never prevent the core counter from starting.
+        from system.utils.logger import Logger
+        Logger().warning(f"Module discovery failed: {e}")
+
+    # Module-owned templates are loaded under an isolated namespace:
+    # module_ui/<module_id>/<relative-template>. Core templates always remain
+    # the fallback and cannot be shadowed by an extension.
+    module_template_loaders = {
+        module_id: FileSystemLoader(template_dir)
+        for module_id, template_dir in _module_manager.template_directories().items()
+    }
+    if module_template_loaders:
+        _app.jinja_loader = ChoiceLoader([
+            PrefixLoader({"module_ui": PrefixLoader(module_template_loaders, delimiter="/")}, delimiter="/"),
+            _app.jinja_loader,
+        ])
+
     _lock: Lock = Lock()
 
     # Store in application context (accessible via current_app.extensions['runtime'])
@@ -167,6 +209,7 @@ def create_app(config_path: str = "config/config.json", test_config: dict = None
         db_manager=_db_manager,
         object_counters=_object_counters,
         thread_manager=_thread_manager,
+        module_manager=_module_manager,
         lock=_lock,
         users=users,
         socketio=_socketio,
@@ -329,7 +372,9 @@ def register_template_helpers(app: Flask, context: dict):
 
         return dict(
             config=config,
-            translations=load_translations(lang or 'ru'),
+            translations=load_translations(lang or 'ru', module_dirs=context['module_manager'].translation_dirs()),
+            module_assets=context['module_manager'].frontend_assets() if context.get('module_manager') else [],
+            module_ui_components=context['module_manager'].ui_components() if context.get('module_manager') else {},
             socketio_transports=context.get('socketio_transports', ['polling', 'websocket']),
             socketio_upgrade=context.get('socketio_upgrade', True),
             auth_enabled=auth_enabled(),
@@ -492,14 +537,25 @@ def register_error_handlers(app: Flask, context: dict):
         logger.log_exception()
 
         if _is_api_request():
-            return jsonify({'success': False, 'error': {'code': 'internal_server_error', 'message': str(error)}}), 500
+            return jsonify(
+                {'success': False, 'error': {'code': 'internal_server_error', 'message': str(error)}}
+            ), 500
 
         # In debug mode, show more details
         if context['config'].get('general.debug', False):
             import traceback
-            return render_template('errors/500.html', error=error, error_message=str(error), traceback=traceback.format_exc()), 500
+            return render_template(
+                'errors/500.html',
+                error=error,
+                error_message=str(error),
+                traceback=traceback.format_exc()
+            ), 500
 
-        return render_template('errors/500.html', error=error, error_message="An unexpected error occurred"), 500
+        return render_template(
+            'errors/500.html',
+            error=error,
+            error_message="An unexpected error occurred"
+        ), 500
 
 
 def register_signal_handlers(context: dict):
@@ -517,6 +573,7 @@ def register_signal_handlers(context: dict):
     object_counters = context['object_counters']
     lock = context['lock']
     db_manager = context['db_manager']
+    module_manager = context.get('module_manager')
 
     def shutdown_handler(signum=None, frame=None):
         """
@@ -553,6 +610,17 @@ def register_signal_handlers(context: dict):
                     object_counters.clear()
         except Exception as e:
             logger.error(f"Error during thread shutdown: {e}")
+
+        # Stop extension workers before closing shared application resources.
+        try:
+            if module_manager:
+                logger.info("Stopping extension modules...")
+                module_results = module_manager.shutdown(timeout=5.0)
+                for module_id, stopped in module_results.items():
+                    if not stopped:
+                        logger.warning(f"Module '{module_id}' did not stop cleanly")
+        except Exception as e:
+            logger.error(f"Error during module shutdown: {e}")
 
         # Close database connections
         try:
@@ -611,4 +679,3 @@ def _report_thread_failure(args: Any) -> None:
         threading.__excepthook__(args)
     except Exception:
         pass
-

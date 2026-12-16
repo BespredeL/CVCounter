@@ -60,6 +60,9 @@ class ConfigValidator:
         self._validate_api(config.get('api', {}))
         self._validate_detection_default(config.get('detection_default', {}), config_path)
         self._validate_detections(config.get('detections', {}), config_path)
+        modules = config.get('modules', {})
+        if not isinstance(modules, dict):
+            self.errors.append("'modules' must be an object")
 
         is_valid = len(self.errors) == 0
         return is_valid, self.errors, self.warnings
@@ -274,6 +277,9 @@ class ConfigValidator:
 
         Args:
             api (dict): API configuration section
+
+        Returns:
+            None
         """
         if not api:
             return
@@ -355,6 +361,9 @@ class ConfigValidator:
         Args:
             custom_fields: Custom fields dictionary
             prefix: Prefix for error messages
+
+        Returns:
+            None
         """
         if custom_fields is None:
             return
@@ -438,7 +447,17 @@ class ConfigValidator:
             self._validate_detection_config(detection_config, f"detections.{location}", config_path)
 
     def _validate_unit_interval(self, config: Dict[str, Any], prefix: str, key: str) -> None:
-        """Require a tracker score or overlap threshold in the range 0..1."""
+        """
+        Require a tracker score or overlap threshold in the range 0..1.
+
+        Args:
+            config (dict): Configuration section
+            prefix (str): Prefix for error messages
+            key (str): Key to validate
+        
+        Returns:
+            None
+        """
         if key not in config:
             return
         value = config[key]
@@ -448,7 +467,17 @@ class ConfigValidator:
             self.errors.append(f"'{prefix}.{key}' must be between 0.0 and 1.0")
 
     def _validate_positive_int(self, config: Dict[str, Any], prefix: str, key: str) -> None:
-        """Require a tracker frame count of at least 1."""
+        """
+        Require a tracker frame count of at least 1.
+
+        Args:
+            config (dict): Configuration section
+            prefix (str): Prefix for error messages
+            key (str): Key to validate
+        
+        Returns:
+            None
+        """
         if key not in config:
             return
         value = config[key]
@@ -457,7 +486,18 @@ class ConfigValidator:
 
     def _validate_preview(self, config: Dict[str, Any], prefix: str, key: str,
                           normalize: Callable[[Any], int]) -> None:
-        """Require a browser preview parameter inside the range the counter reads it in."""
+        """
+        Require a browser preview parameter inside the range the counter reads it in.
+
+        Args:
+            config (dict): Configuration section
+            prefix (str): Prefix for error messages
+            key (str): Key to validate
+            normalize (Callable[[Any], int]): Normalize function
+        
+        Returns:
+            None
+        """
         if key not in config:
             return
         try:

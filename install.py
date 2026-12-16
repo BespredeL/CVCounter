@@ -1,4 +1,9 @@
 # -*- coding: utf-8 -*-
+# ! python3
+
+# Developed by: Aleksandr Kireev
+# Website: https://bespredel.name
+
 """
 CVCounter - Universal automated system installer.
 Automatically detects available hardware (NVIDIA GPU, AMD GPU, Intel GPU/CPU)
@@ -285,7 +290,8 @@ def check_python_compatibility():
     if in_venv:
         pr_ok(f"Isolated virtual environment: active ({sys.prefix})")
     else:
-        pr_warn("Warning: script is running outside an isolated virtual environment (running via install.bat is recommended)")
+        pr_warn(
+            "Warning: script is running outside an isolated virtual environment (running via install.bat is recommended)")
 
     if (major, minor) < (3, 10):
         pr_warn(f"Python {major}.{minor} might be outdated. Python 3.11 is recommended for neural networks.")
@@ -515,8 +521,10 @@ def verify_installation(
                     pr(f"  [OK] PyTorch: {torch_ver} | CUDA Active: YES ({device_name})", Colors.GREEN)
             else:
                 pr(f"  [!] PyTorch: {torch_ver} | CUDA: No access to GPU", Colors.YELLOW, bold=True)
-                pr("      Reason: Official NVIDIA driver is missing, outdated, or system restart required.", Colors.YELLOW)
-                pr("      NOTE: CUDA Toolkit (3+ GB) is NOT required. Only the official graphics driver is needed.", Colors.YELLOW)
+                pr("      Reason: Official NVIDIA driver is missing, outdated, or system restart required.",
+                   Colors.YELLOW)
+                pr("      NOTE: CUDA Toolkit (3+ GB) is NOT required. Only the official graphics driver is needed.",
+                   Colors.YELLOW)
                 pr("      Download driver: https://www.nvidia.com/Download/index.aspx", Colors.CYAN)
                 if sys.platform == "win32" and shutil.which("winget"):
                     pr("      Quick install command: winget install --id Nvidia.GraphicsDriver", Colors.CYAN)
@@ -550,7 +558,8 @@ def verify_installation(
         providers = ort.get_available_providers()
         prov_str = ", ".join(providers)
         if "CUDAExecutionProvider" in providers:
-            pr(f"  [OK] ONNX Runtime: {ort.__version__} | Accelerator: CUDAExecutionProvider ({prov_str})", Colors.GREEN)
+            pr(f"  [OK] ONNX Runtime: {ort.__version__} | Accelerator: CUDAExecutionProvider ({prov_str})",
+               Colors.GREEN)
         elif "DmlExecutionProvider" in providers:
             pr(f"  [OK] ONNX Runtime: {ort.__version__} | Accelerator: DirectML ({prov_str})", Colors.GREEN)
         elif "OpenVINOExecutionProvider" in providers:
@@ -740,9 +749,9 @@ def main():
     # Step 4: Install optional PyTorch provider only when explicitly requested.
     selected_providers = set(args.provider)
     require_pytorch = (
-        args.with_pytorch
-        or args.with_ultralytics
-        or bool(selected_providers & {"pytorch", "ultralytics"})
+            args.with_pytorch
+            or args.with_ultralytics
+            or bool(selected_providers & {"pytorch", "ultralytics"})
     )
     require_ultralytics = args.with_ultralytics or "ultralytics" in selected_providers
     pr_step(4, 6, "Installing optional PyTorch/Ultralytics providers")

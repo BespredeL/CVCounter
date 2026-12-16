@@ -47,6 +47,23 @@ counters_bp = Blueprint('counters', __name__)
 
 EDITOR_SNAPSHOT_JPEG_QUALITY: int = 90
 
+def _append_module_counter_fields(custom_fields: list, module_manager: Any, location: str) -> list:
+    """Append module-declared fields to the existing report custom-field form."""
+    if not module_manager:
+        return custom_fields
+    existing = {str(field.get("name")) for field in custom_fields if isinstance(field, dict)}
+    for declaration in module_manager.counter_data_fields(location):
+        if declaration["name"] in existing:
+            continue
+        custom_fields.append({
+            "name": declaration["name"], "label": declaration["label"],
+            "type": "text", "value": "", "module_id": declaration["module_id"],
+            "module_event": declaration["event"], "module_source": declaration["source"],
+        })
+        existing.add(declaration["name"])
+    return custom_fields
+
+
 
 def require_location(f):
     """
@@ -111,6 +128,9 @@ def counter_video(location: str = None):
         form_config,
         object_counters[location].get_current_count(),
         detection_config=detection_config
+    )
+    custom_fields = _append_module_counter_fields(
+        custom_fields, context.get('module_manager'), location
     )
 
     counter = object_counters[location]
@@ -196,6 +216,71 @@ def counter_preview_image(location: str = None) -> Response:
     return send_file(path, mimetype='image/jpeg', conditional=True)
 
 
+@counters_bp.route('/modules/<string:module_id>/<path:asset_path>')
+def module_asset(module_id: str, asset_path: str):
+    """Serve only manifest-declared assets from enabled modules."""
+    from pathlib import Path
+    from flask import abort, send_file
+
+    context = get_app_context()
+    manager = context.get('module_manager')
+    descriptor = manager.get(module_id) if manager else None
+    if descriptor is None or not manager.is_enabled(module_id):
+        abort(404)
+
+    extension = Path(asset_path).suffix.lower()
+    asset_type = 'css' if extension == '.css' else 'js' if extension == '.js' else None
+    if asset_type is None or asset_path not in descriptor.manifest.assets.get(asset_type, ()):
+        abort(404)
+
+    root = Path(descriptor.assets_dir or '').resolve()
+    relative_asset_path = asset_path.removeprefix('assets/')
+    target = (root / relative_asset_path).resolve()
+    if not target.is_relative_to(root) or not target.is_file():
+        abort(404)
+    return send_file(target, mimetype='text/css' if asset_type == 'css' else 'application/javascript',
+                     conditional=True, max_age=3600)
+
+
+@counters_bp.route('/counter/<string:location>/module-events')
+@login_required
+def counter_module_events(location: str = None):
+    """Poll module events relevant to one counter using the session-authenticated UI."""
+    context = get_app_context()
+    location = str(location).strip()
+    require_detection_location(location)
+    manager = context.get('module_manager')
+    if manager is None:
+        return jsonify({"events": [], "next_after_id": 0})
+
+    after_id_raw = request.args.get('after_id')
+    if after_id_raw is None:
+        # Start from the current cursor so opening a counter never replays an old
+        # recognition event from the bounded in-memory history.
+        latest_id = manager.event_bus.stats()["last_event_id"]
+        return jsonify({"events": [], "next_after_id": latest_id})
+
+    try:
+        after_id = int(after_id_raw)
+        if after_id < 0:
+            raise ValueError("after_id must be non-negative")
+        manager.configure(context['config'].read_config())
+        events = manager.get_events(after_id=after_id, limit=200)
+    except (TypeError, ValueError) as exc:
+        abort(400, str(exc))
+    declared_fields = manager.counter_data_fields(location)
+    allowed_events = {field["event"] for field in declared_fields}
+    matching = [
+        event for event in events
+        if event.get("name") in allowed_events
+        and event.get("payload", {}).get("camera_id") == location
+    ]
+    return jsonify({
+        "events": matching,
+        "next_after_id": events[-1]["id"] if events else after_id,
+    })
+
+
 @counters_bp.route('/counter/<string:location>/settings/form')
 @login_required
 def counter_settings_form(location: str = None) -> str:
@@ -217,6 +302,11 @@ def counter_settings_form(location: str = None) -> str:
 
     detection = config.get(f'detections.{location}', {})
     available_models = []
+    module_settings = context.get('module_manager').get_settings_ui(
+        config.read_config(),
+        camera_id=location,
+        camera_config=detection,
+    ) if context.get('module_manager') else {"camera_fields": []}
     try:
         from system.utils.model_exporter import model_export_manager
         available_models = model_export_manager.list_model_artifacts() or []
@@ -229,6 +319,7 @@ def counter_settings_form(location: str = None) -> str:
         title=locations_dict.get(location, location),
         detection=detection,
         available_models=available_models,
+        module_settings=module_settings,
     )
 
 
@@ -254,8 +345,8 @@ def counter_settings_save(location: str = None):
     prefix = f'detections-{location}-'
     zone_field_suffixes = ('counting_area', 'counting_area_color', 'counting_area_direction', 'counting_areas')
     form_data = {
-        key: value
-        for key, value in request.form.items()
+        key: request.form.getlist(key)[-1]
+        for key in request.form.keys()
         if key.startswith(prefix) and not key.endswith(zone_field_suffixes)
     }
 
@@ -263,6 +354,8 @@ def counter_settings_save(location: str = None):
         abort(400, translate('No settings to save'))
 
     config.save_from_request(form_data)
+    if context.get('module_manager'):
+        context['module_manager'].configure(config.read_config())
 
     counter = object_counters.get(location)
     if counter is not None:
@@ -483,6 +576,9 @@ def counter_text(location: str = None) -> str:
         form_config,
         object_counters[location].get_current_count(),
         detection_config=detection_config
+    )
+    custom_fields = _append_module_counter_fields(
+        custom_fields, context.get('module_manager'), location
     )
 
     return render_template(

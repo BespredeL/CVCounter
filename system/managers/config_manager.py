@@ -34,7 +34,7 @@ class ConfigManager:
     _ALLOWED_SECTIONS = frozenset({
         'general', 'server', 'datasets', 'users', 'db',
         'telemetry', 'form', 'detection_default', 'detections', 'api',
-        'recording', 'notifications',
+        'recording', 'notifications', 'modules',
     })
     _STRING_ONLY_KEYS = frozenset({
         'users', 'password', 'role', 'label', 'video_path', 'weights_path',
@@ -42,6 +42,15 @@ class ConfigManager:
     })
 
     def __new__(cls, config_path: Union[str, Path]) -> 'ConfigManager':
+        """
+        Create a new ConfigManager instance.
+
+        Args:
+            config_path: The path to the configuration file.
+
+        Returns:
+            ConfigManager: The ConfigManager instance.
+        """
         with cls._lock:
             if cls._instance is None:
                 cls._instance = super(ConfigManager, cls).__new__(cls)
@@ -59,6 +68,16 @@ class ConfigManager:
 
     @staticmethod
     def _atomic_write_json(path: str, data: Dict[str, Any]) -> None:
+        """
+        Write JSON data to a file atomically.
+
+        Args:
+            path: The path to the file.
+            data: The data to write.
+
+        Returns:
+            None
+        """
         target = Path(path)
         target.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp_path = tempfile.mkstemp(prefix='.cfg_', suffix='.tmp', dir=str(target.parent))
@@ -126,6 +145,13 @@ class ConfigManager:
     def get(self, keys: str, default: Optional[Any] = None) -> Any:
         """
         Returns a value from the config
+
+        Args:
+            keys: The keys to get the value from.
+            default: The default value to return if the key is not found.
+
+        Returns:
+            Any: The value from the config.
         """
         with self._lock:
             keys_list = keys.split('.')
@@ -140,6 +166,13 @@ class ConfigManager:
     def set(self, keys: str, value: Any) -> None:
         """
         Sets a value in the config
+        
+        Args:
+            keys: The keys to set the value for.
+            value: The value to set.
+
+        Returns:
+            None
         """
         with self._lock:
             keys_list = keys.split('.')
@@ -151,6 +184,15 @@ class ConfigManager:
     def delete(self, keys: str) -> None:
         """
         Deletes a value from the config.
+        
+        Args:
+            keys: The keys to delete the value from.
+
+        Returns:
+            None
+
+        Raises:
+            KeyError: If the key is not found in the configuration.
         """
         with self._lock:
             keys_list = keys.split('.')
@@ -165,6 +207,12 @@ class ConfigManager:
     def save_config(self) -> None:
         """
         Save the current configuration to file atomically.
+
+        Returns:
+            None
+
+        Raises:
+            ConfigError: If the configuration cannot be saved.
         """
         with self._lock:
             try:
@@ -174,12 +222,41 @@ class ConfigManager:
                 raise ConfigError(f"Failed to save configuration: {str(e)}")
 
     @staticmethod
+    def _get_module_manager() -> Any | None:
+        """Return the active ModuleManager when running inside a Flask app context."""
+        try:
+            from system.utils.app_context import get_app_context
+            app_context = get_app_context()
+            return app_context.get('module_manager') if app_context else None
+        except (RuntimeError, KeyError, TypeError):
+            return None
+
+    @staticmethod
     def _split_form_key(key: str, current_config: Dict[str, Any]) -> list[str]:
         """
         Split a flattened form key into configuration path segments,
         preserving identifiers containing hyphens (e.g. detection location IDs, usernames).
+
+        Args:
+            key: The key to split.
+            current_config: The current configuration.
+
+        Returns:
+            list[str]: The split key.
         """
         detections = current_config.get('detections')
+        if key.startswith('modules-'):
+            parts = key.split('-')
+            known_module_ids = set(current_config.get('modules', {}).keys())
+            module_manager = ConfigManager._get_module_manager()
+            if module_manager:
+                known_module_ids.update(
+                    item['id'] for item in module_manager.list_modules()
+                )
+            if len(parts) >= 3 and parts[1] in known_module_ids:
+                return ['modules', parts[1]] + parts[2:]
+        if key.startswith('detection_default-modules-'):
+            return ['detection_default', 'modules'] + key[len('detection_default-modules-'):].split('-')
         if isinstance(detections, dict) and key.startswith('detections-'):
             rest = key[len('detections-'):]
             for loc in sorted(detections.keys(), key=len, reverse=True):
@@ -219,7 +296,7 @@ class ConfigManager:
             try:
                 current_config = self.read_config()
 
-            # Pre-process structured class form entries
+                # Pre-process structured class form entries
                 # e.g. detections-<loc>-classes-<id>-name and detections-<loc>-classes-<id>-enabled
                 structured_classes = {}
                 for key in list(form_data.keys()):
@@ -236,7 +313,11 @@ class ConfigManager:
                                 structured_classes[prefix_path][cls_id]['name'] = str(form_data[key])
                             elif parts[-1] == 'enabled':
                                 val = form_data[key]
-                                is_on = (val in (True, 'true', 'on', '1', 1) if not isinstance(val, str) else val.lower() in ('true', 'on', '1'))
+                                is_on = (
+                                    val in (
+                                        True, 'true', 'on', '1', 1
+                                    ) if not isinstance(val, str) else val.lower() in ('true', 'on', '1')
+                                )
                                 structured_classes[prefix_path][cls_id]['enabled'] = is_on
 
                 for key, value in form_data.items():
@@ -252,13 +333,29 @@ class ConfigManager:
                         continue
 
                     current_level = current_config
-
                     for part in keys[:-1]:
                         current_level = current_level.setdefault(part, {})
 
+                    module_field_type = None
+                    module_manager = self._get_module_manager()
+                    if module_manager and len(keys) >= 4:
+                        if keys[0] == 'modules' and keys[2] == 'settings':
+                            module_field_type = module_manager.settings_registry.field_type(
+                                keys[1], keys[3], 'module'
+                            )
+                        elif keys[0] == 'detections' and len(keys) >= 5 and keys[2] == 'modules':
+                            module_field_type = module_manager.settings_registry.field_type(
+                                keys[3], keys[4], 'camera'
+                            )
+                        elif keys[0] == 'detection_default' and len(keys) >= 4 and keys[1] == 'modules':
+                            module_field_type = module_manager.settings_registry.field_type(
+                                keys[2], keys[3], 'camera_default'
+                            )
+
                     is_string_field = (
-                        keys[0] in self._STRING_ONLY_KEYS
-                        or keys[-1] in self._STRING_ONLY_KEYS
+                            keys[0] in self._STRING_ONLY_KEYS
+                            or keys[-1] in self._STRING_ONLY_KEYS
+                            or module_field_type in ('text', 'textarea', 'select')
                     )
                     if isinstance(value, str) and not is_string_field:
                         try:
@@ -283,7 +380,9 @@ class ConfigManager:
                         elif not value:
                             value = ['polling', 'websocket']
 
-                    if keys and (keys[-1] in ('indicator_detected_color', 'indicator_counted_color') or keys[-1].endswith('_color')):
+                    if keys and (
+                            keys[-1] in ('indicator_detected_color', 'indicator_counted_color') or keys[-1].endswith(
+                        '_color')):
                         try:
                             from system.utils.validators import normalize_color_value
                             value = normalize_color_value(value, label=keys[-1])
@@ -325,7 +424,8 @@ class ConfigManager:
                             if ftype != 'select' and 'options' in fcfg:
                                 fcfg.pop('options', None)
                             new_name = fcfg.get('name')
-                            if new_name and new_name != fname and isinstance(new_name, str) and re.match(r'^[a-zA-Z0-9_]+$', new_name):
+                            if new_name and new_name != fname and isinstance(new_name, str) and re.match(
+                                    r'^[a-zA-Z0-9_]+$', new_name):
                                 cf_dict[new_name] = cf_dict.pop(fname)
 
                 if 'form' in current_config and isinstance(current_config['form'], dict):
@@ -340,6 +440,26 @@ class ConfigManager:
 
                 validate_config(current_config, self._config_path, raise_on_error=True,
                                 supported_model_types=get_supported_architectures)
+                module_manager = self._get_module_manager()
+                if module_manager:
+                    # Required settings belong to enabled modules only. Disabled
+                    # modules may be configured later and must not block saving
+                    # unrelated application settings.
+                    module_configs = current_config.get('modules', {})
+                    enabled_module_ids = {
+                        module_id
+                        for module_id, module_config in module_configs.items()
+                        if isinstance(module_config, dict)
+                           and module_config.get('enabled') is True
+                    } if isinstance(module_configs, dict) else set()
+                    module_errors = module_manager.validate_settings(
+                        current_config, module_ids=enabled_module_ids
+                    )
+                    if module_errors:
+                        raise InvalidConfigError(
+                            "Module settings validation failed:\n" + "\n".join(module_errors),
+                            errors={'validation_errors': module_errors},
+                        )
                 self._config = current_config
                 try:
                     self.save_config()

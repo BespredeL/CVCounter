@@ -60,6 +60,7 @@
                 start: {{ url_for('counters.start_count', location=location)|tojson }},
                 pause: {{ url_for('counters.pause_count', location=location)|tojson }},
                 capture: {{ url_for('counters.save_capture', location=location)|tojson }},
+                moduleEvents: {{ url_for('counters.counter_module_events', location=location)|tojson }},
             },
         };
     </script>

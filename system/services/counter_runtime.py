@@ -86,6 +86,7 @@ def init_object_detector(location: str):
                 socketio=socketio,
                 event_sink=NotificationEventSink(NotificationManager(socketio=socketio, location=location)),
                 store=DatabaseCountStore(db_manager),
+                module_manager=context.get('module_manager'),
                 video_path=detector_config['video_path'],
                 weights=detector_config.get('weights_path'),
                 counting_areas=detector_config.get('counting_areas'),
@@ -182,7 +183,15 @@ def _capture_counter_preview_on_start(location: str) -> int | None:
 
 
 def _schedule_counter_preview_capture(location: str) -> None:
-    """Capture dashboard preview in the background (must not block HTTP)."""
+    """
+    Capture dashboard preview in the background (must not block HTTP).
+
+    Args:
+        location (str): The location of the counter.
+
+    Returns:
+        None
+    """
     app = current_app._get_current_object()
 
     def _worker() -> None:
@@ -330,7 +339,15 @@ def live_counter_counts(location: str) -> dict:
 
 
 def start_counters_for_locations(locations_list: list[str]) -> None:
-    """Initialize ObjectCounter instances and start threads for each location."""
+    """
+    Initialize ObjectCounter instances and start threads for each location.
+
+    Args:
+        locations_list (list[str]): The list of locations to start counters for.
+
+    Returns:
+        None
+    """
     context = get_app_context()
     object_counters = context['object_counters']
     thread_manager = context['thread_manager']
@@ -366,7 +383,15 @@ def counter_status(location: str) -> str:
 
 
 def start_counting(location: str) -> None:
-    """Resume inference on an already initialized counter and record telemetry."""
+    """
+    Resume inference on an already initialized counter and record telemetry.
+
+    Args:
+        location (str): The location of the counter.
+
+    Returns:
+        None
+    """
     context = get_app_context()
     context['object_counters'][location].start()
     get_telemetry().track('counter_started', {'location': location})
@@ -401,7 +426,15 @@ def set_pause(counter, action: str | None = None) -> bool:
 
 
 def reset_counts(location: str) -> dict:
-    """Reset in-memory counts for a running counter and return the live payload."""
+    """
+    Reset in-memory counts for a running counter and return the live payload.
+
+    Args:
+        location (str): The location of the counter.
+
+    Returns:
+        dict: The live payload.
+    """
     context = get_app_context()
     counter = context['object_counters'][location]
     counter.reset_count(location=location)
@@ -410,7 +443,15 @@ def reset_counts(location: str) -> dict:
 
 
 def stop_counter(location: str) -> None:
-    """Stop the worker thread, drop the counter, and record telemetry."""
+    """
+    Stop the worker thread, drop the counter, and record telemetry.
+
+    Args:
+        location (str): The location of the counter.
+
+    Returns:
+        None
+    """
     context = get_app_context()
     object_counters = context['object_counters']
     thread_manager = context['thread_manager']

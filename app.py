@@ -13,12 +13,14 @@ import system.utils.ultralytics_home
 
 try:
     import colorama
+
     colorama.init()
 except Exception:
     if os.name == 'nt':
         os.system('')
 
 from system.app_factory import create_app
+
 
 # --------------------------------------------------------------------------------
 # Server run

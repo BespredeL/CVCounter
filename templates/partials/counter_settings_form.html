@@ -5,9 +5,16 @@
       action="{{ url_for('counters.counter_settings_save', location=location) }}"
       data-location="{{ location }}">
     <div class="cv-form-panel counter-settings-form__panel">
-        {% for sub_key, sub_value in detection.items() %}
+        {% for sub_key, sub_value in detection.items() if sub_key != 'modules' %}
             {{ forms.generate_form_fields(sub_key, sub_value, 'detections-' ~ location ~ '-') }}
         {% endfor %}
+        {% if module_settings.camera_fields %}
+            <div class="cv-form-section mt-3">
+                <h6 class="fw-semibold fs-6 mb-3">{{ trans('Module settings') }}</h6>
+                {% set fields = module_settings.camera_fields %}
+                {% include 'partials/module_settings_fields.html' %}
+            </div>
+        {% endif %}
     </div>
     {% if available_models %}
         <datalist id="available-models-datalist">

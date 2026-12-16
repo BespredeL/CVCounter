@@ -54,6 +54,9 @@ class ObjectCounter:
             None
         """
 
+        # Optional module manager; frame publication is a no-op when no modules subscribe.
+        self.module_manager = kwargs.get('module_manager')
+
         # Init synchronization lock
         self._lock: threading.RLock = threading.RLock()
         self._generation: int = 0
@@ -168,12 +171,22 @@ class ObjectCounter:
 
     @property
     def lock(self) -> threading.RLock:
-        """Synchronization lock protecting shared counter state."""
+        """
+        Synchronization lock protecting shared counter state.
+
+        Returns:
+            threading.RLock: The synchronization lock.
+        """
         return self._lock
 
     @property
     def generation(self) -> int:
-        """Monotonically increasing generation version for tracking resets."""
+        """
+        Monotonically increasing generation version for tracking resets.
+
+        Returns:
+            int: The generation version.
+        """
         with self._lock:
             return self._generation
 
@@ -186,6 +199,9 @@ class ObjectCounter:
             copy: If True, copies the buffer for safe isolation.
                   If False (used by CounterLoop), transfers ownership of an
                   already-owned, freshly-rendered frame without an extra copy.
+
+        Returns:
+            None
         """
         with self._lock:
             if value is None:
@@ -195,7 +211,12 @@ class ObjectCounter:
 
     @property
     def frame(self) -> np.ndarray | None:
-        """Latest annotated frame produced by the counter loop (isolated copy)."""
+        """
+        Latest annotated frame produced by the counter loop (isolated copy).
+
+        Returns:
+            np.ndarray | None: The latest annotated frame.
+        """
         with self._lock:
             if self._frame is not None:
                 return self._frame.copy()
@@ -203,10 +224,27 @@ class ObjectCounter:
 
     @frame.setter
     def frame(self, value: np.ndarray | None) -> None:
+        """
+        Set the current annotated frame.
+
+        Args:
+            value: The frame to store.
+            copy: If True, copies the buffer for safe isolation.
+                  If False (used by CounterLoop), transfers ownership of an
+                  already-owned, freshly-rendered frame without an extra copy.
+
+        Returns:
+            None
+        """
         self.set_frame(value, copy=True)
 
     def get_annotated_frame(self) -> Optional[np.ndarray]:
-        """Return an independent copy of the latest annotated frame under lock."""
+        """
+        Return an independent copy of the latest annotated frame under lock.
+
+        Returns:
+            Optional[np.ndarray]: The latest annotated frame.
+        """
         return self.frame
 
     # ------------------------------------------------------------------
@@ -331,6 +369,9 @@ class ObjectCounter:
 
         Args:
             force (bool): Emit even when the payload is unchanged.
+
+        Returns:
+            None
         """
         should_emit = False
         with self._lock:
@@ -594,9 +635,6 @@ class ObjectCounter:
         Reuses the latest frame from the counter loop to avoid a second
         read/decode from the same capture device.
 
-        Args:
-            None
-
         Returns:
             Optional[np.ndarray]: BGR frame or None if unavailable.
         """
@@ -705,27 +743,39 @@ class ObjectCounter:
     ) -> dict:
         """
         Start periodic background frame capturing.
+
+        Args:
+            interval_sec (float): The interval in seconds.
+            max_frames (int): The maximum number of frames to capture.
+            target_dataset (Optional[str]): The target dataset name.
+            split (str): The dataset split.
+
+        Returns:
+            dict: The status of the interval capture.
         """
         return self.capture.start_interval(interval_sec, max_frames, target_dataset, split)
 
     def stop_interval_capture(self) -> dict:
         """
         Stop periodic background frame capturing.
+
+        Returns:
+            dict: The status of the interval capture.
         """
         return self.capture.stop_interval()
 
     def get_interval_capture_status(self) -> dict:
         """
         Get status of periodic background frame capturing.
+
+        Returns:
+            dict: The status of the interval capture.
         """
         return self.capture.status()
 
     def cleanup(self) -> None:
         """
         Cleaning resources
-
-        Args:
-            None
 
         Returns:
             None
@@ -799,6 +849,9 @@ class ObjectCounter:
 
         A track threshold of 0 follows the model confidence. ByteTrack also
         associates boxes between the low threshold and that confident threshold.
+
+        Returns:
+            Sort | BYTETracker: The tracker selected for this camera.
         """
         if self.tracker_name == 'bytetrack':
             track_thresh = self.tracker_track_thresh
@@ -819,7 +872,12 @@ class ObjectCounter:
 
     @property
     def indicator_mode(self) -> str:
-        """Indicator style currently drawn — the live setting, not a copy."""
+        """
+        Indicator style currently drawn — the live setting, not a copy.
+
+        Returns:
+            str: The indicator mode.
+        """
         with self._lock:
             return self.settings.indicator_mode
 

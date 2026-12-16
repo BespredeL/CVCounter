@@ -140,9 +140,26 @@
                 <div id="collapse-{{ field_id }}" class="collapse cv-camera-card__collapse">
                     <div class="card-body p-3 cv-camera-card__body">
                         <div class="cv-form-section__body">
-                            {% for sub_key, sub_value in value.items() %}
+                            {% for sub_key, sub_value in value.items() if sub_key != 'modules' %}
                                 {{ generate_form_fields(sub_key, sub_value, field_id ~ '-', depth + 1) }}
                             {% endfor %}
+                            {% set camera_module_cards = module_settings.camera_fields_by_id.get(key, []) if module_settings is defined else [] %}
+                            {% if camera_module_cards %}
+                                <section class="cv-camera-modules">
+                                    {% for module_card in camera_module_cards %}
+                                        <section class="cv-camera-module-card" data-module-id="{{ module_card.module_id }}">
+                                            <div class="cv-camera-module-card__header">
+                                                <h3 class="cv-camera-module-card__title">{{ module_card.title }}</h3>
+                                                <span class="cv-camera-module-card__badge">{{ trans('Module settings') }}</span>
+                                            </div>
+                                            <div class="cv-camera-module-card__body">
+                                                {% set fields = module_card.fields %}
+                                                {% include 'partials/module_settings_fields.html' %}
+                                            </div>
+                                        </section>
+                                    {% endfor %}
+                                </section>
+                            {% endif %}
                         </div>
                     </div>
                 </div>

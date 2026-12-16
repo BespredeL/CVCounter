@@ -41,6 +41,9 @@ class CounterLoop:
         Args:
             counter (ObjectCounter): The counter whose source, model and collaborators
                 this loop drives.
+
+        Returns:
+            None
         """
         self.counter = counter
 
@@ -100,6 +103,16 @@ class CounterLoop:
                 else:
                     with counter._lock:
                         self.cached_frame = frame
+
+                    # Publish the original source frame before any drawing or mutation.
+                    # Broker errors are contained so extensions cannot interrupt counting.
+                    if counter.module_manager is not None:
+                        try:
+                            counter.module_manager.publish_frame(
+                                counter.location, frame, timestamp=time.time()
+                            )
+                        except Exception:
+                            pass
 
                     if counter.stream.watching:
                         proc_frame = self.process(frame)
@@ -279,6 +292,13 @@ class CounterLoop:
     def _evict_inactive_queue(counter: ObjectCounter, active_rids: set[int]) -> None:
         """
         Bounded queue eviction protecting active objects in frame and debounce window.
+
+        Args:
+            counter (ObjectCounter): The counter whose total objects queue to evict.
+            active_rids (set[int]): The set of active object IDs.
+
+        Returns:
+            None
         """
         excess = len(counter._total_objects_queue) - counter._max_tracked_history
         if excess > 0:
@@ -296,8 +316,11 @@ class CounterLoop:
         """
         Extract motion state from track history.
 
+        Args:
+            history (deque | None): The history of the track.
+
         Returns:
-            (is_moving, (norm_dx, norm_dy)): True if displacement >= 10.0 px, and normalized unit direction vector.
+            tuple[bool, tuple[float, float]]: True if displacement >= 10.0 px, and normalized unit direction vector.
         """
         if not history or len(history) < 2:
             return False, (0.0, 0.0)
@@ -328,6 +351,16 @@ class CounterLoop:
 
         Prevents false-merging of sequential objects (e.g. cars following in a lane,
         conveyor items) by rejecting upstream followers and age-exceeded moving tracks.
+
+        Args:
+            box1 (tuple[int, int, int, int]): The first bounding box.
+            center1 (tuple[int, int]): The center of the first bounding box.
+            box2 (tuple[int, int, int, int]): The second bounding box.
+            center2 (tuple[int, int]): The center of the second bounding box.
+            is_moving (bool): True if the object is moving.
+            motion_vec (tuple[float, float]): The motion vector of the object.
+            dt (int): The number of frames elapsed.
+            max_moving_dt (int): The maximum number of frames elapsed for a moving object.
 
         Returns:
             float: Score in range [0.0, 1.0], where > 0.0 indicates a spatial match.
@@ -548,10 +581,7 @@ class CounterLoop:
                         zone = counting_areas[zone_idx] if zone_idx < len(counting_areas) else None
                         direction = zone.get('direction', 'any') if zone else 'any'
 
-                        is_valid_direction = direction_matches(
-                            (cx, cy), counter._track_history[rid], direction
-                        )
-
+                        is_valid_direction = direction_matches((cx, cy), counter._track_history[rid], direction)
                         if is_valid_direction:
                             counter.total_objects.add(rid)
                             counter._total_objects_queue.append(rid)

@@ -14,11 +14,11 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from flask_socketio import SocketIO
-
     from system.core.object_counter import ObjectCounter
     from system.managers.config_manager import ConfigManager
     from system.managers.database_manager import DatabaseManager
     from system.managers.thread_manager import ThreadManager
+    from system.modules.manager import ModuleManager
 
 
 @dataclass
@@ -52,6 +52,7 @@ class AppRuntime:
     db_manager: DatabaseManager
     object_counters: dict[str, ObjectCounter] = field(default_factory=dict)
     thread_manager: ThreadManager | None = None
+    module_manager: ModuleManager | None = None
     lock: Lock = field(default_factory=Lock)
     users: dict[str, Any] = field(default_factory=dict)
     socketio: SocketIO | None = None
@@ -114,4 +115,3 @@ class AppRuntime:
             return self[key]
         except KeyError:
             return default
-

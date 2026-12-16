@@ -714,11 +714,6 @@ const CounterPage = {
         });
     },
 
-    /**
-     * Initialize the single counter page.
-     *
-     * @returns {void}
-     */
     initialize() {
         const options = this.options();
         if (!options?.location || !options?.urls) {
