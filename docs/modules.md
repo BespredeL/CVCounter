@@ -78,6 +78,7 @@ A minimal manifest:
 | settings_schema | Declarative settings and counter fields.                                                                            |
 | assets          | Explicit CSS/JS allow-list.                                                                                         |
 | ui              | Module-owned HTML components.                                                                                       |
+| routes          | Optional Flask Blueprint or factory (`package.module:bp`) mounted under `/modules/<id>`.                            |
 
 Treat id as immutable after release: it is used in configuration, events, translations, and template namespaces.
 Unsupported capability strings are descriptive unless the core implements an integration for them.
@@ -297,8 +298,24 @@ renders only when the module is enabled and the file exists inside its templates
 
 Templates use the normal Jinja request context and autoescaping. Avoid safe for user or event data. Templates are
 trusted server-side code, not a sandbox. Loader paths are registered at app startup: changing the manifest or templates
-requires an application restart. Enable/disable changes visibility without rebuilding the loader. Current slots are
-global base-template slots, not page-specific camera/report/counter slots.
+requires an application restart. Enable/disable changes visibility without rebuilding the loader. current slots are global base-template slots, not page-specific camera/report/counter slots.
+
+## Module routes
+
+A module can expose its own Flask routes by declaring `"routes": "modules.<id>.routes:bp"` (or a factory function returning a `flask.Blueprint`) in `manifest.json`:
+
+    # modules/example/routes.py
+    from flask import Blueprint, jsonify
+    from system.auth import login_required
+
+    bp = Blueprint("example", __name__)
+
+    @bp.route("/status", methods=["GET"])
+    @login_required
+    def status():
+        return jsonify({"ok": True})
+
+All module blueprints are mounted at startup under `/modules/<id>` (for example `/modules/example/status`) with an isolated blueprint name `module_<id>`. Requests to disabled modules automatically return `404`. Route handlers must explicitly apply authentication (`@login_required` or `@api_key_required`) and avoid `/modules/<id>/assets/...`, which is reserved for declared static assets. Changes to `routes` require an application restart.
 
 ## Installation and operation
 

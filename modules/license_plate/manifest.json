@@ -4,6 +4,7 @@
     "version": "0.2.0",
     "api_version": 1,
     "entrypoint": "modules.license_plate.module:LicensePlateModule",
+    "routes": "modules.license_plate.routes:bp",
     "capabilities": [
         "frame_consumer",
         "recognition",

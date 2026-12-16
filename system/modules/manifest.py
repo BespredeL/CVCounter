@@ -40,6 +40,7 @@ class ModuleManifest:
     settings_schema: Mapping[str, Any] = field(default_factory=dict)
     assets: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     ui_components: tuple[Mapping[str, str], ...] = ()
+    routes: str | None = None
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> ModuleManifest:
@@ -160,6 +161,12 @@ class ModuleManifest:
                 "placement": placement,
             })
 
+        routes = data.get("routes")
+        if routes is not None and (not isinstance(routes, str) or not _ENTRYPOINT_RE.fullmatch(routes)):
+            raise ValueError(
+                f"Module '{module_id}': 'routes' must use 'python.module:BlueprintOrFactory' syntax"
+            )
+
         return cls(
             id=module_id,
             name=name.strip(),
@@ -175,4 +182,5 @@ class ModuleManifest:
             settings_schema=dict(settings_schema),
             assets=assets,
             ui_components=tuple(ui_components),
+            routes=routes,
         )

@@ -31,6 +31,7 @@ class ModuleManager:
         self.frame_broker = frame_broker or FrameBroker()
         self.settings_registry = ModuleSettingsRegistry()
         self.event_bus = EventBus()
+        self.route_errors: dict[str, str] = {}
 
     def discover(self) -> dict[str, ModuleDescriptor]:
         self._modules = self.registry.discover()
@@ -101,6 +102,58 @@ class ModuleManager:
                     "template": f"module_ui/{module_id}/{component['template']}",
                 })
         return components
+
+    def register_blueprints(self, app: Any) -> dict[str, str]:
+        """Import and mount manifest-declared Flask blueprints under /modules/<id>."""
+        import importlib
+        import inspect
+
+        from flask import Blueprint, abort
+
+        self.route_errors = {}
+        for module_id, descriptor in sorted(self._modules.items()):
+            routes_spec = descriptor.manifest.routes
+            if not routes_spec:
+                continue
+            try:
+                module_path, separator, attribute = routes_spec.partition(":")
+                if not separator:
+                    raise ValueError(f"Invalid routes target: {routes_spec}")
+                imported = importlib.import_module(module_path)
+                target = getattr(imported, attribute)
+                if isinstance(target, Blueprint):
+                    blueprint = target
+                elif callable(target):
+                    params = [
+                        p for p in inspect.signature(target).parameters.values()
+                        if p.kind in (
+                            inspect.Parameter.POSITIONAL_ONLY,
+                            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                            inspect.Parameter.VAR_POSITIONAL,
+                        )
+                    ]
+                    blueprint = target(self) if params else target()
+                else:
+                    raise TypeError(f"Routes target '{routes_spec}' must be a Blueprint or factory")
+                if not isinstance(blueprint, Blueprint):
+                    raise TypeError(f"Routes target '{routes_spec}' did not return a Flask Blueprint")
+
+                if not getattr(blueprint, "_cv_module_guard_attached", False):
+                    @blueprint.before_request
+                    def _require_enabled_module(_mid: str = module_id) -> None:
+                        if not self.is_enabled(_mid):
+                            abort(404)
+
+                    blueprint._cv_module_guard_attached = True
+
+                app.register_blueprint(
+                    blueprint,
+                    url_prefix=f"/modules/{module_id}",
+                    name=f"module_{module_id}",
+                )
+            except Exception as exc:
+                self.route_errors[module_id] = str(exc)
+        return dict(self.route_errors)
 
     def counter_data_fields(self, camera_id: str) -> list[dict[str, Any]]:
         """Return safe counter form fields declared by enabled modules for one camera."""

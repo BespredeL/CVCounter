@@ -235,7 +235,7 @@ def create_app(config_path: str = "config/config.json", test_config: dict = None
     setup_auth(app_context, app=_app)
 
     # Register blueprints
-    register_blueprints(_app)
+    register_blueprints(_app, _module_manager)
 
     # Register error handlers
     register_error_handlers(_app, app_context)
@@ -383,12 +383,13 @@ def register_template_helpers(app: Flask, context: dict):
         )
 
 
-def register_blueprints(app: Flask):
+def register_blueprints(app: Flask, module_manager: ModuleManager | None = None):
     """
     Register all application blueprints.
 
     Args:
         app (Flask): Flask application instance
+        module_manager (ModuleManager, optional): Module manager for extension routes
 
     Returns:
         None
@@ -399,6 +400,11 @@ def register_blueprints(app: Flask):
     app.register_blueprint(settings_bp)
     app.register_blueprint(datasets_bp)
     app.register_blueprint(api_v1_bp)
+    if module_manager is not None:
+        route_errors = module_manager.register_blueprints(app)
+        for module_id, error in route_errors.items():
+            from system.utils.logger import Logger
+            Logger().warning(f"Module '{module_id}' routes skipped: {error}")
 
 
 def register_error_handlers(app: Flask, context: dict):
