@@ -11,9 +11,7 @@ import secrets
 from datetime import datetime, timezone
 from functools import wraps
 from typing import Any, Dict, Optional, Tuple
-
 from flask import current_app, g, jsonify, request
-
 from system.utils.app_context import get_app_context
 
 ROLE_HIERARCHY: Dict[str, int] = {
@@ -24,7 +22,12 @@ ROLE_HIERARCHY: Dict[str, int] = {
 
 
 def _get_api_config() -> Dict[str, Any]:
-    """Retrieve API configuration dictionary from application context."""
+    """
+    Retrieve API configuration dictionary from application context.
+    
+    Returns:
+        Dict[str, Any]: API configuration dictionary
+    """
     try:
         context = get_app_context()
         config = context.get('config')
@@ -109,8 +112,8 @@ def generate_api_key(name: str, role: str = 'read', prefix: str = 'cvc') -> Dict
     }
 
 
-def validate_api_key(key: Optional[str], required_role: str = 'read') -> Tuple[
-    bool, Optional[Dict[str, Any]], Optional[str]]:
+def validate_api_key(key: Optional[str],
+                     required_role: str = 'read') -> Tuple[bool, Optional[Dict[str, Any]], Optional[str]]:
     """
     Validate provided API key against configured keys and required role.
     

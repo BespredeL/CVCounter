@@ -280,6 +280,13 @@ def migrate_onboarding(config_data: Dict[str, Any], in_place: bool = True) -> Tu
 
     New installs receive onboarding from config.example (install_seed). When the block is
     missing entirely, treat the config as an upgrade and mark onboarding completed.
+    
+    Args:
+        config_data (dict): The configuration data to migrate.
+        in_place (bool): If True, modifies the dictionary in-place; otherwise deep-copies.
+
+    Returns:
+        tuple[dict, bool]: (Migrated configuration dictionary, was_migrated boolean).
     """
     if not isinstance(config_data, dict):
         return config_data, False
@@ -303,4 +310,3 @@ def migrate_onboarding(config_data: Dict[str, Any], in_place: bool = True) -> Tu
     }
     _logger.info("[OnboardingMigrator] Marked onboarding as completed for upgraded configuration.")
     return cfg, True
-

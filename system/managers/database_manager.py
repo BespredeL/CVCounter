@@ -87,6 +87,9 @@ class DatabaseManager:
         Provide a transactional scope around a series of operations.
         Automatically commits on successful exit or rolls back on exception,
         and always ensures the session is closed.
+
+        Returns:
+            Iterator[Session]: A context manager for the session.
         """
         session: Session = self.create_session()
         try:
@@ -100,7 +103,16 @@ class DatabaseManager:
 
     @staticmethod
     def _parse_json(value: Optional[str], default: Any = None) -> Any:
-        """Safely parse JSON string, returning default if invalid or empty."""
+        """
+        Safely parse JSON string, returning default if invalid or empty.
+
+        Args:
+            value (Optional[str]): The value to parse.
+            default (Any): The default value to return if the value is invalid or empty.
+
+        Returns:
+            Any: The parsed value.
+        """
         if not value:
             return default
         try:
@@ -110,7 +122,15 @@ class DatabaseManager:
 
     @staticmethod
     def _serialize_json(value: Any) -> Optional[str]:
-        """Serialize data structure to JSON string, or None if value is None."""
+        """
+        Serialize data structure to JSON string, or None if value is None.
+
+        Args:
+            value (Any): The value to serialize.
+
+        Returns:
+            Optional[str]: The serialized value.
+        """
         if value is None:
             return None
         return json.dumps(value)

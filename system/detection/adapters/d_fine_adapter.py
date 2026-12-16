@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 # ! python3
 
+# Developed by: Aleksandr Kireev
+# Website: https://bespredel.name
+
 """
 D-FINE (Distribution Refinement DETR) Adapter for CVCounter.
 Provides integration with Peterande/D-FINE real-time object detection
@@ -41,6 +44,16 @@ class DFINEAdapter(IDetector):
         return self.model is not None or self._onnx_session is not None
 
     def load(self, weights: str, **kwargs) -> None:
+        """
+        Load a D-FINE model.
+
+        Args:
+            weights (str): The path to the weights file.
+            **kwargs: The keyword arguments.
+
+        Returns:
+            None
+        """
         self.weights = weights
         self.confidence_threshold = float(kwargs.get("confidence", kwargs.get("conf", 0.4)))
         self.device = str(kwargs.get("device", "cpu")).lower()
@@ -99,6 +112,15 @@ class DFINEAdapter(IDetector):
             raise ModelLoadingError(f"Failed to load D-FINE checkpoint from '{weights}': {e}") from e
 
     def _load_onnx(self, weights_path: str) -> None:
+        """
+        Load a D-FINE model from ONNX.
+
+        Args:
+            weights_path (str): The path to the weights file.
+
+        Returns:
+            None
+        """
         from system.detection.backends.onnx import ONNXSession
         from system.detection.metadata import extract_model_classes
         session = ONNXSession()
@@ -113,6 +135,12 @@ class DFINEAdapter(IDetector):
             pass
 
     def unload(self) -> None:
+        """
+        Unload the D-FINE model.
+
+        Returns:
+            None
+        """
         self.model = None
         if self._onnx_session is not None:
             self._onnx_session.unload()
@@ -126,6 +154,15 @@ class DFINEAdapter(IDetector):
             pass
 
     def configure(self, **kwargs) -> None:
+        """
+        Configure the D-FINE model.
+
+        Args:
+            **kwargs: The keyword arguments.
+
+        Returns:
+            None
+        """
         if "confidence" in kwargs or "conf" in kwargs:
             self.confidence_threshold = float(kwargs.get("confidence", kwargs.get("conf", self.confidence_threshold)))
         if "device" in kwargs:
@@ -140,9 +177,21 @@ class DFINEAdapter(IDetector):
                 self.input_size = (int(insz[0]), int(insz[1]))
 
     def get_classes(self) -> dict[int, str]:
+        """
+        Get the classes of the D-FINE model.
+
+        Returns:
+            dict[int, str]: The classes of the D-FINE model.
+        """
         return dict(self.classes_map)
 
     def get_model_info(self) -> ModelInfo:
+        """
+        Get the information of the D-FINE model.
+
+        Returns:
+            ModelInfo: The information of the D-FINE model.
+        """
         return ModelInfo(
             architecture="d_fine",
             model_name=Path(self.weights).stem if self.weights else f"dfine_{self.variant}",
@@ -163,6 +212,16 @@ class DFINEAdapter(IDetector):
         )
 
     def predict(self, image: np.ndarray, **kwargs) -> DetectionFrameResult:
+        """
+        Predict the objects in the image.
+
+        Args:
+            image (np.ndarray): The image to predict.
+            **kwargs: The keyword arguments.
+
+        Returns:
+            DetectionFrameResult: The result of the prediction.
+        """
         if not self.is_loaded():
             raise ModelNotFoundError("D-FINE model is not loaded")
 
@@ -295,7 +354,16 @@ class DFINEAdapter(IDetector):
     model_info = get_model_info
 
     def export_onnx(self, output_path: str, input_size: Optional[tuple[int, int]] = None) -> str:
-        """Export loaded D-FINE PyTorch model to ONNX."""
+        """
+        Export loaded D-FINE PyTorch model to ONNX.
+
+        Args:
+            output_path (str): The path to the output file.
+            input_size (Optional[tuple[int, int]]): The input size.
+
+        Returns:
+            str: The path to the output file.
+        """
         if self.model is None or not hasattr(self.model, "eval"):
             raise RuntimeError("Cannot export: D-FINE PyTorch model is not loaded")
 
@@ -316,4 +384,3 @@ class DFINEAdapter(IDetector):
             dynamic_axes={"images": {0: "batch"}, "boxes": {0: "batch"}, "scores": {0: "batch"}},
         )
         return str(out)
-

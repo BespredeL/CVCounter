@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 # ! python3
 
+# Developed by: Aleksandr Kireev
+# Website: https://bespredel.name
+
 """
 ONNX Runtime session manager with dynamic Execution Provider resolution and graceful fallback.
 """
@@ -24,10 +27,16 @@ class ONNXSession:
     hardware telemetry, and automatic fallback from GPU/accelerators to CPU.
     """
 
-    def __init__(
-        self,
-        intra_op_threads: int = 4,
-    ) -> None:
+    def __init__(self, intra_op_threads: int = 4) -> None:
+        """
+        Initialize the ONNXSession object.
+
+        Args:
+            intra_op_threads (int): The number of intra-op threads.
+
+        Returns:
+            None
+        """
         self._intra_op_threads = intra_op_threads
         self._session = None
         self._input_names: list[str] = []
@@ -38,32 +47,62 @@ class ONNXSession:
 
     @property
     def is_loaded(self) -> bool:
-        """True if the ONNX Runtime session is initialized."""
+        """
+        Check if the ONNX Runtime session is initialized.
+
+        Returns:
+            bool: True if the ONNX Runtime session is initialized.
+        """
         return self._session is not None
 
     @property
     def active_provider(self) -> Optional[str]:
-        """Name of the execution provider actively used by the session."""
+        """
+        Get the name of the execution provider actively used by the session.
+
+        Returns:
+            Optional[str]: The name of the execution provider actively used by the session.
+        """
         return self._active_provider
 
     @property
     def input_names(self) -> list[str]:
-        """Names of model inputs."""
+        """
+        Get the names of the model inputs.
+
+        Returns:
+            list[str]: The names of the model inputs.
+        """
         return list(self._input_names)
 
     @property
     def output_names(self) -> list[str]:
-        """Names of model outputs."""
+        """
+        Get the names of the model outputs.
+
+        Returns:
+            list[str]: The names of the model outputs.
+        """
         return list(self._output_names)
 
     @property
     def input_shapes(self) -> list[list[Any]]:
-        """Input tensor shapes declared in model metadata."""
+        """
+        Get the input tensor shapes declared in model metadata.
+
+        Returns:
+            list[list[Any]]: The input tensor shapes declared in model metadata.
+        """
         return list(self._input_shapes)
 
     @property
     def custom_metadata(self) -> dict[str, str]:
-        """Custom metadata key-value pairs stored inside the ONNX model."""
+        """
+        Get the custom metadata key-value pairs stored inside the ONNX model.
+
+        Returns:
+            dict[str, str]: The custom metadata key-value pairs stored inside the ONNX model.
+        """
         if self._session is None:
             return {}
         try:
@@ -72,10 +111,10 @@ class ONNXSession:
             return {}
 
     def load(
-        self,
-        weights: Union[str, Path],
-        device: Optional[str] = None,
-        providers: Optional[Sequence[str]] = None,
+            self,
+            weights: Union[str, Path],
+            device: Optional[str] = None,
+            providers: Optional[Sequence[str]] = None,
     ) -> None:
         """
         Load an ONNX model file and initialize InferenceSession.
@@ -85,9 +124,8 @@ class ONNXSession:
             device: Optional device identifier ('cpu', 'cuda', 'cuda:0', etc.).
             providers: Optional explicit list of execution provider names.
 
-        Raises:
-            ModelNotFoundError: If the weights file does not exist.
-            ModelLoadingError: If session creation fails across all candidate providers.
+        Returns:
+            None
         """
         import onnxruntime as ort
 
@@ -113,7 +151,8 @@ class ONNXSession:
                 session = ort.InferenceSession(
                     self._weights_path,
                     sess_options=sess_options,
-                    providers=[prov, "CPUExecutionProvider"] if prov != "CPUExecutionProvider" else ["CPUExecutionProvider"],
+                    providers=[prov, "CPUExecutionProvider"] if prov != "CPUExecutionProvider" else [
+                        "CPUExecutionProvider"],
                 )
                 actual_providers = session.get_providers()
                 selected_provider = actual_providers[0] if actual_providers else prov
@@ -136,7 +175,12 @@ class ONNXSession:
         self._input_shapes = [inp.shape for inp in session.get_inputs()]
 
     def unload(self) -> None:
-        """Release session resources and clear tensor metadata."""
+        """
+        Release session resources and clear tensor metadata.
+
+        Returns:
+            None
+        """
         self._session = None
         self._active_provider = None
         self._input_names.clear()
@@ -171,17 +215,35 @@ class ONNXSession:
 
     # Compatibility alias for predict()
     def predict(self, inputs: Union[ndarray, Dict[str, ndarray]], **kwargs: Any) -> List[ndarray]:
-        """Forward alias for run()."""
+        """
+        Forward alias for run().
+
+        Args:
+            inputs: Either a single 4D numpy array for the primary input,
+                    or a mapping of input names to numpy arrays.
+            **kwargs: The keyword arguments.
+
+        Returns:
+            List[ndarray]: Raw output tensors produced by the ONNX graph.
+        """
         return self.run(inputs)
 
     @staticmethod
     def _resolve_candidates(
-        configured_providers: Optional[Sequence[str]],
-        device: Optional[str],
-        available_providers: Sequence[str],
+            configured_providers: Optional[Sequence[str]],
+            device: Optional[str],
+            available_providers: Sequence[str],
     ) -> List[str]:
         """
         Determine prioritized list of candidate execution providers.
+
+        Args:
+            configured_providers: The configured providers.
+            device: The device.
+            available_providers: The available providers.
+
+        Returns:
+            List[str]: The prioritized list of candidate execution providers.
         """
         candidates: List[str] = []
 
@@ -205,4 +267,3 @@ class ONNXSession:
 
 
 __all__ = ["ONNXSession"]
-

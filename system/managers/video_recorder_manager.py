@@ -40,6 +40,19 @@ class VideoRecorderManager:
             scale: int = 100,
             quality: int = 80,
     ) -> None:
+        """
+        Initialize the VideoRecorderManager.
+
+        Args:
+            location (str): The location of the video recorder.
+            base_path (Optional[str]): The base path for the video recordings.
+            fps (float): The requested FPS.
+            scale (int): The scale percentage.
+            quality (int): The quality of the video.
+
+        Returns:
+            None
+        """
         self.location: str = location
         self.base_path: str = base_path or self.DEFAULT_RECORDING_PATH
         self.requested_fps: float = fps if fps and fps > 0 else 0
@@ -65,9 +78,6 @@ class VideoRecorderManager:
         """
         Whether the background recording thread is currently running.
 
-        Args:
-            None
-
         Returns:
             bool: True if recording thread is alive.
         """
@@ -76,9 +86,6 @@ class VideoRecorderManager:
     def start(self) -> None:
         """
         Start a background recording thread.
-        
-        Args:
-            None
 
         Returns:
             None
@@ -95,9 +102,6 @@ class VideoRecorderManager:
     def stop(self) -> None:
         """
         Stop recording and save the current file.
-        
-        Args:
-            None
 
         Returns:
             None
@@ -141,9 +145,6 @@ class VideoRecorderManager:
     def _run(self) -> None:
         """
         The main loop of the background write thread.
-        
-        Args:
-            None
 
         Returns:
             None
@@ -245,9 +246,6 @@ class VideoRecorderManager:
         """
         Discard all pending frames so the next recording session starts clean.
 
-        Args:
-            None
-
         Returns:
             None
         """
@@ -260,9 +258,6 @@ class VideoRecorderManager:
     def _ensure_recording_dir(self) -> str:
         """
         Ensure the recording directory exists.
-        
-        Args:
-            None
 
         Returns:
             str: The recording directory
@@ -281,9 +276,6 @@ class VideoRecorderManager:
     def _release_writer(self) -> None:
         """
         Release the VideoWriter.
-        
-        Args:
-            None
 
         Returns:
             None

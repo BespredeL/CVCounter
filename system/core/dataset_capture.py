@@ -48,11 +48,16 @@ class DatasetCapture:
             source_frame: Callable[[], np.ndarray | None],
     ) -> None:
         """
+        Initialize the DatasetCapture object.
+
         Args:
             settings (CounterSettings): Live configuration; the dataset block is read per call.
             logger (Logger): Where write failures are reported.
             config_manager (ConfigManager): Resolves relative dataset paths to the project.
             source_frame (Callable): Returns the raw frame an instant capture should store.
+
+        Returns:
+            None
         """
         self.settings = settings
         self.logger = logger
@@ -69,12 +74,22 @@ class DatasetCapture:
 
     @property
     def dataset(self) -> dict:
-        """The dataset_create block of this location, read live from the settings."""
+        """
+        The dataset_create block of this location, read live from the settings.
+
+        Returns:
+            dict: The dataset configuration.
+        """
         return self.settings.dataset
 
     @property
     def dataset_enabled(self) -> bool:
-        """Whether frames should be sampled into the dataset while counting."""
+        """
+        Whether frames should be sampled into the dataset while counting.
+
+        Returns:
+            bool: True if frames should be sampled into the dataset while counting.
+        """
         return bool(self.dataset.get('enable', False))
 
     def save_capture(self, target_dataset: str | None = None, split: str = 'inbox') -> str | None:
@@ -123,6 +138,15 @@ class DatasetCapture:
     ) -> dict:
         """
         Start periodic background frame capturing.
+
+        Args:
+            interval_sec (float): The interval in seconds.
+            max_frames (int): The maximum number of frames to capture.
+            target_dataset (str | None): The target dataset name.
+            split (str): The dataset split.
+
+        Returns:
+            dict: The status of the interval capture.
         """
         lock = getattr(self, '_interval_lock', None)
         if lock is None:
@@ -141,6 +165,9 @@ class DatasetCapture:
     def stop_interval(self) -> dict:
         """
         Stop periodic background frame capturing.
+
+        Returns:
+            dict: The status of the interval capture.
         """
         lock = getattr(self, '_interval_lock', None)
         if lock is None:
@@ -151,6 +178,12 @@ class DatasetCapture:
             return self._status_unlocked()
 
     def _status_unlocked(self) -> dict:
+        """
+        Get the status of the interval capture.
+
+        Returns:
+            dict: The status of the interval capture.
+        """
         return {
             'active': bool(self.active),
             'count': int(self.count),
@@ -163,6 +196,9 @@ class DatasetCapture:
     def status(self) -> dict:
         """
         Get status of periodic background frame capturing.
+
+        Returns:
+            dict: The status of the interval capture.
         """
         lock = getattr(self, '_interval_lock', None)
         if lock is None:

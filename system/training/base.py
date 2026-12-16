@@ -67,7 +67,12 @@ class TrainingRequest:
 
     @property
     def run_name(self) -> str:
-        """Stable artifact name for this request."""
+        """
+        Stable artifact name for this request.
+
+        Returns:
+            str: The stable artifact name.
+        """
         return (self.config_name or self.dataset_name).removesuffix('.yaml')
 
 
@@ -116,19 +121,45 @@ class BaseTrainingProvider(ABC):
         return resolve_provider_training_paths(self.id, project_root)
 
     def models_dir(self, project_root: Optional[Path | str] = None) -> Path:
-        """Directory holding the starting checkpoints of this provider."""
+        """
+        Directory holding the starting checkpoints of this provider.
+
+        Args:
+            project_root (Optional[Path | str]): Project root override
+
+        Returns:
+            Path: The models directory.
+        """
         return self.directories(project_root)[1]
 
     def runs_dir(self, project_root: Optional[Path | str] = None) -> Path:
-        """Directory holding the training artifacts of this provider."""
+        """
+        Directory holding the training artifacts of this provider.
+
+        Args:
+            project_root (Optional[Path | str]): Project root override
+
+        Returns:
+            Path: The runs directory.
+        """
         return self.directories(project_root)[2]
 
     def curated_models(self) -> dict[str, Any]:
-        """Return the provider's downloadable start checkpoints by filename."""
+        """
+        Return the provider's downloadable start checkpoints by filename.
+
+        Returns:
+            dict[str, Any]: The curated models.
+        """
         return getattr(self, "BASE_MODELS", {})
 
     def base_models(self) -> list[dict[str, Any]]:
-        """Return the base checkpoints this provider can start from."""
+        """
+        Return the base checkpoints this provider can start from.
+
+        Returns:
+            list[dict[str, Any]]: The base models.
+        """
         models_dir = self.models_dir()
         catalog: list[dict[str, Any]] = []
         curated = self.curated_models()
@@ -142,7 +173,8 @@ class BaseTrainingProvider(ABC):
             shared_dir = self.models_dir().parent.parent / "models"
             if shared_dir.is_dir():
                 for p in sorted(shared_dir.glob("*.*")):
-                    if p.is_file() and p.name not in installed_files and p.suffix.lower() in (".pth", ".pt", ".onnx", ".engine"):
+                    if p.is_file() and p.name not in installed_files and p.suffix.lower() in (".pth", ".pt", ".onnx",
+                                                                                              ".engine"):
                         installed_files[p.name] = p
         except Exception:
             pass
@@ -292,6 +324,4 @@ class BaseTrainingProvider(ABC):
         Returns:
             Path: The exported artifact
         """
-        raise NotImplementedError(
-            f"Provider '{self.id}' does not implement '{export_format}' export"
-        )
+        raise NotImplementedError(f"Provider '{self.id}' does not implement '{export_format}' export")

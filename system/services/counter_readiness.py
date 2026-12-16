@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 # ! python3
 
+# Developed by: Aleksandr Kireev
+# Website: https://bespredel.name
+
+
 """Counter setup status and readiness checks (composes existing diagnostics)."""
 
 from __future__ import annotations
@@ -16,9 +20,16 @@ from system.utils.runtimes import resolve_bundles_for_inference
 
 
 def counter_uses_collection_mode(cam_cfg: Dict[str, Any], config_path: Optional[str] = None) -> bool:
-    """True only when the user did not choose a model.
-
+    """
+    True only when the user did not choose a model.
     A filled weights path means inference was requested, even if the file is not on disk yet.
+
+    Args:
+        cam_cfg (dict): The camera configuration.
+        config_path (Optional[str]): The configuration path.
+
+    Returns:
+        bool: True if the counter uses collection mode, False otherwise.
     """
     del config_path
     if not isinstance(cam_cfg, dict):
@@ -33,6 +44,17 @@ def counter_uses_collection_mode(cam_cfg: Dict[str, Any], config_path: Optional[
 
 
 def compute_setup_status(location: str, cam_cfg: Dict[str, Any], config_manager: Any) -> str:
+    """
+    Compute the setup status for a counter.
+
+    Args:
+        location (str): The location of the counter.
+        cam_cfg (dict): The camera configuration.
+        config_manager (Any): The configuration manager.
+
+    Returns:
+        str: The setup status.
+    """
     if str(cam_cfg.get("setup_status") or "").strip().lower() == "template":
         return "template"
     video_path = str(cam_cfg.get("video_path") or "").strip()
@@ -61,6 +83,15 @@ def compute_setup_status(location: str, cam_cfg: Dict[str, Any], config_manager:
 
 
 def build_setup_status_map(config_manager: Any) -> Dict[str, str]:
+    """
+    Build the setup status map.
+
+    Args:
+        config_manager (Any): The configuration manager.
+
+    Returns:
+        Dict[str, str]: The setup status map.
+    """
     detections = config_manager.get("detections") or {}
     if not isinstance(detections, dict):
         return {}
@@ -72,12 +103,22 @@ def build_setup_status_map(config_manager: Any) -> Dict[str, str]:
 
 
 def validate_counter_readiness(
-    cam_cfg: Dict[str, Any],
-    *,
-    target_mode: str = "count",
-    inference_intent: Optional[str] = None,
+        cam_cfg: Dict[str, Any],
+        *,
+        target_mode: str = "count",
+        inference_intent: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Pre-flight checklist for one counter configuration dict."""
+    """
+    Pre-flight checklist for one counter configuration dict.
+
+    Args:
+        cam_cfg (dict): The camera configuration.
+        target_mode (str): The target mode.
+        inference_intent (Optional[str]): The inference intent.
+
+    Returns:
+        Dict[str, Any]: The counter readiness.
+    """
     checks: List[Dict[str, Any]] = []
     mode = (target_mode or "count").strip().lower()
     intent = str(inference_intent or cam_cfg.get("inference_intent") or "").strip()
@@ -85,9 +126,9 @@ def validate_counter_readiness(
     weights_path = str(cam_cfg.get("weights_path") or "").strip()
     model_type = str(cam_cfg.get("model_type") or "").strip().lower()
     collection = (
-        not weights_path
-        and model_type in ("", "auto", "none", "preview")
-        and (mode == "collection" or not intent_requires_inference(intent))
+            not weights_path
+            and model_type in ("", "auto", "none", "preview")
+            and (mode == "collection" or not intent_requires_inference(intent))
     )
 
     from system.utils.i18n import trans as translate
@@ -98,7 +139,9 @@ def validate_counter_readiness(
             "id": "video_source",
             "status": "warning" if is_optional else "error",
             "title": translate("Video source"),
-            "details": translate("No video source configured (can be added later in Settings)") if is_optional else translate("Video source is not configured"),
+            "details": translate(
+                "No video source configured (can be added later in Settings)") if is_optional else translate(
+                "Video source is not configured"),
             "critical": not is_optional,
         })
     else:
@@ -244,6 +287,16 @@ def validate_counter_readiness(
 
 
 def filter_doctor_checks(report: Dict[str, Any], include_ids: Optional[List[str]] = None) -> List[Dict[str, Any]]:
+    """
+    Filter the doctor checks.
+
+    Args:
+        report (dict): The report.
+        include_ids (Optional[list[str]]): The include IDs.
+
+    Returns:
+        list[dict]: The filtered doctor checks.
+    """
     checks = report.get("checks") or []
     if not include_ids:
         return list(checks)
@@ -252,12 +305,24 @@ def filter_doctor_checks(report: Dict[str, Any], include_ids: Optional[List[str]
 
 
 def build_onboarding_readiness(
-    config_manager: Any,
-    *,
-    scenario: Optional[str] = None,
-    location: Optional[str] = None,
-    runtime_context: Optional[Dict[str, Any]] = None,
+        config_manager: Any,
+        *,
+        scenario: Optional[str] = None,
+        location: Optional[str] = None,
+        runtime_context: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
+    """
+    Build the onboarding readiness.
+
+    Args:
+        config_manager (Any): The configuration manager.
+        scenario (Optional[str]): The scenario.
+        location (Optional[str]): The location.
+        runtime_context (Optional[dict]): The runtime context.
+
+    Returns:
+        dict: The onboarding readiness.
+    """
     from system.utils.telemetry import get_telemetry
 
     doctor = get_telemetry().run_system_doctor(runtime_context or {})

@@ -42,11 +42,16 @@ class MjpegBroadcaster:
             keep_alive: Callable[[], bool],
     ) -> None:
         """
+        Initialize the MjpegBroadcaster object.
+
         Args:
             settings (CounterSettings): Live configuration; scale and quality are read
                 per frame, so a settings change applies to the next encode.
             logger (Logger): Where encode failures are reported.
             keep_alive (Callable[[], bool]): False once the counter loop has to end.
+
+        Returns:
+            None
         """
         self.settings = settings
         self.logger = logger
@@ -169,6 +174,9 @@ class MjpegBroadcaster:
 
         JPEG of a 1080p frame takes 30–50 ms. Doing that on the counting thread
         keeps the camera reader from publishing the next picture.
+
+        Returns:
+            None
         """
         if self._encode_thread is not None:
             return
@@ -181,7 +189,12 @@ class MjpegBroadcaster:
         self._encode_thread.start()
 
     def _encode_worker(self) -> None:
-        """Encode the latest queued preview frame without blocking detection."""
+        """
+        Encode the latest queued preview frame without blocking detection.
+
+        Returns:
+            None
+        """
         while self.keep_alive():
             try:
                 frame = self._encode_queue.get(timeout=self.ENCODE_POLL_TIMEOUT)

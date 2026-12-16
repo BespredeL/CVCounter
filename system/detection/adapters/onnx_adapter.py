@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 # ! python3
 
+# Developed by: Aleksandr Kireev
+# Website: https://bespredel.name
+
 """
 Generic ONNX Runtime Detector Adapter for CVCounter.
 Provides standalone IDetector implementation over ONNX models with dynamic
@@ -48,11 +51,21 @@ class GenericONNXAdapter(IDetector):
         self.manifest: Optional[Any] = None
 
     def is_loaded(self) -> bool:
-        """Check if ONNX session is loaded."""
+        """
+        Check if ONNX session is loaded.
+
+        Returns:
+            bool: True if the ONNX session is loaded.
+        """
         return self.session.is_loaded
 
     def model_info(self) -> ModelInfo:
-        """Return standardized runtime model metadata."""
+        """
+        Return standardized runtime model metadata.
+
+        Returns:
+            ModelInfo: The model information.
+        """
         path_obj = Path(self.weights_path) if self.weights_path else None
         model_name = path_obj.stem if path_obj else "onnx"
 
@@ -75,6 +88,13 @@ class GenericONNXAdapter(IDetector):
     def load_model(self, weights: Union[str, Path], **kwargs: Any) -> None:
         """
         Load an ONNX model, inspect its inputs/outputs, and parse contracts.
+
+        Args:
+            weights (Union[str, Path]): The path to the weights file.
+            **kwargs: The keyword arguments.
+
+        Returns:
+            None
         """
         path = Path(weights)
         if not path.is_file():
@@ -122,7 +142,12 @@ class GenericONNXAdapter(IDetector):
                     self.input_size = (inp_shape[3], inp_shape[2])
 
     def unload(self) -> None:
-        """Release session resources."""
+        """
+        Release session resources.
+
+        Returns:
+            None
+        """
         self.session.unload()
         self.weights_path = None
         self.classes_map.clear()
@@ -131,6 +156,13 @@ class GenericONNXAdapter(IDetector):
     def detect(self, image: ndarray, **kwargs: Any) -> DetectionFrameResult:
         """
         Run inference on frame through ONNXSession and parse outputs.
+
+        Args:
+            image (ndarray): The image to run inference on.
+            **kwargs: The keyword arguments.
+
+        Returns:
+            DetectionFrameResult: The result of the inference.
         """
         if not self.session.is_loaded:
             raise ModelNotFoundError("ONNX model is not loaded")

@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 # ! python3
 
+# Developed by: Aleksandr Kireev
+# Website: https://bespredel.name
+
 """
 RTMDet (Real-time Models for Object Detection) Adapter for CVCounter.
 Provides integration with OpenMMLab MMDetection and MMDeploy ONNX models.
@@ -38,9 +41,25 @@ class RTMDetAdapter(IDetector):
         self._onnx_session = None
 
     def is_loaded(self) -> bool:
+        """
+        Check if the RTMDet model is loaded.
+
+        Returns:
+            bool: True if the RTMDet model is loaded.
+        """
         return self.model is not None or self._onnx_session is not None
 
     def load(self, weights: str, **kwargs) -> None:
+        """
+        Load the RTMDet model.
+
+        Args:
+            weights (str): The path to the weights file.
+            **kwargs: The keyword arguments.
+
+        Returns:
+            None
+        """
         self.weights = weights
         self.config_path = kwargs.get("config_path", kwargs.get("model_config_path"))
         self.confidence_threshold = float(kwargs.get("confidence", kwargs.get("conf", 0.4)))
@@ -94,6 +113,15 @@ class RTMDetAdapter(IDetector):
             raise ModelLoadingError(f"Failed to load RTMDet model: {e}") from e
 
     def _load_onnx(self, weights_path: str) -> None:
+        """
+        Load the RTMDet model from ONNX.
+
+        Args:
+            weights_path (str): The path to the weights file.
+
+        Returns:
+            None
+        """
         from system.detection.backends.onnx import ONNXSession
         session = ONNXSession()
         session.load(weights_path, device=self.device)
@@ -101,6 +129,12 @@ class RTMDetAdapter(IDetector):
         self.backend = "onnx"
 
     def unload(self) -> None:
+        """
+        Unload the RTMDet model.
+
+        Returns:
+            None
+        """
         self.model = None
         if self._onnx_session is not None:
             self._onnx_session.unload()
@@ -114,6 +148,15 @@ class RTMDetAdapter(IDetector):
             pass
 
     def configure(self, **kwargs) -> None:
+        """
+        Configure the RTMDet model.
+
+        Args:
+            **kwargs: The keyword arguments.
+
+        Returns:
+            None
+        """
         if "confidence" in kwargs or "conf" in kwargs:
             self.confidence_threshold = float(kwargs.get("confidence", kwargs.get("conf", self.confidence_threshold)))
         if "device" in kwargs:
@@ -128,9 +171,21 @@ class RTMDetAdapter(IDetector):
                 self.input_size = (int(insz[0]), int(insz[1]))
 
     def get_classes(self) -> dict[int, str]:
+        """
+        Get the classes of the RTMDet model.
+
+        Returns:
+            dict[int, str]: The classes of the RTMDet model.
+        """
         return dict(self.classes_map)
 
     def get_model_info(self) -> ModelInfo:
+        """
+        Get the information of the RTMDet model.
+
+        Returns:
+            ModelInfo: The information of the RTMDet model.
+        """
         return ModelInfo(
             architecture="rtmdet",
             model_name=Path(self.weights).stem if self.weights else f"rtmdet_{self.variant}",
@@ -152,6 +207,16 @@ class RTMDetAdapter(IDetector):
         )
 
     def predict(self, image: np.ndarray, **kwargs) -> DetectionFrameResult:
+        """
+        Predict the objects in the image.
+
+        Args:
+            image (np.ndarray): The image to predict.
+            **kwargs: The keyword arguments.
+
+        Returns:
+            DetectionFrameResult: The result of the prediction.
+        """
         if not self.is_loaded():
             raise ModelNotFoundError("RTMDet model is not loaded")
 
@@ -239,4 +304,3 @@ class RTMDetAdapter(IDetector):
     load_model = load
     detect = predict
     model_info = get_model_info
-

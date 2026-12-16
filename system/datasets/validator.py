@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 # ! python3
 
+# Developed by: Aleksandr Kireev
+# Website: https://bespredel.name
+
 """
 Comprehensive Dataset Validator for CVCounter.
 Validates COCO JSON and YOLO TXT datasets for structural integrity, coordinate validity,
@@ -52,6 +55,12 @@ class ValidationReport:
         return sum(1 for i in self.issues if i.severity == "warning")
 
     def to_dict(self) -> dict[str, Any]:
+        """
+        Convert the validation report to a dictionary.
+
+        Returns:
+            dict[str, Any]: The validation report as a dictionary.
+        """
         return {
             'dataset_name': self.dataset_name,
             'dataset_format': self.dataset_format,
@@ -69,6 +78,15 @@ class ValidationReport:
         }
 
     def to_json(self, indent: int = 2) -> str:
+        """
+        Convert the validation report to a JSON string.
+
+        Args:
+            indent (int): The number of spaces to indent the JSON.
+
+        Returns:
+            str: The validation report as a JSON string.
+        """
         return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
 
 
@@ -76,9 +94,28 @@ class DatasetValidator:
     """Validates datasets against computer vision best practices and training standards."""
 
     def __init__(self, check_images_loadable: bool = True) -> None:
+        """
+        Initialize the DatasetValidator object.
+
+        Args:
+            check_images_loadable (bool): Whether to check if images can be loaded.
+
+        Returns:
+            None
+        """
         self.check_images_loadable = check_images_loadable
 
     def validate(self, dataset_path: str | Path, dataset_format: Optional[str] = None) -> ValidationReport:
+        """
+        Validate a dataset.
+
+        Args:
+            dataset_path (str | Path): The path to the dataset.
+            dataset_format (Optional[str]): The format of the dataset.
+
+        Returns:
+            ValidationReport: The validation report.
+        """
         path = Path(dataset_path)
         if not path.exists():
             report = ValidationReport(
@@ -98,6 +135,15 @@ class DatasetValidator:
             return self._validate_yolo(path)
 
     def _detect_format(self, path: Path) -> str:
+        """
+        Detect the format of a dataset.
+
+        Args:
+            path (Path): The path to the dataset.
+
+        Returns:
+            str: The format of the dataset.
+        """
         if path.is_file() and path.suffix.lower() == ".json":
             return "coco"
         if (path / "annotations").is_dir():
@@ -107,6 +153,15 @@ class DatasetValidator:
         return "yolo"
 
     def _validate_yolo(self, path: Path) -> ValidationReport:
+        """
+        Validate a YOLO formatted dataset.
+
+        Args:
+            path (Path): The path to the dataset.
+
+        Returns:
+            ValidationReport: The validation report.
+        """
         dataset_name = path.name
         issues: list[ValidationIssue] = []
         classes_found: set[int] = set()
@@ -189,7 +244,7 @@ class DatasetValidator:
                                 ValidationIssue(
                                     severity="error",
                                     category="invalid_annotation",
-                                    message=f"Invalid format line {line_idx+1} in {label_file.name}: '{line}'",
+                                    message=f"Invalid format line {line_idx + 1} in {label_file.name}: '{line}'",
                                     file_path=str(label_file),
                                 )
                             )
@@ -203,7 +258,7 @@ class DatasetValidator:
                                 ValidationIssue(
                                     severity="error",
                                     category="invalid_annotation",
-                                    message=f"Non-numeric values in line {line_idx+1}: {line}",
+                                    message=f"Non-numeric values in line {line_idx + 1}: {line}",
                                     file_path=str(label_file),
                                 )
                             )
@@ -282,6 +337,15 @@ class DatasetValidator:
         )
 
     def _validate_coco(self, path: Path) -> ValidationReport:
+        """
+        Validate a COCO formatted dataset.
+
+        Args:
+            path (Path): The path to the dataset.
+
+        Returns:
+            ValidationReport: The validation report.
+        """
         dataset_name = path.name
         issues: list[ValidationIssue] = []
         total_annotations = 0
@@ -410,6 +474,12 @@ class DatasetValidator:
     def _extract_sequence_prefix(self, stem: str) -> str:
         """
         Extract sequence identifier from filename (e.g. 'cam1_0042' -> 'cam1', 'videoA_frame10' -> 'videoA').
+
+        Args:
+            stem (str): The stem of the filename.
+
+        Returns:
+            str: The sequence identifier.
         """
         # Match trailing digits or frame numbers
         match = re.match(r"^(.*?)[_ -]*(?:\d+|frame\d+|seq\d+)$", stem, re.IGNORECASE)
@@ -418,7 +488,15 @@ class DatasetValidator:
         return stem.lower()
 
     def _check_leakage(self, split_stems: dict[str, set[str]]) -> tuple[bool, list[str]]:
-        """Check whether common sequence identifiers cross train and val/test splits."""
+        """
+        Check whether common sequence identifiers cross train and val/test splits.
+
+        Args:
+            split_stems (dict[str, set[str]]): The stems of the split images.
+
+        Returns:
+            tuple[bool, list[str]]: The leakage detected and the details.
+        """
         details: list[str] = []
         splits = list(split_stems.keys())
         for i in range(len(splits)):
@@ -432,4 +510,3 @@ class DatasetValidator:
                     )
 
         return len(details) > 0, details
-

@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 # ! python3
 
+# Developed by: Aleksandr Kireev
+# Website: https://bespredel.name
+
+
 """Postprocessing and tensor parsing utilities for object detection models."""
 
 from typing import Iterable, List, Optional, Sequence, Tuple
@@ -13,10 +17,10 @@ ParsedDetections = Tuple[ndarray, ndarray, ndarray]  # (boxes_xyxy, confidences,
 
 
 def filter_by_classes(
-    boxes_xyxy: ndarray,
-    confidences: ndarray,
-    classes: ndarray,
-    classes_list: Optional[Iterable[int]] = None,
+        boxes_xyxy: ndarray,
+        confidences: ndarray,
+        classes: ndarray,
+        classes_list: Optional[Iterable[int]] = None,
 ) -> ParsedDetections:
     """
     Filter detections by an allowed list of class IDs.
@@ -62,10 +66,10 @@ def box_iou(box: ndarray, boxes: ndarray) -> ndarray:
 
 
 def nms_boxes(
-    boxes_xyxy: ndarray,
-    confidences: ndarray,
-    classes: ndarray,
-    iou_threshold: float,
+        boxes_xyxy: ndarray,
+        confidences: ndarray,
+        classes: ndarray,
+        iou_threshold: float,
 ) -> ParsedDetections:
     """
     Non-Maximum Suppression (NMS) for multiclass bounding boxes.
@@ -141,7 +145,15 @@ def nms_boxes(
 
 
 def _xywh_to_xyxy(boxes: ndarray) -> ndarray:
-    """Convert [cx, cy, w, h] boxes to [x1, y1, x2, y2]."""
+    """
+    Convert [cx, cy, w, h] boxes to [x1, y1, x2, y2].
+
+    Args:
+        boxes: The boxes to convert.
+
+    Returns:
+        ndarray: The converted boxes.
+    """
     center_x, center_y, width, height = boxes[:, 0], boxes[:, 1], boxes[:, 2], boxes[:, 3]
     x1 = center_x - width / 2.0
     y1 = center_y - height / 2.0
@@ -151,7 +163,15 @@ def _xywh_to_xyxy(boxes: ndarray) -> ndarray:
 
 
 def _looks_like_xyxy(boxes: ndarray) -> bool:
-    """Decide whether raw head columns already hold corner coordinates."""
+    """
+    Decide whether raw head columns already hold corner coordinates.
+
+    Args:
+        boxes: The boxes to check.
+
+    Returns:
+        bool: True if the boxes look like xyxy, False otherwise.
+    """
     if len(boxes) == 0:
         return True
     if float(np.max(boxes[:, 2:4])) <= 2.0:
@@ -161,7 +181,16 @@ def _looks_like_xyxy(boxes: ndarray) -> bool:
 
 
 def _convert_boxes(boxes: ndarray, box_format: str) -> ndarray:
-    """Convert box matrix to xyxy layout according to box_format."""
+    """
+    Convert box matrix to xyxy layout according to box_format.
+
+    Args:
+        boxes: The boxes to convert.
+        box_format: The format to convert the boxes to.
+
+    Returns:
+        ndarray: The converted boxes.
+    """
     if box_format == 'cxcywh':
         return _xywh_to_xyxy(boxes)
     if box_format not in ('xyxy', 'auto'):
@@ -172,10 +201,10 @@ def _convert_boxes(boxes: ndarray, box_format: str) -> ndarray:
 
 
 def scale_boxes_to_image(
-    boxes_xyxy: ndarray,
-    input_size: Tuple[int, int],
-    image_shape: Tuple[int, int, int],
-    resize: str = 'letterbox',
+        boxes_xyxy: ndarray,
+        input_size: Tuple[int, int],
+        image_shape: Tuple[int, int, int],
+        resize: str = 'letterbox',
 ) -> ndarray:
     """
     Scale detection bounding boxes from model input canvas back to original image space.
@@ -218,7 +247,15 @@ def scale_boxes_to_image(
 
 
 def _merge_outputs(outputs: List[ndarray]) -> ndarray:
-    """Concatenate multiple YOLO feature-map tensors along anchor axis."""
+    """
+    Concatenate multiple YOLO feature-map tensors along anchor axis.
+
+    Args:
+        outputs: The outputs to merge.
+
+    Returns:
+        ndarray: The merged outputs.
+    """
     flat: List[ndarray] = []
     for tensor in outputs:
         if tensor.ndim == 4:
@@ -229,12 +266,23 @@ def _merge_outputs(outputs: List[ndarray]) -> ndarray:
 
 
 def _parse_yolo_matrix(
-    prediction: ndarray,
-    confidence: float,
-    has_objectness: bool = False,
-    box_format: str = 'auto',
+        prediction: ndarray,
+        confidence: float,
+        has_objectness: bool = False,
+        box_format: str = 'auto',
 ) -> ParsedDetections:
-    """Parse single-frame prediction matrix into boxes, confidences and class IDs."""
+    """
+    Parse single-frame prediction matrix into boxes, confidences and class IDs.
+
+    Args:
+        prediction: The prediction matrix to parse.
+        confidence: The confidence threshold.
+        has_objectness: Whether the prediction has objectness.
+        box_format: The format to convert the boxes to.
+
+    Returns:
+        ParsedDetections: (boxes_xyxy, confidences, classes).
+    """
     matrix = prediction[:, 5:] if has_objectness else prediction[:, 4:]
     classes = np.argmax(matrix, axis=1).astype(np.int32)
     confidences = matrix[np.arange(len(matrix)), classes]
@@ -249,17 +297,17 @@ def _parse_yolo_matrix(
 
 
 def parse_yolo_outputs(
-    outputs: list[ndarray] | ndarray,
-    confidence: float,
-    iou: float,
-    input_size: Tuple[int, int],
-    image_shape: Tuple[int, int, int],
-    classes_list: Optional[Iterable[int]] = None,
-    is_end2end: Optional[bool] = None,
-    box_format: str = 'auto',
-    box_coordinates: str = 'auto',
-    has_objectness: bool = False,
-    resize: str = 'letterbox',
+        outputs: list[ndarray] | ndarray,
+        confidence: float,
+        iou: float,
+        input_size: Tuple[int, int],
+        image_shape: Tuple[int, int, int],
+        classes_list: Optional[Iterable[int]] = None,
+        is_end2end: Optional[bool] = None,
+        box_format: str = 'auto',
+        box_coordinates: str = 'auto',
+        has_objectness: bool = False,
+        resize: str = 'letterbox',
 ) -> ParsedDetections:
     """
     Parse YOLO/RT-DETR-style ONNX outputs into xyxy boxes, scores and class IDs.
@@ -293,10 +341,10 @@ def parse_yolo_outputs(
     # Transpose [channels, anchors] -> [anchors, channels] if needed
     # Raw YOLO anchor grids have many anchors (> 64), whereas e2e outputs have <= 64 columns.
     if (
-        prediction.ndim == 2
-        and prediction.shape[0] < prediction.shape[1]
-        and prediction.shape[0] <= 256
-        and prediction.shape[1] > 64
+            prediction.ndim == 2
+            and prediction.shape[0] < prediction.shape[1]
+            and prediction.shape[0] <= 256
+            and prediction.shape[1] > 64
     ):
         prediction = prediction.transpose(1, 0)
 
@@ -335,14 +383,21 @@ def parse_yolo_outputs(
 
 
 def _select_detr_pair(
-    outputs: List[ndarray],
-    output_names: Optional[Sequence[str]] = None,
+        outputs: List[ndarray],
+        output_names: Optional[Sequence[str]] = None,
 ) -> Tuple[ndarray, ndarray]:
-    """Split DETR runtime outputs into (logits, boxes)."""
+    """
+    Split DETR runtime outputs into (logits, boxes).
+
+    Args:
+        outputs: The outputs to split.
+        output_names: The output names.
+
+    Returns:
+        Tuple[ndarray, ndarray]: The split outputs.
+    """
     if len(outputs) != 2:
-        raise ValueError(
-            f"detr_outputs expects two tensors (class logits and boxes), got {len(outputs)}"
-        )
+        raise ValueError(f"detr_outputs expects two tensors (class logits and boxes), got {len(outputs)}")
 
     names = list(output_names) if output_names and len(output_names) == len(outputs) else []
     if names:
@@ -359,28 +414,38 @@ def _select_detr_pair(
 
 
 def _detr_squeeze_batch(tensor: ndarray) -> ndarray:
-    """Drop leading batch dimension of DETR tensor."""
+    """
+    Drop leading batch dimension of DETR tensor.
+
+    Args:
+        tensor: The tensor to squeeze.
+
+    Returns:
+        ndarray: The squeezed tensor.
+    """
     squeezed = np.squeeze(tensor)
     if squeezed.ndim == 3:
-        raise ValueError(
-            f"detr_outputs handles single-frame batches only, got batch of {squeezed.shape[0]}"
-        )
+        raise ValueError(f"detr_outputs handles single-frame batches only, got batch of {squeezed.shape[0]}")
     if squeezed.ndim != 2:
         raise ValueError(f"detr_outputs expected a per-query matrix, got shape {squeezed.shape}")
     return squeezed
 
 
-def _detr_class_scores(
-    logits: ndarray,
-    num_classes: Optional[int],
-    score_activation: str = 'auto',
-) -> ndarray:
-    """Turn DETR class logits into per-class probabilities."""
+def _detr_class_scores(logits: ndarray, num_classes: Optional[int], score_activation: str = 'auto') -> ndarray:
+    """
+    Turn DETR class logits into per-class probabilities.
+
+    Args:
+        logits: The logits to convert.
+        num_classes: The number of classes.
+        score_activation: The activation function to use.
+
+    Returns:
+        ndarray: The converted scores.
+    """
     channels = logits.shape[-1]
     if num_classes is not None and channels not in (num_classes, num_classes + 1):
-        raise ValueError(
-            f"detr_outputs got {channels} logit channels for {num_classes} declared classes"
-        )
+        raise ValueError(f"detr_outputs got {channels} logit channels for {num_classes} declared classes")
     has_background = num_classes is not None and channels == num_classes + 1
 
     if score_activation == 'auto':
@@ -400,17 +465,17 @@ def _detr_class_scores(
 
 
 def parse_detr_outputs(
-    outputs: list[ndarray] | ndarray,
-    confidence: float,
-    input_size: Tuple[int, int],
-    image_shape: Tuple[int, int, int],
-    classes_list: Optional[Iterable[int]] = None,
-    num_classes: Optional[int] = None,
-    output_names: Optional[Sequence[str]] = None,
-    box_format: str = 'cxcywh',
-    box_coordinates: str = 'auto',
-    score_activation: str = 'auto',
-    resize: str = 'letterbox',
+        outputs: list[ndarray] | ndarray,
+        confidence: float,
+        input_size: Tuple[int, int],
+        image_shape: Tuple[int, int, int],
+        classes_list: Optional[Iterable[int]] = None,
+        num_classes: Optional[int] = None,
+        output_names: Optional[Sequence[str]] = None,
+        box_format: str = 'cxcywh',
+        box_coordinates: str = 'auto',
+        score_activation: str = 'auto',
+        resize: str = 'letterbox',
 ) -> ParsedDetections:
     """
     Parse DETR/RT-DETR set predictions (class logits plus boxes) into xyxy boxes.
@@ -440,9 +505,7 @@ def parse_detr_outputs(
 
     boxes_xyxy = _convert_boxes(_detr_squeeze_batch(boxes), box_format)
     if boxes_xyxy.shape[0] != len(classes):
-        raise ValueError(
-            f"detr_outputs got {boxes_xyxy.shape[0]} boxes for {len(classes)} class scores"
-        )
+        raise ValueError(f"detr_outputs got {boxes_xyxy.shape[0]} boxes for {len(classes)} class scores")
 
     coordinates = box_coordinates
     if coordinates == 'auto':
@@ -474,4 +537,3 @@ __all__ = [
     "parse_yolo_outputs",
     "parse_detr_outputs",
 ]
-

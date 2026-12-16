@@ -2,8 +2,6 @@
 # ! python3
 
 # Developed by: Aleksandr Kireev
-# Created: 26.03.2024
-# Updated: 25.06.2026
 # Website: https://bespredel.name
 
 import os
@@ -21,7 +19,8 @@ _FFMPEG_ENV_LOCK = threading.Lock()
 
 
 class _HlsFrameGrabber:
-    """Read a live HLS playlist ahead of playback and release frames at the stream rate.
+    """
+    Read a live HLS playlist ahead of playback and release frames at the stream rate.
 
     The playlist starts with several ready segments. Reading them as fast as they
     decode dumps that buffer at once, then the next read waits for a new segment.
@@ -34,6 +33,18 @@ class _HlsFrameGrabber:
             open_capture,
             fps: float,
     ) -> None:
+        """
+        Initialize the _HlsFrameGrabber.
+
+        Args:
+            capture (cv2.VideoCapture): The video capture object.
+            frame (cv2.Mat | None): The initial frame.
+            open_capture (Callable): The function to open the capture.
+            fps (float): The FPS of the video stream.
+
+        Returns:
+            None
+        """
         self._cap: cv2.VideoCapture | None = capture
         self._open_capture = open_capture
         self.frame = frame
@@ -51,6 +62,12 @@ class _HlsFrameGrabber:
         self._thread.start()
 
     def _update(self) -> None:
+        """
+        Update the video stream.
+
+        Returns:
+            None
+        """
         empty_run = 0
         while not self.stopped:
             cap = self._cap
@@ -79,6 +96,12 @@ class _HlsFrameGrabber:
                 time.sleep(1.0)
 
     def _reopen(self) -> None:
+        """
+        Reopen the video stream.
+
+        Returns:
+            None
+        """
         old = self._cap
         self._cap = None
         if old is not None:
@@ -103,7 +126,13 @@ class _HlsFrameGrabber:
             return
         self._cap = cap
 
-    def read(self):
+    def read(self) -> cv2.Mat | None:
+        """
+        Read a frame from the video stream.
+
+        Returns:
+            cv2.Mat | None: The frame.
+        """
         now = time.monotonic()
         with self._space:
             if self._queue and now >= self._next_emit:
@@ -113,10 +142,22 @@ class _HlsFrameGrabber:
         return self.frame
 
     def isOpened(self) -> bool:
+        """
+        Check if the video stream is opened.
+
+        Returns:
+            bool: True if the video stream is opened, False otherwise.
+        """
         cap = self._cap
         return cap is not None and cap.isOpened()
 
     def release(self) -> None:
+        """
+        Release the video stream.
+
+        Returns:
+            None
+        """
         with self._release_lock:
             self.stopped = True
             with self._space:
@@ -132,6 +173,12 @@ class _HlsFrameGrabber:
                     pass
 
     def stop(self) -> None:
+        """
+        Stop the video stream.
+
+        Returns:
+            None
+        """
         self.release()
 
 
@@ -153,6 +200,17 @@ class VideoStreamManager:
             video_fps: float,
             max_reconnect_attempts: int | None = None,
     ) -> None:
+        """
+        Initialize the VideoStreamManager.
+
+        Args:
+            video_stream (str): The video stream source.
+            video_fps (float): The FPS of the video stream.
+            max_reconnect_attempts (int | None): The maximum number of reconnect attempts.
+
+        Returns:
+            None
+        """
         # Init logger
         self.__logger: Logger = Logger()
 
@@ -240,7 +298,12 @@ class VideoStreamManager:
         return False
 
     def reconnect_limit_reached(self) -> bool:
-        """Whether the configured connection attempt limit has been exhausted."""
+        """
+        Whether the configured connection attempt limit has been exhausted.
+
+        Returns:
+            bool: True if the connection attempt limit has been exhausted, False otherwise.
+        """
         return self.__reconnect_count >= self.__max_reconnect_attempts
 
     def start(self) -> None:
@@ -385,6 +448,12 @@ class VideoStreamManager:
             ('rtsp://', 'rtmp://', 'http://', 'https://', 'tcp://'))
 
     def _open_hls_capture(self) -> cv2.VideoCapture:
+        """
+        Open the HLS capture.
+
+        Returns:
+            cv2.VideoCapture: The HLS capture.
+        """
         with _FFMPEG_ENV_LOCK:
             previous_options = os.environ.get('OPENCV_FFMPEG_CAPTURE_OPTIONS')
             os.environ['OPENCV_FFMPEG_CAPTURE_OPTIONS'] = self._HLS_FFMPEG_OPTIONS
@@ -401,6 +470,12 @@ class VideoStreamManager:
                     os.environ['OPENCV_FFMPEG_CAPTURE_OPTIONS'] = previous_options
 
     def _warmup_hls_capture(self):
+        """
+        Warmup the HLS capture.
+
+        Returns:
+            cv2.Mat | None: The warmup frame.
+        """
         deadline = time.time() + self._HLS_WARMUP_TIMEOUT_SEC
         while time.time() < deadline:
             ret, frame = self.__cap.read()
@@ -412,6 +487,12 @@ class VideoStreamManager:
         raise StreamConnectionError(f"Cannot open video stream: {self.__video_stream}")
 
     def _read_hls_frame(self):
+        """
+        Read a frame from the HLS capture.
+
+        Returns:
+            cv2.Mat | None: The frame.
+        """
         for _ in range(self._HLS_READ_RETRIES):
             ret, frame = self.__cap.read()
             if ret and frame is not None:
@@ -420,6 +501,12 @@ class VideoStreamManager:
         return None
 
     def _release_capture(self) -> None:
+        """
+        Release the video capture.
+
+        Returns:
+            None
+        """
         if self.__cap is None:
             return
 
@@ -432,6 +519,12 @@ class VideoStreamManager:
         self.__cap = None
 
     def _capture_is_ready(self) -> bool:
+        """
+        Check if the video capture is ready.
+
+        Returns:
+            bool: True if the video capture is ready, False otherwise.
+        """
         if self.__cap is None:
             return False
         if self.is_hls() or not self.is_stream():
@@ -475,11 +568,17 @@ class VideoStreamManager:
     def get_reconnect_count(self) -> int:
         """
         Returns the number of reconnect attempts.
+
+        Returns:
+            int: The number of reconnect attempts.
         """
         return self.__reconnect_count
 
     def reset_reconnect_count(self) -> None:
         """
         Resets the reconnect attempt count after a successful connection.
+
+        Returns:
+            None
         """
         self.__reconnect_count = 0

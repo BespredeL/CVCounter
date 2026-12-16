@@ -28,10 +28,15 @@ class RecordingControl:
 
     def __init__(self, settings: CounterSettings, logger: Logger) -> None:
         """
+        Initialize the RecordingControl object.
+
         Args:
             settings (CounterSettings): Live configuration for path, fps, scale, quality
                 and the idle timeout.
             logger (Logger): Where recorder failures are reported.
+
+        Returns:
+            None
         """
         self.settings = settings
         self.logger = logger

@@ -38,13 +38,28 @@ class ZoneShapeError(ValueError):
     """A polygon or BGR color could not be parsed. ``index`` is the bad point."""
 
     def __init__(self, reason: str, index: int | None = None) -> None:
+        """
+        Initialize the ZoneShapeError.
+
+        Args:
+            reason (str): The reason for the error.
+            index (int | None): The index of the bad point.
+        """
         self.reason = reason
         self.index = index
         super().__init__(reason)
 
 
 def _as_direction(value: Any) -> str:
-    """Normalize counting direction string."""
+    """
+    Normalize counting direction string.
+
+    Args:
+        value: The value to normalize.
+
+    Returns:
+        str: The normalized counting direction string.
+    """
     clean = str(value or 'any').strip().lower()
     return clean if clean in VALID_ZONE_DIRECTIONS else 'any'
 
@@ -250,9 +265,7 @@ def areas_for_config(areas: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     }
 
 
-def areas_to_runtime(
-        areas: Iterable[Mapping[str, Any]],
-) -> list[dict[str, Any]]:
+def areas_to_runtime(areas: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """
     Convert normalized areas to runtime tuples for ObjectCounter.
 

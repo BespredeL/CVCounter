@@ -41,10 +41,15 @@ class FrameRenderer:
             fps_provider: Callable[[], float],
     ) -> None:
         """
+        Initialize the FrameRenderer object.
+
         Args:
             settings (CounterSettings): Live configuration; read on every draw call.
             label_for (Callable[[int], str]): Human-readable name of a class id.
             fps_provider (Callable[[], float]): Current camera FPS of the stream.
+
+        Returns:
+            None
         """
         self.settings = settings
         self.label_for = label_for
@@ -54,7 +59,12 @@ class FrameRenderer:
 
     @property
     def zones(self) -> list:
-        """Counting zones, falling back to the legacy single polygon."""
+        """
+        Counting zones, falling back to the legacy single polygon.
+
+        Returns:
+            list: The counting zones.
+        """
         return self.settings.counting_areas or [{
             'points': self.settings.counting_area,
             'color': self.settings.counting_area_color,
@@ -63,11 +73,21 @@ class FrameRenderer:
 
     @property
     def mask(self) -> np.ndarray | None:
-        """Zone-index mask built for the last frame shape, or None when unknown."""
+        """
+        Zone-index mask built for the last frame shape, or None when unknown.
+
+        Returns:
+            np.ndarray | None: The zone-index mask.
+        """
         return self._mask
 
     def invalidate_zones(self) -> None:
-        """Forget the cached mask after the zones changed."""
+        """
+        Forget the cached mask after the zones changed.
+
+        Returns:
+            None
+        """
         self._mask = None
 
     def ensure_mask(self, frame_shape: tuple[int, int]) -> None:

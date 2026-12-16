@@ -86,6 +86,8 @@ class CocoDetectionDataset:
 
     def __init__(self, annotation_path: Path, max_size: int, training: bool, seed: int = DEFAULT_SEED):
         """
+        Initialize the CocoDetectionDataset.
+
         Args:
             annotation_path (Path): The instances_<split>.json file
             max_size (int): Longest output side in pixels
@@ -114,7 +116,12 @@ class CocoDetectionDataset:
             self.records.append((image, path, by_image.get(image['id'], [])))
 
     def __len__(self) -> int:
-        """Number of labeled images in this split."""
+        """
+        Number of labeled images in this split.
+
+        Returns:
+            int: The number of labeled images in this split.
+        """
         return len(self.records)
 
     def __getitem__(self, index: int):
@@ -200,7 +207,12 @@ class TorchVisionTrainingProvider(BaseTrainingProvider):
                 raise FileNotFoundError(f'COCO annotation file not found: {path}')
 
     def base_models(self) -> list[dict[str, Any]]:
-        """Return the torchvision checkpoints with their install status."""
+        """
+        Return the torchvision checkpoints with their install status.
+
+        Returns:
+            list[dict[str, Any]]: The list of torchvision checkpoints with their install status.
+        """
         models_dir = self.models_dir()
         catalog = []
         for name, info in BASE_MODELS.items():
@@ -231,7 +243,12 @@ class TorchVisionTrainingProvider(BaseTrainingProvider):
         return catalog
 
     def curated_models(self) -> dict[str, Any]:
-        """Return the downloadable torchvision start checkpoints."""
+        """
+        Return the downloadable torchvision start checkpoints.
+
+        Returns:
+            dict[str, Any]: The downloadable torchvision start checkpoints.
+        """
         return BASE_MODELS
 
     def download_base_model(self, model_name: str, progress_callback=None) -> Path:
@@ -256,6 +273,16 @@ class TorchVisionTrainingProvider(BaseTrainingProvider):
         return download_file([info['url']], self.models_dir() / clean_name, clean_name, progress_callback)
 
     def _resolve_base_model(self, request: TrainingRequest, progress) -> tuple[dict[str, Any], Path]:
+        """
+        Resolve the base model for training.
+
+        Args:
+            request (TrainingRequest): The training request.
+            progress: The progress callback.
+
+        Returns:
+            tuple[dict[str, Any], Path]: The base model information and path.
+        """
         import shutil
 
         clean_name = Path(request.base_model).name

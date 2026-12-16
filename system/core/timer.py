@@ -20,7 +20,12 @@ class Timer:
     """
 
     def __init__(self):
-        """Initialize a new timer."""
+        """
+        Initialize a new timer.
+
+        Returns:
+            None
+        """
         self.elapsed = 0
         self._start = 0
 
@@ -40,5 +45,8 @@ class Timer:
         
         Args:
             *args: Ignored arguments for context manager protocol compatibility
+
+        Returns:
+            None
         """
         self.elapsed = time.perf_counter() - self._start

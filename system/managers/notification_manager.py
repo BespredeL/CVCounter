@@ -16,6 +16,13 @@ class NotificationManager:
         Args:
             socketio (any): The SocketIO instance.
             location (str): The location of the notification.
+
+        Returns:
+            None
+
+        Raises:
+            MissingSocketInstanceError: If the SocketIO instance is not provided.
+            InvalidLocationError: If the location is not a string.
         """
 
         if not socketio:

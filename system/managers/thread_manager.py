@@ -32,7 +32,12 @@ class ThreadManager:
         self._shutdown_timeout: float = 10.0  # Timeout for thread shutdown in seconds
 
     def _cleanup_dead_threads_locked(self) -> None:
-        """Removes threads that have terminated from the internal tracking dict."""
+        """
+        Removes threads that have terminated from the internal tracking dict.
+        
+        Returns:
+            None
+        """
         dead = [loc for loc, t in self.threads.items() if not t.is_alive()]
         for loc in dead:
             del self.threads[loc]
@@ -204,9 +209,6 @@ class ThreadManager:
     def get_thread_count(self) -> int:
         """
         Returns the number of active threads.
-        
-        Args:
-            None
 
         Returns:
             int: Number of active threads
@@ -218,9 +220,6 @@ class ThreadManager:
     def get_active_locations(self) -> list[str]:
         """
         Returns a list of all active location identifiers.
-        
-        Args:
-            None
 
         Returns:
             list[str]: List of active location identifiers

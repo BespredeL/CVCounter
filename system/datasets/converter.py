@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 # ! python3
 
+# Developed by: Aleksandr Kireev
+# Website: https://bespredel.name
+
 """
 Lossless Two-Way Dataset Converter for CVCounter.
 Converts between YOLO TXT and COCO JSON formats without altering source files.
@@ -22,14 +25,23 @@ class DatasetConverter:
 
     @staticmethod
     def yolo_to_coco(
-        yolo_root: str | Path,
-        output_dir: str | Path,
-        classes: Optional[list[str] | dict[int, str]] = None,
-        copy_images: bool = False,
+            yolo_root: str | Path,
+            output_dir: str | Path,
+            classes: Optional[list[str] | dict[int, str]] = None,
+            copy_images: bool = False,
     ) -> Path:
         """
         Convert a YOLO formatted dataset to COCO format under output_dir/coco/.
         Source dataset is never modified.
+
+        Args:
+            yolo_root (str | Path): The path to the YOLO formatted dataset.
+            output_dir (str | Path): The path to the output directory.
+            classes (Optional[list[str] | dict[int, str]]): The classes to convert.
+            copy_images (bool): Whether to copy the images to the output directory.
+
+        Returns:
+            Path: The path to the output directory.
         """
         src = Path(yolo_root)
         dst = Path(output_dir)
@@ -149,15 +161,25 @@ class DatasetConverter:
 
     @staticmethod
     def coco_to_yolo(
-        coco_json_path: str | Path,
-        images_dir: str | Path,
-        output_dir: str | Path,
-        split: str = "train",
-        copy_images: bool = False,
+            coco_json_path: str | Path,
+            images_dir: str | Path,
+            output_dir: str | Path,
+            split: str = "train",
+            copy_images: bool = False,
     ) -> Path:
         """
         Convert a COCO annotation file and image folder to YOLO format directory.
         Original files are never modified.
+
+        Args:
+            coco_json_path (str | Path): The path to the COCO annotation file.
+            images_dir (str | Path): The path to the images directory.
+            output_dir (str | Path): The path to the output directory.
+            split (str): The split to convert.
+            copy_images (bool): Whether to copy the images to the output directory.
+
+        Returns:
+            Path: The path to the output directory.
         """
         cjson = Path(coco_json_path)
         img_src = Path(images_dir)
@@ -222,4 +244,3 @@ class DatasetConverter:
                 yaml.dump(payload, yf, sort_keys=False)
 
         return dst
-

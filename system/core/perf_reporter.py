@@ -29,9 +29,14 @@ class PerfReporter:
 
     def __init__(self, settings: CounterSettings) -> None:
         """
+        Initialize the PerfReporter object.
+
         Args:
             settings (CounterSettings): Live configuration; the model and backend labels
                 are read when a window closes.
+
+        Returns:
+            None
         """
         self.settings = settings
         self.frame_count: int = 0

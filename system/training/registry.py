@@ -131,6 +131,15 @@ _INSTANCES: dict[str, BaseTrainingProvider] = {}
 
 
 def _has_dependency(module_name: str) -> bool:
+    """
+    Check if a module is available.
+
+    Args:
+        module_name (str): The name of the module to check.
+
+    Returns:
+        bool: True if the module is available, False otherwise.
+    """
     try:
         return importlib.util.find_spec(module_name) is not None
     except (ImportError, ModuleNotFoundError, ValueError):
@@ -138,7 +147,12 @@ def _has_dependency(module_name: str) -> bool:
 
 
 def training_provider_ids() -> list[str]:
-    """Return every declared training provider id."""
+    """
+    Return every declared training provider id.
+
+    Returns:
+        list[str]: The list of training provider IDs.
+    """
     return [provider.id for provider in _BUILTIN_TRAINING_PROVIDERS]
 
 
@@ -161,7 +175,15 @@ def resolve_provider_id(provider: Optional[str]) -> str:
 
 
 def get_provider_definition(provider: Optional[str]) -> BuiltinTrainingProvider:
-    """Return the declarative metadata for a provider alias."""
+    """
+    Return the declarative metadata for a provider alias.
+
+    Args:
+        provider (Optional[str]): The provider alias.
+
+    Returns:
+        BuiltinTrainingProvider: The provider definition.
+    """
     normalized = (provider or DEFAULT_TRAINING_PROVIDER).strip().lower()
     definition = _TRAINING_PROVIDER_BY_ALIAS.get(normalized)
     if definition is None:
@@ -275,7 +297,12 @@ def get_provider_status(provider: Optional[str]) -> dict[str, Any]:
 
 
 def get_provider_statuses() -> list[dict[str, Any]]:
-    """Return independent health and capability information for every training provider."""
+    """
+    Return independent health and capability information for every training provider.
+
+    Returns:
+        list[dict[str, Any]]: The list of training provider statuses.
+    """
     return [get_provider_status(provider.id) for provider in _BUILTIN_TRAINING_PROVIDERS]
 
 

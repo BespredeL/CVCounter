@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 # ! python3
 
+# Developed by: Aleksandr Kireev
+# Website: https://bespredel.name
+
 """
 Standalone YOLO architecture adapter for Ultralytics YOLOv8-YOLO26 and TensorRT engines.
 Fully independent of legacy detection code.
@@ -71,11 +74,21 @@ class YOLOAdapter(IDetector):
                 pass
 
     def is_loaded(self) -> bool:
-        """Check if model is currently loaded."""
+        """
+        Check if model is currently loaded.
+
+        Returns:
+            bool: True if the model is loaded.
+        """
         return self.model is not None
 
     def model_info(self) -> ModelInfo:
-        """Return standardized runtime model info."""
+        """
+        Return standardized runtime model info.
+
+        Returns:
+            ModelInfo: The model information.
+        """
         path_obj = Path(self.weights_path) if self.weights_path else None
         model_name = path_obj.stem if path_obj else "yolo"
         variant = path_obj.suffix.lower().lstrip(".") if path_obj else ""
@@ -97,7 +110,15 @@ class YOLOAdapter(IDetector):
 
     @staticmethod
     def _resolve_device(device_val: object) -> Union[int, str]:
-        """Normalize configured device value for ultralytics."""
+        """
+        Normalize configured device value for ultralytics.
+
+        Args:
+            device_val (object): The device value to normalize.
+
+        Returns:
+            Union[int, str]: The normalized device value.
+        """
         if device_val is None or str(device_val).strip() == "":
             return ""
         normalized = normalize_device(device_val, "yolo")
@@ -107,6 +128,12 @@ class YOLOAdapter(IDetector):
     def find_fallback_weights(weights: Optional[Union[str, Path]]) -> Optional[str]:
         """
         Find fallback PyTorch weights (.pt) when a TensorRT engine fails.
+
+        Args:
+            weights (Optional[Union[str, Path]]): The path to the weights file.
+
+        Returns:
+            Optional[str]: The path to the fallback weights file.
         """
         if not weights:
             return None
@@ -128,6 +155,9 @@ class YOLOAdapter(IDetector):
         Args:
             weights: Path to .pt or .engine weights file.
             **kwargs: confidence, iou, device, classes_list, verbose, etc.
+
+        Returns:
+            None
         """
         if not _ULTRALYTICS_AVAILABLE or YOLO is None:
             raise ModelLoadingError("ultralytics package is not installed or available")
@@ -157,7 +187,12 @@ class YOLOAdapter(IDetector):
             raise ModelLoadingError(f"Failed to load YOLO model from '{weights}': {exc}") from exc
 
     def unload(self) -> None:
-        """Release YOLO model and free CUDA memory."""
+        """
+        Release YOLO model and free CUDA memory.
+
+        Returns:
+            None
+        """
         self.model = None
         self.weights_path = None
         self._classes_map.clear()
@@ -280,4 +315,3 @@ class YOLOAdapter(IDetector):
 UltralyticsYOLOAdapter = YOLOAdapter
 
 __all__ = ["YOLOAdapter", "UltralyticsYOLOAdapter"]
-

@@ -4,7 +4,6 @@
 # Developed by: Aleksandr Kireev
 # Website: https://bespredel.name
 
-
 from __future__ import annotations
 
 import io
@@ -16,6 +15,7 @@ from typing import Any, Optional
 
 try:
     import cv2
+
     _cv2_import_error: Exception | None = None
 except ImportError as exc:
     cv2 = None

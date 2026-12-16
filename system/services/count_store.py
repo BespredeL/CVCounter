@@ -21,8 +21,13 @@ class DatabaseCountStore:
 
     def __init__(self, db_manager: Any) -> None:
         """
+        Initialize the DatabaseCountStore.
+
         Args:
             db_manager (Any): DatabaseManager instance shared by all counters.
+
+        Returns:
+            None
         """
         self.db_manager = db_manager
 
@@ -55,17 +60,47 @@ class DatabaseCountStore:
         }
 
     def save_result(self, **kwargs) -> bool:
-        """Forward to DatabaseManager.save_result."""
+        """
+        Forward to DatabaseManager.save_result.
+
+        Args:
+            kwargs (dict): The keyword arguments to pass to the DatabaseManager.save_result method.
+
+        Returns:
+            bool: True if the result was saved, False otherwise.
+        """
         return self.db_manager.save_result(**kwargs)
 
     def save_part_result(self, **kwargs) -> bool:
-        """Forward to DatabaseManager.save_part_result."""
+        """
+        Forward to DatabaseManager.save_part_result.
+
+        Args:
+            kwargs (dict): The keyword arguments to pass to the DatabaseManager.save_part_result method.
+
+        Returns:
+            bool: True if the part result was saved, False otherwise.
+        """
         return self.db_manager.save_part_result(**kwargs)
 
     def close_current(self, location: str, class_counts: list | dict | None = None) -> bool:
-        """Forward to DatabaseManager.close_current_count."""
+        """
+        Forward to DatabaseManager.close_current_count.
+
+        Args:
+            location (str): The location to close the current count for.
+            class_counts (list | dict | None): The class counts to close the current count for.
+
+        Returns:
+            bool: True if the current count was closed, False otherwise.
+        """
         return self.db_manager.close_current_count(location, class_counts=class_counts)
 
     def close(self) -> None:
-        """No-op: DatabaseManager is shared application-wide and closed on shutdown."""
+        """
+        No-op: DatabaseManager is shared application-wide and closed on shutdown.
+
+        Returns:
+            None
+        """
         return None

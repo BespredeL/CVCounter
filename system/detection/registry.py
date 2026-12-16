@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 # ! python3
 
+# Developed by: Aleksandr Kireev
+# Website: https://bespredel.name
+
+
 """
 Unified Detection Engine Registry for CVCounter.
 Provides registration, factory creation, provider telemetry, and lifecycle management
@@ -114,7 +118,15 @@ _PROVIDER_BY_ALIAS: dict[str, BuiltinProvider] = {
 
 
 def _has_dependency(module_name: str) -> bool:
-    """Check if a Python package or module is importable."""
+    """
+    Check if a Python package or module is importable.
+
+    Args:
+        module_name: The name of the module to check.
+
+    Returns:
+        bool: True if the module is importable, False otherwise.
+    """
     try:
         return importlib.util.find_spec(module_name) is not None
     except (ImportError, ModuleNotFoundError, ValueError):
@@ -122,26 +134,47 @@ def _has_dependency(module_name: str) -> bool:
 
 
 def is_backend_available(model_type: str) -> bool:
-    """Check if runtime dependencies for an architecture or provider are installed for inference."""
+    """
+    Check if runtime dependencies for an architecture or provider are installed for inference.
+
+    Args:
+        model_type: The type of the model.
+
+    Returns:
+        bool: True if the backend is available, False otherwise.
+    """
     norm = (model_type or "").strip().lower()
     return bool(get_provider_status(norm).get("inference_available", False))
 
 
 def is_tensorrt_available() -> bool:
-    """Check if TensorRT is installed and usable."""
+    """
+    Check if TensorRT is installed and usable.
+
+    Returns:
+        bool: True if TensorRT is installed and usable, False otherwise.
+    """
     return _has_dependency("tensorrt")
 
 
 def get_provider_status(model_type: str) -> dict[str, Any]:
-    """Return availability and declared capabilities for one provider."""
+    """
+    Return availability and declared capabilities for one provider.
+
+    Args:
+        model_type: The type of the model.
+
+    Returns:
+        dict[str, Any]: The status of the provider.
+    """
     normalized = (model_type or "").strip().lower()
     provider = _PROVIDER_BY_ALIAS.get(normalized)
 
     # Check if adapter is registered in _DETECTOR_REGISTRY
     adapter_registered = (
-        normalized in _DETECTOR_REGISTRY
-        or (provider is not None and any(a in _DETECTOR_REGISTRY for a in provider.aliases))
-        or (provider is not None and provider.id in _DETECTOR_REGISTRY)
+            normalized in _DETECTOR_REGISTRY
+            or (provider is not None and any(a in _DETECTOR_REGISTRY for a in provider.aliases))
+            or (provider is not None and provider.id in _DETECTOR_REGISTRY)
     )
 
     if provider is None:
@@ -173,7 +206,9 @@ def get_provider_status(model_type: str) -> dict[str, Any]:
     missing = [name for name, installed in dep_status.items() if not installed]
 
     architecture_registered = True
-    backend_available = _has_dependency("torch") if ("torch" in provider.dependencies or "torch" in provider.optional_dependencies) else _has_dependency("onnxruntime")
+    backend_available = _has_dependency("torch") if (
+            "torch" in provider.dependencies or "torch" in provider.optional_dependencies
+    ) else _has_dependency("onnxruntime")
     inference_available = adapter_registered and (len(missing) == 0)
     available = inference_available
 
@@ -204,7 +239,12 @@ def get_provider_status(model_type: str) -> dict[str, Any]:
 
 
 def get_provider_statuses() -> list[dict[str, Any]]:
-    """Return health and capability information for all built-in detection providers."""
+    """
+    Return health and capability information for all built-in detection providers.
+
+    Returns:
+        list[dict[str, Any]]: The statuses of the providers.
+    """
     return [get_provider_status(provider.id) for provider in _BUILTIN_PROVIDERS]
 
 
@@ -212,6 +252,12 @@ def find_fallback_weights(weights: Optional[str]) -> Optional[str]:
     """
     Find an alternative weights file (.pt or .onnx) when the requested format
     (e.g., .engine / .trt) cannot be loaded on the current system.
+
+    Args:
+        weights: The path to the weights file.
+
+    Returns:
+        Optional[str]: The path to the fallback weights file.
     """
     if not weights:
         return None
@@ -229,12 +275,12 @@ def find_fallback_weights(weights: Optional[str]) -> Optional[str]:
     # Check common default models in the parent folder
     if p.parent.is_dir():
         for fallback_name in (
-            "yolo26n.pt",
-            "yolo11n.pt",
-            "yolov8n.pt",
-            "yolo26n.onnx",
-            "yolo11n.onnx",
-            "yolov8n.onnx",
+                "yolo26n.pt",
+                "yolo11n.pt",
+                "yolov8n.pt",
+                "yolo26n.onnx",
+                "yolo11n.onnx",
+                "yolov8n.onnx",
         ):
             cand = p.parent / fallback_name
             if cand.is_file():
@@ -244,24 +290,51 @@ def find_fallback_weights(weights: Optional[str]) -> Optional[str]:
 
 
 def register_detector(alias: str, factory: DetectorFactory) -> None:
-    """Register a factory for an architecture alias."""
+    """
+    Register a factory for an architecture alias.
+
+    Args:
+        alias: The alias of the architecture.
+        factory: The factory to register.
+    """
     norm = alias.strip().lower()
     _DETECTOR_REGISTRY[norm] = factory
 
 
 def canonical_architecture(arch: Optional[str]) -> str:
-    """Resolve architecture alias to canonical internal name."""
+    """
+    Resolve architecture alias to canonical internal name.
+
+    Args:
+        arch: The architecture to resolve.
+
+    Returns:
+        str: The canonical internal name.
+    """
     key = (arch or "ultralytics").strip().lower().replace("-", "_")
     return _ARCHITECTURE_ALIASES.get(key, key)
 
 
 def get_supported_architectures() -> list[str]:
-    """Return list of supported architecture identifiers including 'auto' and aliases."""
+    """
+    Return list of supported architecture identifiers including 'auto' and aliases.
+
+    Returns:
+        list[str]: The list of supported architecture identifiers.
+    """
     return sorted(list({"auto", *set(_ARCHITECTURE_ALIASES.keys()), *set(_ARCHITECTURE_ALIASES.values())}))
 
 
 def create_detector(architecture: str) -> IDetector:
-    """Create an uninitialized detector adapter instance by architecture name."""
+    """
+    Create an uninitialized detector adapter instance by architecture name.
+
+    Args:
+        architecture: The architecture to create the detector for.
+
+    Returns:
+        IDetector: The detector instance.
+    """
     canon = canonical_architecture(architecture)
 
     if canon not in _DETECTOR_REGISTRY:
@@ -270,9 +343,7 @@ def create_detector(architecture: str) -> IDetector:
     factory = _DETECTOR_REGISTRY.get(canon)
     if factory is None:
         supported = ", ".join(get_supported_architectures())
-        raise ModelLoadingError(
-            f"Unsupported architecture '{architecture}'. Supported architectures: {supported}"
-        )
+        raise ModelLoadingError(f"Unsupported architecture '{architecture}'. Supported architectures: {supported}")
 
     return factory()
 
@@ -280,6 +351,13 @@ def create_detector(architecture: str) -> IDetector:
 def resolve_architecture(architecture: Optional[str] = None, weights: Optional[str] = None) -> str:
     """
     Resolve the intended architecture from user parameter or weights filename / extension.
+
+    Args:
+        architecture: The architecture to resolve.
+        weights: The path to the weights file.
+
+    Returns:
+        str: The resolved architecture.
     """
     arch = (architecture or "").strip().lower()
     if arch and arch not in ("auto", "none", "preview"):
@@ -289,7 +367,6 @@ def resolve_architecture(architecture: Optional[str] = None, weights: Optional[s
         return "ultralytics"
 
     w_lower = Path(weights).name.lower()
-
     if "rf" in w_lower and "detr" in w_lower:
         return "rf_detr"
     if "dfine" in w_lower or "d_fine" in w_lower or "d-fine" in w_lower:
@@ -307,9 +384,9 @@ def resolve_architecture(architecture: Optional[str] = None, weights: Optional[s
 
 
 def load_detector(
-    architecture: Optional[str] = None,
-    weights: Optional[str] = None,
-    **kwargs: Any,
+        architecture: Optional[str] = None,
+        weights: Optional[str] = None,
+        **kwargs: Any
 ) -> Optional[IDetector]:
     """
     Instantiate and load a detector for the given architecture and weights.
@@ -392,6 +469,12 @@ def load_detector(
 
 
 def _ensure_builtins_registered() -> None:
+    """
+    Ensure the built-in adapters are registered.
+
+    Returns:
+        None
+    """
     from system.detection.adapters.yolo_adapter import YOLOAdapter
     from system.detection.adapters.rf_detr_adapter import RFDETRAdapter
     from system.detection.adapters.d_fine_adapter import DFINEAdapter

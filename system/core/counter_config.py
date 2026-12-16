@@ -31,7 +31,18 @@ INDICATOR_MODES = ('circle', 'box')
 
 
 def config_unit(primary: dict, fallback: dict, key: str, default: float) -> float:
-    """Read a 0..1 tracker threshold, falling back when the value is unusable."""
+    """
+    Read a 0..1 tracker threshold, falling back when the value is unusable.
+
+    Args:
+        primary (dict): The primary configuration dictionary.
+        fallback (dict): The fallback configuration dictionary.
+        key (str): The key to read.
+        default (float): The default value.
+
+    Returns:
+        float: The value of the key.
+    """
     raw = primary.get(key, fallback.get(key, default))
     try:
         value = float(raw)
@@ -43,7 +54,18 @@ def config_unit(primary: dict, fallback: dict, key: str, default: float) -> floa
 
 
 def config_positive_int(primary: dict, fallback: dict, key: str, default: int) -> int:
-    """Read a tracker frame count of at least 1."""
+    """
+    Read a tracker frame count of at least 1.
+
+    Args:
+        primary (dict): The primary configuration dictionary.
+        fallback (dict): The fallback configuration dictionary.
+        key (str): The key to read.
+        default (int): The default value.
+
+    Returns:
+        int: The value of the key.
+    """
     raw = primary.get(key, fallback.get(key, default))
     try:
         value = int(raw)
@@ -61,7 +83,18 @@ def config_preview(
         default: int,
         normalize: Callable[[Any], int],
 ) -> int:
-    """Read a browser preview parameter through its value contract, falling back when unusable."""
+    """
+    Read a browser preview parameter through its value contract, falling back when unusable.
+
+    Args:
+        primary (dict): The primary configuration dictionary.
+        fallback (dict): The fallback configuration dictionary.
+        key (str): The key to read.
+        default (int): The default value.
+
+    Returns:
+        int: The value of the key.
+    """
     try:
         return normalize(primary.get(key, fallback.get(key, default)))
     except ValueError:
@@ -140,10 +173,10 @@ class CounterSettings:
 
     @classmethod
     def from_config(
-        cls,
-        config_manager: ConfigManager,
-        location: str,
-        kwargs: dict | None = None,
+            cls,
+            config_manager: ConfigManager,
+            location: str,
+            kwargs: dict | None = None,
     ) -> CounterSettings:
         """
         Resolve settings for one location and reload the configuration from disk.
@@ -184,9 +217,7 @@ class CounterSettings:
 
         recording_default = detection_default.get('recording', {})
         recording_config = detector_config.get('recording', {})
-        recording_idle_timeout = float(
-            recording_config.get('idle_timeout', recording_default.get('idle_timeout', 0))
-        )
+        recording_idle_timeout = float(recording_config.get('idle_timeout', recording_default.get('idle_timeout', 0)))
 
         raw_det_color = detector_config.get(
             'indicator_detected_color',
@@ -217,7 +248,10 @@ class CounterSettings:
             tracker_name = cls.DEFAULT_TRACKER
 
         indicator_mode = str(
-            detector_config.get('indicator_mode', detection_default.get("indicator_mode", cls.DEFAULT_INDICATOR_MODE))
+            detector_config.get(
+                'indicator_mode',
+                detection_default.get("indicator_mode", cls.DEFAULT_INDICATOR_MODE)
+            )
         ).strip().lower()
         if indicator_mode not in INDICATOR_MODES:
             indicator_mode = cls.DEFAULT_INDICATOR_MODE
@@ -236,7 +270,10 @@ class CounterSettings:
                 'confidence',
                 detector_config.get('confidence', detection_default.get('confidence', cls.DEFAULT_CONFIDENCE)),
             ),
-            iou=kwargs.get('iou', detector_config.get('iou', detection_default.get('iou', cls.DEFAULT_IOU))),
+            iou=kwargs.get(
+                'iou',
+                detector_config.get('iou', detection_default.get('iou', cls.DEFAULT_IOU))
+            ),
             counting_areas=runtime_areas,
             counting_area=list(runtime_areas[0]['points']),
             counting_area_color=tuple(runtime_areas[0]['color']),
@@ -256,8 +293,10 @@ class CounterSettings:
                 detector_config, detection_default, 'video_show_quality', cls.DEFAULT_VIDEO_QUALITY,
                 normalize_preview_quality,
             ),
-            indicator_size=detector_config.get('indicator_size',
-                                               detection_default.get("indicator_size", cls.DEFAULT_INDICATOR_SIZE)),
+            indicator_size=detector_config.get(
+                'indicator_size',
+                detection_default.get("indicator_size", cls.DEFAULT_INDICATOR_SIZE)
+            ),
             tracker_name=tracker_name,
             tracker_iou=config_unit(detector_config, detection_default, 'tracker_iou', cls.DEFAULT_TRACKER_IOU),
             tracker_max_age=config_positive_int(
@@ -275,8 +314,10 @@ class CounterSettings:
             indicator_mode=indicator_mode,
             indicator_detected_color=indicator_detected_color,
             indicator_counted_color=indicator_counted_color,
-            vid_stride=detector_config.get('vid_stride',
-                                           detection_default.get("vid_stride", cls.DEFAULT_VID_STRIDE)),
+            vid_stride=detector_config.get(
+                'vid_stride',
+                detection_default.get("vid_stride", cls.DEFAULT_VID_STRIDE)
+            ),
             classes=detector_config.get('classes', {}),
             dataset=dataset_config,
             model_config_path=config_manager.resolve_path(model_config_path),
@@ -287,7 +328,8 @@ class CounterSettings:
             video_path=kwargs.get('video_path', detector_config.get('video_path', '')),
             recording_enabled=bool(recording_config.get('enable', recording_default.get('enable', False))),
             recording_base_path=config_manager.resolve_path(
-                recording_config.get('path', recording_default.get('path', cls.DEFAULT_RECORDING_PATH))),
+                recording_config.get('path', recording_default.get('path', cls.DEFAULT_RECORDING_PATH))
+            ),
             recording_scale=int(recording_config.get('scale', recording_default.get('scale', 100))),
             recording_quality=int(recording_config.get('quality', recording_default.get('quality', 80))),
             recording_idle_timeout=recording_idle_timeout if recording_idle_timeout >= 0 else 0.0,

@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 # ! python3
 
+# Developed by: Aleksandr Kireev
+# Website: https://bespredel.name
+
+
 """Detection subsystem exception hierarchy."""
 
 from typing import Optional
@@ -11,6 +15,14 @@ class DetectionError(BaseError):
     """Basic object detection subsystem exception (replacement for ObjectDetectionError)."""
 
     def __init__(self, message: str, errors: Optional[dict] = None, **kwargs):
+        """
+        Initialize the DetectionError object.
+
+        Args:
+            message: The error message.
+            errors: The errors.
+            **kwargs: The keyword arguments.
+        """
         super().__init__(message, errors=errors, **kwargs)
 
 
@@ -45,4 +57,3 @@ __all__ = [
     "InferenceError",
     "UnsupportedModelFormatError",
 ]
-

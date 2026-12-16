@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 # ! python3
 
+# Developed by: Aleksandr Kireev
+# Website: https://bespredel.name
+
+
 """Image preprocessing and geometric transformation utilities for object detection."""
 
 from typing import Any, Dict, Optional, Sequence, Tuple
@@ -45,11 +49,7 @@ def letterbox_image(image: ndarray, input_size: Tuple[int, int], pad_value: int 
     new_w = int(round(width * gain))
     new_h = int(round(height * gain))
 
-    resized = cv2.resize(
-        image,
-        (new_w, new_h),
-        interpolation=cv2.INTER_LINEAR,
-    )
+    resized = cv2.resize(image, (new_w, new_h), interpolation=cv2.INTER_LINEAR)
     canvas = np.full((target_height, target_width, 3), pad_value, dtype=image.dtype)
     offset_x = (target_width - new_w) // 2
     offset_y = (target_height - new_h) // 2
@@ -88,9 +88,9 @@ def preprocessing_from_manifest(manifest: Any) -> Dict[str, Any]:
 
 
 def create_blob(
-    image: ndarray,
-    input_size: Tuple[int, int],
-    preprocessing: Optional[Dict[str, Any]] = None,
+        image: ndarray,
+        input_size: Tuple[int, int],
+        preprocessing: Optional[Dict[str, Any]] = None,
 ) -> ndarray:
     """
     Create a 4D batch tensor (blob) from an image for neural network inference.
@@ -159,4 +159,3 @@ __all__ = [
     "preprocessing_from_manifest",
     "create_blob",
 ]
-

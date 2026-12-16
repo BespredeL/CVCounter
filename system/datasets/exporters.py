@@ -4,7 +4,6 @@
 # Developed by: Aleksandr Kireev
 # Website: https://bespredel.name
 
-
 from __future__ import annotations
 import json
 from datetime import datetime, timezone
@@ -27,6 +26,8 @@ DATASET_FORMAT_ALIASES = {
     'both': 'both',
     'all': 'both',
 }
+
+COCO_EXPORT_TASKS = ('detect', 'segment')
 
 
 def normalize_dataset_format(dataset_format: Optional[str]) -> str:
@@ -281,9 +282,6 @@ def write_data_yaml(
     with open(cfg_path, 'w', encoding='utf-8') as fh:
         yaml.safe_dump(payload, fh, allow_unicode=True, sort_keys=False)
     return cfg_path
-
-
-COCO_EXPORT_TASKS = ('detect', 'segment')
 
 
 def _clip_pixel(value: float, limit: float) -> float:

@@ -72,9 +72,21 @@ class TrainingJob:
 
     @property
     def is_active(self) -> bool:
+        """
+        Check if the job is active.
+
+        Returns:
+            bool: True if the job is active, False otherwise.
+        """
         return self.state in (JobState.PREPARING, JobState.RUNNING, JobState.VALIDATING)
 
     def to_dict(self) -> dict[str, Any]:
+        """
+        Convert the job to a dictionary.
+
+        Returns:
+            dict[str, Any]: The job as a dictionary.
+        """
         return {
             'job_id': self.job_id,
             'architecture': self.architecture,
@@ -95,6 +107,15 @@ class TrainingEngine:
     """Central engine orchestrating training jobs across detector architectures."""
 
     def __init__(self, project_root: Optional[Path | str] = None) -> None:
+        """
+        Initialize the TrainingEngine.
+
+        Args:
+            project_root (Optional[Path | str]): Project root override
+
+        Returns:
+            None
+        """
         from system.utils.paths import get_project_root
         self.project_root = Path(project_root or get_project_root())
         self._jobs: dict[str, TrainingJob] = {}
@@ -102,21 +123,32 @@ class TrainingEngine:
         self._active_job_id: Optional[str] = None
 
     def start_training(
-        self,
-        architecture: str,
-        dataset_name: str,
-        dataset_root: str | Path,
-        classes: tuple[str, ...],
-        epochs: int = 50,
-        batch_size: int = 16,
-        img_size: int = 640,
-        learning_rate: float = 1e-3,
-        device: str = "cpu",
-        pretrained_weights: Optional[str] = None,
-        export_format: Optional[str] = None,
-        options: Optional[dict[str, Any]] = None,
+            self,
+            architecture: str,
+            dataset_name: str,
+            dataset_root: str | Path,
+            classes: tuple[str, ...],
+            epochs: int = 50,
+            batch_size: int = 16,
+            img_size: int = 640,
+            learning_rate: float = 1e-3,
+            device: str = "cpu",
+            pretrained_weights: Optional[str] = None,
+            export_format: Optional[str] = None,
+            options: Optional[dict[str, Any]] = None,
     ) -> TrainingJob:
-        """Create and dispatch a training job in a background worker thread."""
+        """
+        Create and dispatch a training job in a background worker thread.
+
+        Args:
+            architecture (str): The architecture to train.
+            dataset_name (str): The name of the dataset.
+            dataset_root (str | Path): The root of the dataset.
+            classes (tuple[str, ...]): The classes to train.
+        
+        Returns:
+            TrainingJob: The training job.
+        """
         with self._lock:
             if self._active_job_id is not None:
                 active_job = self._jobs.get(self._active_job_id)
@@ -202,7 +234,15 @@ class TrainingEngine:
         return job
 
     def cancel_job(self, job_id: str) -> bool:
-        """Request early cancellation of an active training job."""
+        """
+        Request early cancellation of an active training job.
+
+        Args:
+            job_id (str): The ID of the job to cancel.
+
+        Returns:
+            bool: True if the job was cancelled, False otherwise.
+        """
         with self._lock:
             job = self._jobs.get(job_id)
             if not job:
@@ -214,14 +254,39 @@ class TrainingEngine:
             return True
 
     def get_job(self, job_id: str) -> Optional[TrainingJob]:
+        """
+        Get a training job by ID.
+
+        Args:
+            job_id (str): The ID of the job to get.
+
+        Returns:
+            Optional[TrainingJob]: The training job.
+        """
         with self._lock:
             return self._jobs.get(job_id)
 
     def list_jobs(self) -> list[dict[str, Any]]:
+        """
+        List all training jobs.
+
+        Returns:
+            list[dict[str, Any]]: The list of training jobs.
+        """
         with self._lock:
             return [job.to_dict() for job in self._jobs.values()]
 
     def _handle_job_progress(self, job_id: str, event: dict[str, Any]) -> None:
+        """
+        Handle job progress.
+
+        Args:
+            job_id (str): The ID of the job to handle progress for.
+            event (dict[str, Any]): The event.
+
+        Returns:
+            None
+        """
         with self._lock:
             job = self._jobs.get(job_id)
             if not job:
@@ -245,6 +310,15 @@ class TrainingEngine:
                 job.progress.message = msg
 
     def _run_job_worker(self, job: TrainingJob) -> None:
+        """
+        Run a training job worker.
+
+        Args:
+            job (TrainingJob): The training job to run.
+
+        Returns:
+            None
+        """
         job.started_at = time.time()
         job.state = JobState.RUNNING
 
@@ -286,6 +360,15 @@ class TrainingEngine:
                 pass
 
     def _resolve_provider(self, architecture: str) -> BaseTrainingProvider:
+        """
+        Resolve a training provider by architecture.
+
+        Args:
+            architecture (str): The architecture to resolve.
+
+        Returns:
+            BaseTrainingProvider: The training provider.
+        """
         canon = architecture.strip().lower()
         if canon in ("rf_detr", "rfdetr"):
             from system.training.adapters.rf_detr_trainer import RFDETRTrainingProvider

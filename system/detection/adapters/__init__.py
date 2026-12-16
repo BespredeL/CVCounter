@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 # ! python3
 
+# Developed by: Aleksandr Kireev
+# Website: https://bespredel.name
+
 """
 Adapters for detection models (YOLO, ONNX, RF-DETR, D-FINE, RTMDet).
 """
@@ -19,4 +22,3 @@ __all__ = [
     "DFINEAdapter",
     "RTMDetAdapter",
 ]
-

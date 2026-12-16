@@ -255,7 +255,15 @@ OFFICIAL_BASE_MODELS: dict[str, dict] = {
 
 
 def get_base_model_download_candidates(clean_name: str) -> list[str]:
-    """Return an ordered list of candidate download URLs for a base model."""
+    """
+    Return an ordered list of candidate download URLs for a base model.
+
+    Args:
+        clean_name (str): The name of the base model.
+
+    Returns:
+        list[str]: The ordered list of candidate download URLs.
+    """
     urls = []
     model_info = OFFICIAL_BASE_MODELS.get(clean_name, {})
     custom_url = model_info.get('url')

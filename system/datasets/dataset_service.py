@@ -4,7 +4,6 @@
 # Developed by: Aleksandr Kireev
 # Website: https://bespredel.name
 
-
 from __future__ import annotations
 import json
 import random
@@ -63,6 +62,15 @@ class DatasetService:
     """Manage YOLO-oriented datasets under ``storage/datasets``."""
 
     def __init__(self, project_root: Optional[str] = None):
+        """
+        Initialize the DatasetService object.
+
+        Args:
+            project_root (Optional[str]): The path to the project root.
+
+        Returns:
+            None
+        """
         self.project_root = Path(project_root or get_project_root())
         self.datasets_dir = Path(resolve_project_path('storage/datasets', str(self.project_root)))
         ensure_dir(str(self.datasets_dir))
@@ -171,6 +179,9 @@ class DatasetService:
         Args:
             name (str): The name of the dataset
             meta (dict[str, Any]): The meta data to save
+
+        Returns:
+            None
         """
         root = self.root(name)
         root.mkdir(parents=True, exist_ok=True)
@@ -522,7 +533,15 @@ class DatasetService:
 
     @staticmethod
     def _safe_image_name(image_name: str) -> str:
-        """Ensure image_name is a plain filename with no directory traversal."""
+        """
+        Ensure image_name is a plain filename with no directory traversal.
+
+        Args:
+            image_name (str): The name of the image
+
+        Returns:
+            str: The safe image name
+        """
         if not image_name or '/' in image_name or '\\' in image_name:
             raise ValueError(f'Invalid image name: {image_name!r}')
         cleaned = Path(image_name).name

@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 # ! python3
 
+# Developed by: Aleksandr Kireev
+# Website: https://bespredel.name
+
+
 """
 Metadata and class extraction utilities for object detection models.
 Allows inspecting model weights (.pt, .onnx, sidecar files) and parsing sidecar manifests
@@ -38,6 +42,15 @@ class ModelManifest:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "ModelManifest":
+        """
+        Initialize the ModelManifest object from a dictionary.
+
+        Args:
+            data: The dictionary to initialize the ModelManifest object from.
+
+        Returns:
+            ModelManifest: The ModelManifest object.
+        """
         if not isinstance(data, dict):
             raise ValueError("Model manifest must be a JSON object")
 
@@ -67,17 +80,39 @@ class ModelManifest:
         )
 
     def to_dict(self) -> dict[str, Any]:
+        """
+        Convert the ModelManifest object to a dictionary.
+
+        Returns:
+            dict[str, Any]: The ModelManifest object as a dictionary.
+        """
         return asdict(self)
 
 
 def manifest_path_for(weights: Union[str, Path]) -> Path:
-    """Return the expected sidecar *.manifest.json path for the given weights."""
+    """
+    Return the expected sidecar *.manifest.json path for the given weights.
+
+    Args:
+        weights: The path to the weights file.
+
+    Returns:
+        Path: The expected sidecar *.manifest.json path for the given weights.
+    """
     path = Path(weights)
     return path.with_name(f"{path.stem}.manifest.json")
 
 
 def load_model_manifest(weights: Union[str, Path]) -> Optional[ModelManifest]:
-    """Load a versioned sidecar manifest; malformed declarations raise ValueError."""
+    """
+    Load a versioned sidecar manifest; malformed declarations raise ValueError.
+
+    Args:
+        weights: The path to the weights file.
+
+    Returns:
+        Optional[ModelManifest]: The loaded model manifest.
+    """
     manifest_path = manifest_path_for(weights)
     if not manifest_path.is_file():
         return None
@@ -100,6 +135,12 @@ def extract_class_name(item: Any) -> str:
     - dict: {'name': 'car', 'enabled': True} -> 'car'
     - stringified dict: "{'name': 'car', 'enabled': True}" -> 'car'
     - plain string or primitive: 'car' -> 'car'
+
+    Args:
+        item: The item to extract the class name from.
+
+    Returns:
+        str: The class name.
     """
     if isinstance(item, dict):
         for k in ("name", "label", "class_name", "title"):
@@ -129,10 +170,14 @@ def extract_class_name(item: Any) -> str:
 
 def sanitize_classes_list(raw_list: Any) -> list[str]:
     """
-    Normalize any raw classes structure (list of strings, list of dicts,
-    stringified JSON/dict, dict of id->name) into a clean list[str].
-    Preserves order, eliminates invalid representations, and falls back to
-    indexed labels if empty items are encountered.
+    Normalize any raw classes structure (list of strings, list of dicts, stringified JSON/dict, dict of id->name) into a clean list[str].
+    Preserves order, eliminates invalid representations, and falls back to indexed labels if empty items are encountered.
+
+    Args:
+        raw_list: The raw classes structure to sanitize.
+
+    Returns:
+        list[str]: The sanitized list of class names.
     """
     if raw_list is None:
         return []
@@ -181,6 +226,12 @@ def parse_names_dict(raw: Any) -> Dict[int, str]:
     - list or tuple: ['person', 'bicycle']
     - stringified dict or list (from ONNX metadata properties): "{0: 'person', ...}"
     - YAML-like or JSON string
+
+    Args:
+        raw: The raw classes structure to parse.
+
+    Returns:
+        Dict[int, str]: The parsed classes dictionary.
     """
     if raw is None:
         return {}
@@ -227,6 +278,12 @@ def extract_classes_from_sidecar(weights_path: Path) -> Optional[Tuple[Dict[int,
     - <stem>.yaml / <stem>.yml (dataset config containing 'names:')
     - classes.txt in the same directory
     - <stem>.manifest.json (sidecar manifest contract)
+
+    Args:
+        weights_path: The path to the weights file.
+
+    Returns:
+        Optional[Tuple[Dict[int, str], str]]: The extracted classes and source.
     """
     stem = weights_path.stem
     parent = weights_path.parent
@@ -281,6 +338,12 @@ def extract_classes_from_onnx(weights_path: Path) -> Optional[Tuple[Dict[int, st
     """
     Extract class names embedded in ONNX metadata properties:
     Ultralytics exports embed 'names' as a metadata property inside the ONNX model.
+
+    Args:
+        weights_path: The path to the weights file.
+
+    Returns:
+        Optional[Tuple[Dict[int, str], str]]: The extracted classes and source.
     """
     try:
         import onnxruntime as ort
@@ -316,6 +379,12 @@ def extract_classes_from_pytorch(weights_path: Path) -> Optional[Tuple[Dict[int,
     """
     Extract class names from PyTorch checkpoint (.pt):
     Inspects model['model'].names or model['names'] if saved by Ultralytics or TorchVision.
+
+    Args:
+        weights_path: The path to the weights file.
+
+    Returns:
+        Optional[Tuple[Dict[int, str], str]]: The extracted classes and source.
     """
     try:
         import torch
@@ -339,7 +408,16 @@ def extract_classes_from_pytorch(weights_path: Path) -> Optional[Tuple[Dict[int,
 
 
 def _companion_exports(path: Path, suffix: str) -> List[Path]:
-    """Same-stem files that can carry class names, in the order they should be read."""
+    """
+    Same-stem files that can carry class names, in the order they should be read.
+
+    Args:
+        path: The path to the weights file.
+        suffix: The suffix of the weights file.
+
+    Returns:
+        List[Path]: The list of companion export paths.
+    """
     result: List[Path] = []
     for candidate_suffix in (".onnx", ".pt", ".pth"):
         if candidate_suffix == suffix:
@@ -402,6 +480,12 @@ def get_model_metadata(weights: Union[str, Path]) -> Dict[str, Any]:
     """
     Inspect model weights and extract comprehensive metadata:
     classes, task, input_shape, sidecar manifest contracts.
+
+    Args:
+        weights: The path to the weights file.
+
+    Returns:
+        Dict[str, Any]: The model metadata.
     """
     path = Path(weights) if weights else None
     if not path or not path.is_file():
@@ -456,4 +540,3 @@ __all__ = [
     "extract_model_classes",
     "get_model_metadata",
 ]
-

@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 # ! python3
 
+# Developed by: Aleksandr Kireev
+# Website: https://bespredel.name
+
 """
 RF-DETR (Real-Time Detection Transformer) Adapter for CVCounter.
 Provides integration with Roboflow RF-DETR (Nano, Small, Medium, Large)
@@ -57,9 +60,25 @@ class RFDETRAdapter(IDetector):
         self.output_format: Optional[str] = None
 
     def is_loaded(self) -> bool:
+        """
+        Check if the RF-DETR model is loaded.
+
+        Returns:
+            bool: True if the RF-DETR model is loaded.
+        """
         return self.model is not None or self._onnx_session is not None
 
     def load(self, weights: str, **kwargs) -> None:
+        """
+        Load the RF-DETR model.
+
+        Args:
+            weights (str): The path to the weights file.
+            **kwargs: The keyword arguments.
+
+        Returns:
+            None
+        """
         self.weights = weights
         self.confidence_threshold = float(kwargs.get("confidence", kwargs.get("conf", 0.35)))
         self.device = str(kwargs.get("device", "cpu")).lower()
@@ -102,7 +121,8 @@ class RFDETRAdapter(IDetector):
             model_cls = getattr(rfdetr, "RFDETRSmall", None) or getattr(rfdetr, "RFDETRMedium", None)
 
         if model_cls is None:
-            raise ModelLoadingError(f"RF-DETR variant '{self.variant}' is not available in the installed rfdetr package.")
+            raise ModelLoadingError(
+                f"RF-DETR variant '{self.variant}' is not available in the installed rfdetr package.")
 
         try:
             # Check if weights is a valid existing path or if downloading default pretrained
@@ -121,6 +141,15 @@ class RFDETRAdapter(IDetector):
             raise ModelLoadingError(f"Failed to initialize RF-DETR model from '{weights}': {e}") from e
 
     def _load_onnx(self, weights_path: str) -> None:
+        """
+        Load the RF-DETR model from ONNX.
+
+        Args:
+            weights_path (str): The path to the weights file.
+
+        Returns:
+            None
+        """
         from system.detection.backends.onnx import ONNXSession
         from system.detection.metadata import extract_model_classes, load_model_manifest
 
@@ -166,6 +195,12 @@ class RFDETRAdapter(IDetector):
                     self.output_format = "yolo_e2e"
 
     def unload(self) -> None:
+        """
+        Unload the RF-DETR model.
+
+        Returns:
+            None
+        """
         self.model = None
         if self._onnx_session is not None:
             self._onnx_session.unload()
@@ -179,6 +214,15 @@ class RFDETRAdapter(IDetector):
             pass
 
     def configure(self, **kwargs) -> None:
+        """
+        Configure the RF-DETR model.
+
+        Args:
+            **kwargs: The keyword arguments.
+
+        Returns:
+            None
+        """
         if "output_format" in kwargs or "format" in kwargs:
             self.output_format = kwargs.get("output_format", kwargs.get("format"))
         if "confidence" in kwargs or "conf" in kwargs:
@@ -195,9 +239,21 @@ class RFDETRAdapter(IDetector):
                 self.input_size = (int(insz[0]), int(insz[1]))
 
     def get_classes(self) -> dict[int, str]:
+        """
+        Get the classes of the RF-DETR model.
+
+        Returns:
+            dict[int, str]: The classes of the RF-DETR model.
+        """
         return dict(self.classes_map)
 
     def get_model_info(self) -> ModelInfo:
+        """
+        Get the information of the RF-DETR model.
+
+        Returns:
+            ModelInfo: The information of the RF-DETR model.
+        """
         return ModelInfo(
             architecture="rf_detr",
             model_name=Path(self.weights).stem if self.weights else f"rf-detr-{self.variant}",
@@ -217,6 +273,16 @@ class RFDETRAdapter(IDetector):
         )
 
     def predict(self, image: np.ndarray, **kwargs) -> DetectionFrameResult:
+        """
+        Predict the objects in the image.
+
+        Args:
+            image (np.ndarray): The image to predict.
+            **kwargs: The keyword arguments.
+
+        Returns:
+            DetectionFrameResult: The result of the prediction.
+        """
         if not self.is_loaded():
             raise ModelNotFoundError("RF-DETR model is not loaded")
 
@@ -311,7 +377,8 @@ class RFDETRAdapter(IDetector):
                 xyxy = results.xyxy
                 confidences = results.confidence
                 class_ids = results.class_id
-                custom_names = results.data.get("class_name") if hasattr(results, "data") and isinstance(results.data, dict) else None
+                custom_names = results.data.get("class_name") if hasattr(results, "data") and isinstance(results.data,
+                                                                                                         dict) else None
 
                 for i in range(len(xyxy)):
                     cid = int(class_ids[i])
@@ -357,7 +424,16 @@ class RFDETRAdapter(IDetector):
     model_info = get_model_info
 
     def export_onnx(self, output_path: str, input_size: Optional[tuple[int, int]] = None) -> str:
-        """Export loaded RF-DETR model to ONNX format."""
+        """
+        Export loaded RF-DETR model to ONNX format.
+
+        Args:
+            output_path (str): The path to the output file.
+            input_size (Optional[tuple[int, int]]): The input size.
+
+        Returns:
+            str: The path to the output file.
+        """
         if self.model is None:
             raise RuntimeError("Cannot export: RF-DETR PyTorch model is not loaded")
 
@@ -384,4 +460,3 @@ class RFDETRAdapter(IDetector):
             dynamic_axes={"images": {0: "batch"}, "boxes": {0: "batch"}, "scores": {0: "batch"}},
         )
         return str(out)
-

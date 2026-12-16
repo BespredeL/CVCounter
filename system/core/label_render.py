@@ -28,6 +28,12 @@ _MAX_BADGE_CACHE_SIZE: int = 500
 def get_label_font(size: int = 13) -> ImageFont.ImageFont | None:
     """
     Get a cached TrueType font that supports Unicode / Cyrillic, falling back to default.
+
+    Args:
+        size (int): The size of the font.
+
+    Returns:
+        ImageFont.ImageFont | None: The cached font.
     """
     global _LABEL_FONT, _LABEL_FONT_SIZE
     with _CACHE_LOCK:
@@ -62,6 +68,14 @@ def get_label_font(size: int = 13) -> ImageFont.ImageFont | None:
 def render_cached_badge(label: str, color: tuple[int, int, int], font: ImageFont.ImageFont) -> np.ndarray:
     """
     Renders or fetches a cached text badge image for bounding box indicators.
+
+    Args:
+        label (str): The label to render.
+        color (tuple[int, int, int]): The color to render the label in.
+        font (ImageFont.ImageFont): The font to use for rendering the label.
+
+    Returns:
+        np.ndarray: The rendered badge image.
     """
     key = (label, color)
     with _CACHE_LOCK:
@@ -91,6 +105,9 @@ def render_cached_badge(label: str, color: tuple[int, int, int], font: ImageFont
 def placeholder_mjpeg_chunk() -> bytes:
     """
     Minimal multipart JPEG chunk so Werkzeug commits headers before the first real frame.
+
+    Returns:
+        bytes: The placeholder MJPEG chunk.
     """
     global _PLACEHOLDER_MJPEG_CHUNK
     if _PLACEHOLDER_MJPEG_CHUNK is None:

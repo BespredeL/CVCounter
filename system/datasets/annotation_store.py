@@ -134,12 +134,12 @@ class AnnotationStore:
         temp_path: Optional[Path] = None
         try:
             with tempfile.NamedTemporaryFile(
-                mode='w',
-                encoding='utf-8',
-                dir=self.ann_dir,
-                prefix=f'.{path.stem}.',
-                suffix='.tmp',
-                delete=False,
+                    mode='w',
+                    encoding='utf-8',
+                    dir=self.ann_dir,
+                    prefix=f'.{path.stem}.',
+                    suffix='.tmp',
+                    delete=False,
             ) as fh:
                 temp_path = Path(fh.name)
                 json.dump(payload, fh, ensure_ascii=False, indent=2)

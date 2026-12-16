@@ -111,13 +111,23 @@ class UltralyticsTrainingProvider(BaseTrainingProvider):
         return yolo_trainer.export_weights(Path(weights), export_format, device)
 
     def base_models(self) -> list[dict[str, Any]]:
-        """Return the Ultralytics checkpoints with their install status."""
+        """
+        Return the Ultralytics checkpoints with their install status.
+
+        Returns:
+            list[dict[str, Any]]: The list of Ultralytics checkpoints with their install status.
+        """
         from system.training import yolo_trainer
 
         return yolo_trainer.get_available_base_models()
 
     def curated_models(self) -> dict[str, Any]:
-        """Return the curated Ultralytics start checkpoints."""
+        """
+        Return the curated Ultralytics start checkpoints.
+
+        Returns:
+            dict[str, Any]: The curated Ultralytics start checkpoints.
+        """
         from system.training import yolo_trainer
 
         return yolo_trainer.OFFICIAL_BASE_MODELS

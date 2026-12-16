@@ -56,7 +56,15 @@ class TrainingJobManager:
         self.logger = Logger()
 
     def set_progress_emitter(self, emitter: Optional[Callable[[dict], None]]) -> None:
-        """Set the progress emitter."""
+        """
+        Set the progress emitter.
+
+        Args:
+            emitter (Optional[Callable[[dict], None]]): The progress emitter.
+
+        Returns:
+            None
+        """
         self._progress_emitter = emitter
 
     @staticmethod
@@ -74,7 +82,12 @@ class TrainingJobManager:
 
     @staticmethod
     def provider_statuses() -> list[dict[str, Any]]:
-        """Report availability and capabilities of every training provider."""
+        """
+        Report availability and capabilities of every training provider.
+
+        Returns:
+            list[dict[str, Any]]: The provider statuses.
+        """
         return get_provider_statuses()
 
     @staticmethod
@@ -95,18 +108,43 @@ class TrainingJobManager:
 
     @staticmethod
     def default_provider(dataset_format: Optional[str] = None, task: str = DEFAULT_TASK) -> str:
-        """Resolve the provider that can train this dataset format."""
+        """
+        Resolve the provider that can train this dataset format.
+
+        Args:
+            dataset_format (Optional[str]): The dataset format.
+            task (str): The task.
+
+        Returns:
+            str: The default provider.
+        """
         return resolve_training_provider('auto', task, dataset_format)
 
     @staticmethod
     def dataset_format(provider: Optional[str] = None) -> str:
-        """Return the dataset format a provider consumes."""
+        """
+        Return the dataset format a provider consumes.
+
+        Args:
+            provider (Optional[str]): Provider id or alias.
+
+        Returns:
+            str: The dataset format.
+        """
         definition = get_provider_definition(provider or DEFAULT_TRAINING_PROVIDER)
         return definition.dataset_formats[0]
 
     @classmethod
     def default_base_model(cls, provider: Optional[str] = None) -> str:
-        """Return the recommended start checkpoint of a provider."""
+        """
+        Return the recommended start checkpoint of a provider.
+
+        Args:
+            provider (Optional[str]): Provider id or alias.
+
+        Returns:
+            str: The default base model.
+        """
         catalog = cls.base_model_catalog(provider)['available']
         for entry in catalog:
             if entry.get('recommended'):
@@ -163,7 +201,12 @@ class TrainingJobManager:
         return provider_id
 
     def status(self) -> dict[str, Any]:
-        """Return the job status payload."""
+        """
+        Return the job status payload.
+
+        Returns:
+            dict[str, Any]: The job status payload.
+        """
         with self._lock:
             job = dict(self._job) if self._job else None
             if job and job.get('weights'):
@@ -468,6 +511,17 @@ class TrainingJobManager:
             return dict(self._job)
 
     def _finish_job(self, job_id: str, status: str, error: Optional[str] = None) -> None:
+        """
+        Finish a job.
+
+        Args:
+            job_id (str): The job ID.
+            status (str): The status of the job.
+            error (Optional[str]): The error of the job.
+        
+        Returns:
+            None
+        """
         with self._lock:
             if self._job and self._job['id'] == job_id:
                 self._job['status'] = status
@@ -476,7 +530,12 @@ class TrainingJobManager:
                 self._history.append(dict(self._job))
 
     def cancel(self) -> bool:
-        """Request cancellation; the provider may stop at its next safe boundary."""
+        """
+        Request cancellation; the provider may stop at its next safe boundary.
+
+        Returns:
+            bool: True if the job was cancelled, False otherwise.
+        """
         with self._lock:
             if not self._thread or not self._thread.is_alive():
                 return False
@@ -567,7 +626,15 @@ class TrainingJobManager:
         return load_provider(provider_id, check_dependencies=False).download_base_model(model_name, progress_callback=progress_callback)
 
     def _on_progress(self, payload: dict) -> None:
-        """Normalize provider progress into the job and socket contracts."""
+        """
+        Normalize provider progress into the job and socket contracts.
+
+        Args:
+            payload (dict): The progress payload.
+
+        Returns:
+            None
+        """
         with self._lock:
             if self._job:
                 self._job['progress'] = payload
@@ -597,12 +664,30 @@ class TrainingJobManager:
         self._emit({'event': 'training_progress', **payload, 'job_id': job_id})
 
     def _append_log(self, line: str) -> None:
+        """
+        Append a log line.
+
+        Args:
+            line (str): The log line.
+
+        Returns:
+            None
+        """
         with self._lock:
             self._log_lines.append(line)
             if len(self._log_lines) > 1000:
                 self._log_lines = self._log_lines[-500:]
 
     def _emit(self, payload: dict) -> None:
+        """
+        Emit a payload.
+
+        Args:
+            payload (dict): The payload.
+
+        Returns:
+            None
+        """
         if self._progress_emitter:
             try:
                 self._progress_emitter(payload)

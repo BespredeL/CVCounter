@@ -14,9 +14,6 @@ class TablePrefixBase:
     def __tablename__(cls) -> str:
         """
         Get the table name.
-        
-        Args:
-            None
 
         Returns:
             str: The table name

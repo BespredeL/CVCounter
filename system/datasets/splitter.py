@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 # ! python3
 
+# Developed by: Aleksandr Kireev
+# Website: https://bespredel.name
+
 """
 Sequence-Aware Dataset Splitter for CVCounter.
 Splits images and annotations into train/val/test while keeping video sequences together
@@ -20,6 +23,15 @@ class DatasetSplitter:
 
     @staticmethod
     def extract_sequence_id(filename: str) -> str:
+        """
+        Extract the sequence ID from a filename.
+
+        Args:
+            filename (str): The name of the file
+
+        Returns:
+            str: The sequence ID
+        """
         stem = Path(filename).stem
         match = re.match(r"^(.*?)[_ -]*(?:\d+|frame\d+|seq\d+)$", stem, re.IGNORECASE)
         if match and match.group(1):
@@ -28,14 +40,26 @@ class DatasetSplitter:
 
     @classmethod
     def split_items(
-        cls,
-        items: list[str],
-        train_ratio: float = 0.8,
-        val_ratio: float = 0.15,
-        test_ratio: float = 0.05,
-        seed: int = 42,
+            cls,
+            items: list[str],
+            train_ratio: float = 0.8,
+            val_ratio: float = 0.15,
+            test_ratio: float = 0.05,
+            seed: int = 42,
     ) -> dict[str, list[str]]:
-        """Group filenames by sequence and distribute groups to train/val/test."""
+        """
+        Group filenames by sequence and distribute groups to train/val/test.
+
+        Args:
+            items (list[str]): The list of items to split
+            train_ratio (float): The ratio of items to assign to the train split
+            val_ratio (float): The ratio of items to assign to the val split
+            test_ratio (float): The ratio of items to assign to the test split
+            seed (int): The seed for the random number generator
+
+        Returns:
+            dict[str, list[str]]: The splits
+        """
         groups: dict[str, list[str]] = {}
         for item in items:
             seq_id = cls.extract_sequence_id(item)
@@ -50,8 +74,8 @@ class DatasetSplitter:
         n_val = int(round(total_groups * val_ratio))
 
         train_seqs = set(seq_keys[:n_train])
-        val_seqs = set(seq_keys[n_train : n_train + n_val])
-        test_seqs = set(seq_keys[n_train + n_val :])
+        val_seqs = set(seq_keys[n_train: n_train + n_val])
+        test_seqs = set(seq_keys[n_train + n_val:])
 
         splits: dict[str, list[str]] = {"train": [], "val": [], "test": []}
         for seq_id, file_list in groups.items():
@@ -63,4 +87,3 @@ class DatasetSplitter:
                 splits["test"].extend(file_list)
 
         return splits
-

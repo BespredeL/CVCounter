@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 # ! python3
 
+# Developed by: Aleksandr Kireev
+# Website: https://bespredel.name
+
+
 """
 Unified Object Detection Subsystem for CVCounter.
 Provides public interfaces, results, registry, and metadata extractors.

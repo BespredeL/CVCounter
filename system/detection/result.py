@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 # ! python3
 
+# Developed by: Aleksandr Kireev
+# Website: https://bespredel.name
+
+
 """
 Unified Detection Result format for CVCounter.
 Provides standard Detection and DetectionFrameResult structures with coordinate normalization,
@@ -63,7 +67,16 @@ class Detection:
         return asdict(self)
 
     def clip(self, max_width: float, max_height: float) -> Detection:
-        """Clamp box coordinates to [0, max_width] and [0, max_height]."""
+        """
+        Clamp box coordinates to [0, max_width] and [0, max_height].
+
+        Args:
+            max_width: The maximum width.
+            max_height: The maximum height.
+
+        Returns:
+            Detection: The clipped detection.
+        """
         clamped_x1 = max(0.0, min(self.x1, float(max_width)))
         clamped_y1 = max(0.0, min(self.y1, float(max_height)))
         clamped_x2 = max(0.0, min(self.x2, float(max_width)))
@@ -111,21 +124,36 @@ class DetectionFrameResult:
 
     @property
     def boxes_xyxy(self) -> np.ndarray:
-        """Return (N, 4) numpy array of bounding boxes."""
+        """
+        Return (N, 4) numpy array of bounding boxes.
+
+        Returns:
+            np.ndarray: The bounding boxes.
+        """
         if not self.detections:
             return np.empty((0, 4), dtype=np.float32)
         return np.array([d.to_xyxy() for d in self.detections], dtype=np.float32)
 
     @property
     def confidences(self) -> np.ndarray:
-        """Return (N,) numpy array of confidence scores."""
+        """
+        Return (N,) numpy array of confidence scores.
+
+        Returns:
+            np.ndarray: The confidence scores.
+        """
         if not self.detections:
             return np.empty((0,), dtype=np.float32)
         return np.array([d.confidence for d in self.detections], dtype=np.float32)
 
     @property
     def classes(self) -> np.ndarray:
-        """Return (N,) numpy array of integer class IDs."""
+        """
+        Return (N,) numpy array of integer class IDs.
+
+        Returns:
+            np.ndarray: The class IDs.
+        """
         if not self.detections:
             return np.empty((0,), dtype=int)
         return np.array([d.class_id for d in self.detections], dtype=int)
@@ -134,6 +162,9 @@ class DetectionFrameResult:
         """
         Return (N, 6) numpy array [x1, y1, x2, y2, score, class_id]
         ready for direct passing to trackers (ByteTrack, Sort).
+
+        Returns:
+            np.ndarray: The tracker array.
         """
         if not self.detections:
             return np.empty((0, 6), dtype=np.float32)
@@ -148,10 +179,21 @@ class DetectionFrameResult:
         return arr
 
     def to_legacy(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Convert to legacy CVCounter detector tuple: (boxes_xyxy, confidences, classes)."""
+        """
+        Convert to legacy CVCounter detector tuple: (boxes_xyxy, confidences, classes).
+
+        Returns:
+            tuple[np.ndarray, np.ndarray, np.ndarray]: The legacy result.
+        """
         return self.boxes_xyxy, self.confidences, self.classes
 
     def to_dict(self) -> dict[str, Any]:
+        """
+        Convert to dictionary.
+
+        Returns:
+            dict[str, Any]: The dictionary.
+        """
         return {
             'model_name': self.model_name,
             'model_version': self.model_version,
@@ -166,12 +208,28 @@ class DetectionFrameResult:
         }
 
     def filter_by_confidence(self, min_confidence: float) -> DetectionFrameResult:
-        """Filter detections by confidence threshold in-place and return self."""
+        """
+        Filter detections by confidence threshold in-place and return self.
+
+        Args:
+            min_confidence: The minimum confidence threshold.
+
+        Returns:
+            DetectionFrameResult: The filtered detection result.
+        """
         self.detections = [d for d in self.detections if d.confidence >= min_confidence]
         return self
 
     def filter_by_classes(self, allowed_classes: Optional[Iterable[int]]) -> DetectionFrameResult:
-        """Filter detections to only include allowed class IDs."""
+        """
+        Filter detections to only include allowed class IDs.
+
+        Args:
+            allowed_classes: The allowed class IDs.
+
+        Returns:
+            DetectionFrameResult: The filtered detection result.
+        """
         if allowed_classes is None:
             return self
         allowed_set = {int(c) for c in allowed_classes}
@@ -179,7 +237,16 @@ class DetectionFrameResult:
         return self
 
     def clip_to_image(self, width: Optional[int] = None, height: Optional[int] = None) -> DetectionFrameResult:
-        """Clamp all detections to image dimensions."""
+        """
+        Clamp all detections to image dimensions.
+
+        Args:
+            width: The width of the image.
+            height: The height of the image.
+
+        Returns:
+            DetectionFrameResult: The clipped detection result.
+        """
         w = width if width is not None else self.image_width
         h = height if height is not None else self.image_height
         if w > 0 and h > 0:
@@ -195,6 +262,12 @@ class DetectionFrameResult:
         """
         Suppresses duplicate boxes across the same class using IoU.
         Safe for DETR models and avoids duplicate detections.
+
+        Args:
+            iou_threshold: The IoU threshold.
+
+        Returns:
+            DetectionFrameResult: The suppressed detection result.
         """
         if len(self.detections) <= 1:
             return self
@@ -225,14 +298,26 @@ class DetectionFrameResult:
 
     @classmethod
     def empty(
-        cls,
-        model_name: str = "",
-        model_version: str = "1.0.0",
-        inference_backend: str = "pytorch",
-        image_width: int = 0,
-        image_height: int = 0,
+            cls,
+            model_name: str = "",
+            model_version: str = "1.0.0",
+            inference_backend: str = "pytorch",
+            image_width: int = 0,
+            image_height: int = 0,
     ) -> DetectionFrameResult:
-        """Create an empty detection result."""
+        """
+        Create an empty detection result.
+
+        Args:
+            model_name: The name of the model.
+            model_version: The version of the model.
+            inference_backend: The inference backend.
+            image_width: The width of the image.
+            image_height: The height of the image.
+
+        Returns:
+            DetectionFrameResult: The empty detection result.
+        """
         return cls(
             detections=[],
             model_name=model_name,
@@ -245,17 +330,32 @@ class DetectionFrameResult:
 
     @classmethod
     def from_legacy(
-        cls,
-        legacy_result: tuple[np.ndarray, np.ndarray, np.ndarray],
-        image_width: int,
-        image_height: int,
-        classes_map: Optional[dict[int, str]] = None,
-        model_name: str = "legacy",
-        model_version: str = "1.0.0",
-        inference_backend: str = "unknown",
-        inference_time: float = 0.0,
+            cls,
+            legacy_result: tuple[np.ndarray, np.ndarray, np.ndarray],
+            image_width: int,
+            image_height: int,
+            classes_map: Optional[dict[int, str]] = None,
+            model_name: str = "legacy",
+            model_version: str = "1.0.0",
+            inference_backend: str = "unknown",
+            inference_time: float = 0.0,
     ) -> DetectionFrameResult:
-        """Construct DetectionFrameResult from legacy 3-tuple (boxes, confidences, classes)."""
+        """
+        Construct DetectionFrameResult from legacy 3-tuple (boxes, confidences, classes).
+
+        Args:
+            legacy_result: The legacy result.
+            image_width: The width of the image.
+            image_height: The height of the image.
+            classes_map: The classes map.
+            model_name: The name of the model.
+            model_version: The version of the model.
+            inference_backend: The inference backend.
+            inference_time: The inference time.
+
+        Returns:
+            DetectionFrameResult: The detection result.
+        """
         boxes, confs, clss = legacy_result
         cmap = classes_map or {}
         detections: list[Detection] = []
@@ -292,7 +392,16 @@ class DetectionFrameResult:
 
 
 def _calc_iou(b1: Detection, b2: Detection) -> float:
-    """Calculate Intersection over Union for two detections."""
+    """
+    Calculate Intersection over Union for two detections.
+
+    Args:
+        b1: The first detection.
+        b2: The second detection.
+
+    Returns:
+        float: The IoU.
+    """
     x1 = max(b1.x1, b2.x1)
     y1 = max(b1.y1, b2.y1)
     x2 = min(b1.x2, b2.x2)
@@ -308,4 +417,3 @@ def _calc_iou(b1: Detection, b2: Detection) -> float:
     if union <= 0.0:
         return 0.0
     return inter_area / union
-
