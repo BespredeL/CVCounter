@@ -3,7 +3,7 @@
 # Developed by: Aleksandr Kireev
 # Website: https://bespredel.name
 
-"""Bounded, non-blocking fan-out of frames from existing camera counters."""
+"""Bounded, asynchronous fan-out of frames from existing camera counters."""
 from __future__ import annotations
 
 import multiprocessing
@@ -31,16 +31,28 @@ class _Subscription:
 
 
 class FrameBroker:
-    """Fan out snapshots to bounded per-module queues without waiting for consumers.
+    """Fan out frame snapshots asynchronously through bounded module queues.
 
-    The broker never opens a video source. CounterLoop publishes frames obtained from
-    its existing VideoStreamManager. Consumers must treat packet.frame as read-only.
+    publish() only replaces a per-camera latest-frame reference and signals the
+    dispatcher. Snapshot copying and queue delivery happen on the broker thread, so
+    the camera/counting loop never performs image copies or IPC queue operations.
+    Source frames are treated as immutable after publication; current video sources
+    return stable frame objects which are replaced, rather than modified in place.
     """
 
     def __init__(self) -> None:
         self._subscriptions: dict[str, _Subscription] = {}
         self._sequences: dict[str, int] = {}
+        self._pending_frames: dict[str, tuple[np.ndarray, float, str, dict[str, Any]]] = {}
         self._lock = threading.RLock()
+        self._condition = threading.Condition(self._lock)
+        self._closed = False
+        self._dispatcher = threading.Thread(
+            target=self._dispatch_loop,
+            name="module-frame-broker",
+            daemon=True,
+        )
+        self._dispatcher.start()
 
     def subscribe(
             self,
@@ -57,8 +69,6 @@ class FrameBroker:
         delivery = FrameDeliveryPolicy(policy)
         capacity = max(1, min(int(max_queue_size), 64))
         if delivery is FrameDeliveryPolicy.LATEST:
-            # A one-slot mailbox bounds stale-frame latency even when a process
-            # queue's feeder thread has not yet made an item visible to get_nowait().
             capacity = 1
         fps_limit = max(0.0, min(float(max_fps), 120.0))
         if mode is ExecutionMode.AUTO:
@@ -75,15 +85,21 @@ class FrameBroker:
             frames=frames,
             policy=delivery,
             max_fps=fps_limit,
-            camera_ids=frozenset(str(item) for item in camera_ids) if camera_ids else None,
+            # None means unrestricted; an explicit empty list means no cameras.
+            camera_ids=frozenset(str(item) for item in camera_ids) if camera_ids is not None else None,
         )
-        with self._lock:
+        with self._condition:
+            if self._closed:
+                close = getattr(frames, "close", None)
+                if callable(close):
+                    close()
+                raise RuntimeError("FrameBroker is closed")
             self._subscriptions[module_id] = subscription
         return frames
 
     def unsubscribe(self, module_id: str) -> None:
         """Remove a subscriber and release its IPC queue if applicable."""
-        with self._lock:
+        with self._condition:
             subscription = self._subscriptions.pop(module_id, None)
         if subscription is None:
             return
@@ -106,66 +122,83 @@ class FrameBroker:
             frame_type: str = "source",
             metadata: dict[str, Any] | None = None,
     ) -> int:
-        """Publish one frame snapshot. Queue operations never wait for consumers.
+        """Queue the latest frame reference without copying or touching IPC queues.
 
-        A single snapshot copy is shared by thread subscribers. Multiprocessing queues
-        serialize the packet asynchronously through their feeder threads.
+        Returns 1 when a frame is accepted for asynchronous dispatch, otherwise 0.
+        Intermediate pending frames for the same camera are intentionally coalesced.
         """
         if frame is None or not isinstance(frame, np.ndarray):
             return 0
+        camera_key = str(camera_id)
         frame_timestamp = time.time() if timestamp is None else float(timestamp)
-        now = time.monotonic()
-        with self._lock:
-            subscribers = list(self._subscriptions.values())
-            if not subscribers:
+        with self._condition:
+            if self._closed or not any(
+                item.camera_ids is None or camera_key in item.camera_ids
+                for item in self._subscriptions.values()
+            ):
                 return 0
-            sequence = self._sequences.get(camera_id, 0) + 1
-            self._sequences[camera_id] = sequence
-            eligible = []
-            for subscription in subscribers:
-                if subscription.camera_ids is not None and camera_id not in subscription.camera_ids:
-                    continue
-                if subscription.max_fps and now - subscription.last_sent < 1.0 / subscription.max_fps:
-                    continue
-                subscription.last_sent = now
-                eligible.append(subscription)
-
-        if not eligible:
-            return 0
-
-        try:
-            snapshot = np.ascontiguousarray(frame).copy()
-            snapshot.setflags(write=False)
-            packet = FramePacket(
-                camera_id=str(camera_id),
-                sequence=sequence,
-                timestamp=frame_timestamp,
-                frame=snapshot,
-                frame_type=frame_type,
-                metadata=dict(metadata or {}),
+            self._pending_frames[camera_key] = (
+                frame, frame_timestamp, frame_type, dict(metadata or {})
             )
-        except Exception:
-            return 0
+            self._condition.notify()
+        return 1
 
-        delivered = 0
-        for subscription in eligible:
-            target = subscription.frames
-            if subscription.policy is FrameDeliveryPolicy.LATEST:
-                # Keep only the newest waiting frame; never let a slow consumer build
-                # an unbounded latency backlog.
-                while True:
+    def _dispatch_loop(self) -> None:
+        """Copy and fan out coalesced frames outside the camera thread."""
+        while True:
+            with self._condition:
+                while not self._pending_frames and not self._closed:
+                    self._condition.wait()
+                if self._closed:
+                    return
+                pending = self._pending_frames
+                self._pending_frames = {}
+
+            for camera_id, (frame, timestamp, frame_type, metadata) in pending.items():
+                try:
+                    snapshot = np.ascontiguousarray(frame).copy()
+                    snapshot.setflags(write=False)
+                except Exception:
+                    continue
+
+                now = time.monotonic()
+                with self._lock:
+                    sequence = self._sequences.get(camera_id, 0) + 1
+                    self._sequences[camera_id] = sequence
+                    eligible = []
+                    for subscription in self._subscriptions.values():
+                        if subscription.camera_ids is not None and camera_id not in subscription.camera_ids:
+                            continue
+                        if subscription.max_fps and now - subscription.last_sent < 1.0 / subscription.max_fps:
+                            continue
+                        subscription.last_sent = now
+                        eligible.append(subscription)
+
+                if not eligible:
+                    continue
+
+                packet = FramePacket(
+                    camera_id=camera_id,
+                    sequence=sequence,
+                    timestamp=timestamp,
+                    frame=snapshot,
+                    frame_type=frame_type,
+                    metadata=metadata,
+                )
+                for subscription in eligible:
+                    target = subscription.frames
+                    if subscription.policy is FrameDeliveryPolicy.LATEST:
+                        while True:
+                            try:
+                                target.get_nowait()
+                                subscription.dropped += 1
+                            except (queue.Empty, EOFError, OSError, ValueError):
+                                break
                     try:
-                        target.get_nowait()
+                        target.put_nowait(packet)
+                        subscription.delivered += 1
+                    except (queue.Full, OSError, ValueError):
                         subscription.dropped += 1
-                    except (queue.Empty, OSError, ValueError):
-                        break
-            try:
-                target.put_nowait(packet)
-                subscription.delivered += 1
-                delivered += 1
-            except (queue.Full, OSError, ValueError):
-                subscription.dropped += 1
-        return delivered
 
     def stats(self) -> dict[str, dict[str, int | float | str]]:
         """Return lightweight per-subscriber delivery counters."""
@@ -181,7 +214,15 @@ class FrameBroker:
             }
 
     def close(self) -> None:
-        """Release every subscriber queue."""
+        """Stop the dispatcher and release every subscriber queue."""
+        with self._condition:
+            if self._closed:
+                return
+            self._closed = True
+            self._pending_frames.clear()
+            self._condition.notify_all()
+        if self._dispatcher.is_alive() and threading.current_thread() is not self._dispatcher:
+            self._dispatcher.join(timeout=2.0)
         with self._lock:
             module_ids = list(self._subscriptions)
         for module_id in module_ids:
