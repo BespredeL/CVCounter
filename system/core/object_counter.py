@@ -59,6 +59,10 @@ class ObjectCounter:
 
         # Init synchronization lock
         self._lock: threading.RLock = threading.RLock()
+        # Pause state must not contend with the long critical sections used by
+        # tracking/counting. Event reads and writes are thread-safe and non-blocking.
+        self._paused_event = threading.Event()
+        self._pause_lock = threading.Lock()
         self._generation: int = 0
 
         # Init variables
@@ -537,6 +541,19 @@ class ObjectCounter:
         self.events.counts(live_payload)
         self.events.notify(trans('The counter has been reset!'), 'primary')
 
+    @property
+    def paused(self) -> bool:
+        """Return the pause state without waiting for the counting lock."""
+        return self._paused_event.is_set()
+
+    @paused.setter
+    def paused(self, value: bool) -> None:
+        """Update the pause state using a thread-safe event."""
+        if value:
+            self._paused_event.set()
+        else:
+            self._paused_event.clear()
+
     def start(self) -> None:
         """
         Start counting.
@@ -547,11 +564,12 @@ class ObjectCounter:
         Returns:
             None
         """
-        was_paused = False
-        with self._lock:
-            if self.paused:
-                was_paused = True
-                self.paused = False
+        # Serialize only pause/resume transitions; never wait for the video
+        # processing lock, which may be held during inference and tracking.
+        with self._pause_lock:
+            was_paused = self._paused_event.is_set()
+            if was_paused:
+                self._paused_event.clear()
 
         if was_paused:
             self.events.notify(trans('Counting has started!'), 'success')
@@ -594,11 +612,10 @@ class ObjectCounter:
         Returns:
             None
         """
-        was_paused = True
-        with self._lock:
-            if not self.paused:
-                was_paused = False
-                self.paused = True
+        with self._pause_lock:
+            was_paused = self._paused_event.is_set()
+            if not was_paused:
+                self._paused_event.set()
 
         if not was_paused:
             self.events.notify(trans('Counting has paused!'), 'warning')
@@ -611,8 +628,7 @@ class ObjectCounter:
         Returns:
             bool: True if the counting is paused, False otherwise
         """
-        with self._lock:
-            return self.paused
+        return self._paused_event.is_set()
 
     def cached_source_frame(self) -> np.ndarray | None:
         """
