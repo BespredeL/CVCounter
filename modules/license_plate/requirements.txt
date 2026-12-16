@@ -1,0 +1,3 @@
+# Optional automatic number plate recognition backend.
+# CPU inference. For NVIDIA GPUs, install fast-alpr[onnx-gpu] in the same environment.
+fast-alpr[onnx]

@@ -1,0 +1,22 @@
+{
+    "License plate recognition": "License plate recognition",
+    "License plate detector and OCR settings.": "License plate detector and OCR settings.",
+    "Enable module": "Enable module",
+    "Allows the module to be started. Automatic startup when the application starts is not enabled yet.": "Allows the module to be started. Automatic startup when the application starts is not enabled yet.",
+    "License plate model path": "License plate model path",
+    "Path to the trained YOLO model accessible to the CVCounter process.": "Path to the trained YOLO model accessible to the CVCounter process.",
+    "Minimum detector confidence": "Minimum detector confidence",
+    "OCR languages": "OCR languages",
+    "The selected language data must be installed in Tesseract.": "The selected language data must be installed in Tesseract.",
+    "Tesseract path (optional)": "Tesseract path (optional)",
+    "Duplicate suppression interval (sec.)": "Duplicate suppression interval (sec.)",
+    "Recognize plates on this camera": "Recognize plates on this camera",
+    "Minimum plate width (px)": "Minimum plate width (px)",
+    "Plate detector model": "Plate detector model",
+    "FastALPR detector model identifier. The model is downloaded and cached on first start.": "FastALPR detector model identifier. The model is downloaded and cached on first start.",
+    "Plate OCR model": "Plate OCR model",
+    "FastALPR OCR model identifier. Choose a model compatible with your plate format.": "FastALPR OCR model identifier. Choose a model compatible with your plate format.",
+    "Minimum OCR confidence": "Minimum OCR confidence",
+    "Process every N frames": "Process every N frames",
+    "Vehicle plate number": "Vehicle plate number"
+}
