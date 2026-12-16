@@ -37,7 +37,6 @@ class LicensePlateModule:
         self._last_seen: dict[tuple[str, str], float] = {}
         self._cooldown = 2.0
         self._min_ocr_confidence = 0.0
-        self._min_plate_width = 80
         self._detect_every_n_frames = 1
         self._processed_frames: dict[str, int] = {}
 
@@ -50,9 +49,9 @@ class LicensePlateModule:
 
         if self.backend is None:
             self.backend = FastALPRBackend(
-                detector_model=str(settings.get("detector_model", "yolo-v9-t-384-license-plate-end2end")),
-                ocr_model=str(settings.get("ocr_model", "cct-s-v2-global-model")),
-                device=str(settings.get("device", "cpu")),
+                detector_model=str(settings.get("detector_model") or "yolo-v9-t-384-license-plate-end2end"),
+                ocr_model=str(settings.get("ocr_model") or "cct-s-v2-global-model"),
+                device=str(settings.get("device") or "cpu"),
                 confidence=float(settings.get("min_confidence", 0.25)),
             )
 
@@ -96,7 +95,7 @@ class LicensePlateModule:
             return 0
 
         frame = packet.frame
-        if not isinstance(frame, np.ndarray) or frame.size == 0:
+        if not isinstance(frame, np.ndarray) or frame.ndim < 2 or frame.size == 0:
             return 0
 
         frame_number = self._processed_frames.get(packet.camera_id, 0) + 1
@@ -105,7 +104,7 @@ class LicensePlateModule:
             return 0
 
         height, width = frame.shape[:2]
-        min_width = int(camera_settings.get("min_plate_width", 80))
+        min_width = max(1, int(camera_settings.get("min_plate_width", 80)))
         emitted = 0
 
         for result in self.backend.detect(frame):

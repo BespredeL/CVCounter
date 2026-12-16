@@ -24,10 +24,24 @@
         if (field.dataset.moduleEditBound === "true") return;
         field.dataset.moduleEditBound = "true";
         field.addEventListener("input", () => {
-            if (field.dataset.moduleAutofilling !== "true") {
+            if (field.dataset.moduleAutofilling === "true") return;
+            if (String(field.value || "") === "") {
+                delete field.dataset.moduleUserEdited;
+                delete field.dataset.autofilled;
+            } else {
                 field.dataset.moduleUserEdited = "true";
             }
         });
+        if (field.form && field.form.dataset.moduleResetBound !== "true") {
+            field.form.dataset.moduleResetBound = "true";
+            field.form.addEventListener("reset", () => {
+                fields.forEach((item) => {
+                    delete item.dataset.moduleUserEdited;
+                    delete item.dataset.autofilled;
+                    delete previousValues[item.dataset.moduleField];
+                });
+            });
+        }
     });
 
     const poll = async () => {
