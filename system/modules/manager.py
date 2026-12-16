@@ -1,0 +1,334 @@
+# ! python3
+
+# Developed by: Aleksandr Kireev
+# Website: https://bespredel.name
+
+"""Application-facing module catalog and lifecycle facade."""
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+from typing import Any
+
+from system.modules.contracts import ExecutionMode, ModuleContext, ModuleStatus
+from system.modules.events.bus import EventBus
+from system.modules.registry import ModuleDescriptor, ModuleRegistry
+from system.modules.runtime.supervisor import ModuleSupervisor, resolve_execution_mode
+from system.modules.settings.registry import ModuleSettingsRegistry
+from system.modules.video.frame_broker import FrameBroker
+
+
+class ModuleManager:
+    """Owns discovered module metadata and delegates isolated execution."""
+
+    def __init__(self, registry: ModuleRegistry, config: Mapping[str, Any] | None = None,
+                 frame_broker: FrameBroker | None = None) -> None:
+        self.registry = registry
+        self._config = config if isinstance(config, Mapping) else {}
+        self._modules: dict[str, ModuleDescriptor] = {}
+        self._statuses: dict[str, ModuleStatus] = {}
+        self._supervisor = ModuleSupervisor()
+        self.frame_broker = frame_broker or FrameBroker()
+        self.settings_registry = ModuleSettingsRegistry()
+        self.event_bus = EventBus()
+
+    def discover(self) -> dict[str, ModuleDescriptor]:
+        self._modules = self.registry.discover()
+        self.settings_registry.configure(self._modules)
+        self._sync_statuses()
+        return dict(self._modules)
+
+    def translation_dirs(self) -> dict[str, str]:
+        """Return module IDs mapped to their shipped language directories."""
+        return {
+            descriptor.translation_namespace or module_id: descriptor.translations_dir
+            for module_id, descriptor in self._modules.items()
+            if descriptor.translations_dir
+        }
+
+    def configure(self, config: Mapping[str, Any] | None) -> None:
+        self._config = config if isinstance(config, Mapping) else {}
+        self._sync_statuses()
+
+    def get_settings_ui(self, config: Mapping[str, Any], *, camera_id: str | None = None,
+                        camera_config: Mapping[str, Any] | None = None) -> dict[str, Any]:
+        return self.settings_registry.ui_data(config, camera_id=camera_id, camera_config=camera_config)
+
+    def frontend_assets(self) -> list[dict[str, Any]]:
+        """Return declared assets for enabled modules, preserving manifest order."""
+        assets: list[dict[str, Any]] = []
+        for module_id, descriptor in sorted(self._modules.items()):
+            if not self.is_enabled(module_id):
+                continue
+            declared = descriptor.manifest.assets
+            for asset_type in ("css", "js"):
+                for asset_path in declared.get(asset_type, ()):
+                    assets.append({
+                        "module_id": module_id,
+                        "type": asset_type,
+                        "path": asset_path,
+                    })
+        return assets
+
+    def template_directories(self) -> dict[str, str]:
+        """Return discovered module template roots keyed by their isolated namespace."""
+        return {
+            module_id: descriptor.templates_dir
+            for module_id, descriptor in sorted(self._modules.items())
+            if descriptor.templates_dir
+               and os.path.isdir(descriptor.templates_dir)
+        }
+
+    def ui_components(self) -> dict[str, list[dict[str, str]]]:
+        """Return enabled module templates grouped by their declared core placement."""
+        components: dict[str, list[dict[str, str]]] = {}
+        for module_id, descriptor in sorted(self._modules.items()):
+            if not self.is_enabled(module_id):
+                continue
+            template_root = descriptor.templates_dir
+            if not template_root:
+                continue
+            real_root = os.path.realpath(template_root)
+            for component in descriptor.manifest.ui_components:
+                template_path = os.path.realpath(os.path.join(real_root, component["template"]))
+                if os.path.commonpath([real_root, template_path]) != real_root:
+                    continue
+                if not os.path.isfile(template_path):
+                    continue
+                components.setdefault(component["placement"], []).append({
+                    "module_id": module_id,
+                    "id": component["id"],
+                    "template": f"module_ui/{module_id}/{component['template']}",
+                })
+        return components
+
+    def counter_data_fields(self, camera_id: str) -> list[dict[str, Any]]:
+        """Return safe counter form fields declared by enabled modules for one camera."""
+        result: list[dict[str, Any]] = []
+        for module_id, descriptor in sorted(self._modules.items()):
+            if not self.is_enabled(module_id):
+                continue
+            _, camera_settings = self.settings_registry.runtime_settings(module_id, self._config)
+            if not camera_settings.get(str(camera_id), {}).get("enabled", False):
+                continue
+            schema = descriptor.manifest.settings_schema
+            declarations = schema.get("counter_fields", []) if isinstance(schema, Mapping) else []
+            if not isinstance(declarations, list):
+                continue
+            for field in declarations:
+                if not isinstance(field, Mapping):
+                    continue
+                key = field.get("key")
+                event = field.get("event")
+                source = field.get("source", key)
+                label = field.get("label", key)
+                if not all(isinstance(value, str) and value for value in (key, event, source, label)):
+                    continue
+                if not key.replace("_", "").isalnum() or len(key) > 48:
+                    continue
+                result.append({
+                    "module_id": module_id, "key": key, "name": key,
+                    "label": label, "type": "text",
+                    "event": event if event.startswith("module.") else f"module.{event}",
+                    "source": source, "camera_id": str(camera_id),
+                })
+        return result
+
+    def validate_settings(
+            self,
+            config: Mapping[str, Any],
+            *,
+            module_ids: set[str] | None = None,
+    ) -> list[str]:
+        errors = self.settings_registry.validate_config(config, module_ids=module_ids)
+        modules = config.get("modules", {}) if isinstance(config, Mapping) else {}
+        if not isinstance(modules, Mapping):
+            return errors + ["'modules' must be an object"]
+        selected_ids = self._modules.keys() if module_ids is None else module_ids
+        for module_id in selected_ids:
+            if module_id not in self._modules:
+                continue
+            module_config = modules.get(module_id, {})
+            if not isinstance(module_config, Mapping):
+                errors.append(f"Module '{module_id}' configuration must be an object")
+                continue
+            if "enabled" in module_config and not isinstance(module_config["enabled"], bool):
+                errors.append(f"Module '{module_id}' enabled must be a boolean")
+            if "settings" in module_config and not isinstance(module_config["settings"], Mapping):
+                errors.append(f"Module '{module_id}' settings must be an object")
+            frames = module_config.get("frames", {})
+            if not isinstance(frames, Mapping):
+                errors.append(f"Module '{module_id}' frames must be an object")
+                continue
+            queue_size = frames.get("queue_size", 2)
+            if isinstance(queue_size, bool) or not isinstance(queue_size, int) or not 1 <= queue_size <= 64:
+                errors.append(f"Module '{module_id}' frames.queue_size must be an integer from 1 to 64")
+            max_fps = frames.get("max_fps", 0)
+            if isinstance(max_fps, bool) or not isinstance(max_fps, (int, float)) or not 0 <= max_fps <= 120:
+                errors.append(f"Module '{module_id}' frames.max_fps must be between 0 and 120")
+            cameras = frames.get("cameras")
+            if cameras is not None and (
+                    not isinstance(cameras, list) or not all(isinstance(item, str) for item in cameras)
+            ):
+                errors.append(f"Module '{module_id}' frames.cameras must be a list of camera IDs")
+        return errors
+
+    def get(self, module_id: str) -> ModuleDescriptor | None:
+        return self._modules.get(module_id)
+
+    def list_modules(self) -> list[dict[str, Any]]:
+        self._refresh_runtime_statuses()
+        result = []
+        for module_id, descriptor in sorted(self._modules.items()):
+            manifest = descriptor.manifest
+            result.append({
+                "id": module_id, "name": manifest.name, "version": manifest.version,
+                "api_version": manifest.api_version, "source": descriptor.source,
+                "capabilities": list(manifest.capabilities),
+                "execution": manifest.execution.value,
+                "frame_delivery": manifest.frame_delivery.value,
+                "enabled": self.is_enabled(module_id),
+                "status": self._statuses.get(module_id, ModuleStatus.DISCOVERED).value,
+            })
+        return result
+
+    def is_enabled(self, module_id: str) -> bool:
+        return bool(self._module_config(module_id).get("enabled", False))
+
+    def start_module(self, module_id: str, *, execution: ExecutionMode | str | None = None) -> None:
+        descriptor = self._require_module(module_id)
+        if module_id in self.settings_registry.settings_errors:
+            raise ValueError(
+                f"Module '{module_id}' has an invalid settings schema: "
+                f"{self.settings_registry.settings_errors[module_id]}"
+            )
+        if self._supervisor.is_running(module_id):
+            raise RuntimeError(f"Module '{module_id}' is already running")
+        if not self.is_enabled(module_id):
+            raise RuntimeError(f"Module '{module_id}' is disabled")
+        # A broken or not-yet-configured optional module must not prevent a
+        # different, independently configured module from starting.
+        module_validation_errors = self.validate_settings(
+            self._config, module_ids={module_id}
+        )
+        if module_validation_errors:
+            raise ValueError("; ".join(module_validation_errors))
+        settings, camera_settings = self.settings_registry.runtime_settings(module_id, self._config)
+        selected_execution = resolve_execution_mode(execution, descriptor.manifest.execution)
+        frame_queue = None
+        frame_capabilities = {"frame_consumer", "video_processor", "detection", "recognition"}
+        if frame_capabilities.intersection(descriptor.manifest.capabilities):
+            frame_options = self._module_config(module_id).get("frames", {})
+            if not isinstance(frame_options, Mapping):
+                frame_options = {}
+            cameras = frame_options.get("cameras")
+            if not isinstance(cameras, (list, tuple)):
+                cameras = None
+            frame_queue = self.frame_broker.subscribe(
+                module_id,
+                execution=selected_execution,
+                policy=descriptor.manifest.frame_delivery,
+                max_queue_size=frame_options.get("queue_size", 2),
+                max_fps=frame_options.get("max_fps", settings.get("process_fps", 5.0)),
+                camera_ids=cameras,
+            )
+        context = ModuleContext(
+            module_id=module_id, config=settings, camera_settings=camera_settings
+        )
+        try:
+            self._supervisor.start(
+                descriptor, context, execution=selected_execution, frame_queue=frame_queue
+            )
+        except Exception:
+            self.frame_broker.unsubscribe(module_id)
+            raise
+        self._statuses[module_id] = ModuleStatus.STARTING
+        self.publish_event("module.lifecycle", {"status": "starting"}, source_module=module_id)
+
+    def stop_module(self, module_id: str, timeout: float = 5.0) -> bool:
+        if module_id not in self._modules:
+            raise KeyError(f"Unknown module '{module_id}'")
+        stopped = self._supervisor.stop(module_id, timeout=timeout)
+        if stopped:
+            self.frame_broker.unsubscribe(module_id)
+        self._statuses[module_id] = ModuleStatus.STOPPED if stopped else ModuleStatus.FAILED
+        self.publish_event(
+            "module.lifecycle",
+            {"status": self._statuses[module_id].value},
+            source_module=module_id,
+        )
+        return stopped
+
+    def restart_module(self, module_id: str, *, timeout: float = 5.0,
+                       execution: ExecutionMode | str | None = None) -> None:
+        if not self.stop_module(module_id, timeout=timeout):
+            raise RuntimeError(f"Module '{module_id}' did not stop cleanly")
+        self.start_module(module_id, execution=execution)
+
+    def publish_frame(self, camera_id: str, frame: Any, *, timestamp: float | None = None) -> int:
+        """Publish a source frame from an existing counter loop."""
+        try:
+            return self.frame_broker.publish(camera_id, frame, timestamp=timestamp, frame_type="source")
+        except Exception:
+            # Optional extensions must never propagate failures into counting.
+            return 0
+
+    def frame_stats(self) -> dict[str, dict[str, int | float | str]]:
+        return self.frame_broker.stats()
+
+    def poll_events(self) -> list[dict[str, Any]]:
+        events = self._supervisor.poll_events()
+        self._refresh_runtime_statuses()
+        for event in events:
+            module_id = event.get("module_id")
+            event_type = event.get("type", "message")
+            name = f"module.{event_type}"
+            payload = {key: value for key, value in event.items() if key not in {"module_id", "type"}}
+            try:
+                self.publish_event(name, payload, source_module=module_id)
+            except (TypeError, ValueError):
+                self.publish_event("module.event_rejected", {"reason": "non_serializable_payload"},
+                                   source_module=module_id)
+        return events
+
+    def publish_event(
+            self, name: str, payload: dict[str, Any] | None = None, *, source_module: str | None = None
+    ) -> dict[str, Any]:
+        return self.event_bus.publish(name, payload, source_module=source_module)
+
+    def get_events(self, *, after_id: int = 0, limit: int = 100) -> list[dict[str, Any]]:
+        # Ingest worker IPC events before returning the shared event history.
+        self.poll_events()
+        return self.event_bus.history(after_id=after_id, limit=limit)
+
+    def shutdown(self, timeout: float = 5.0) -> dict[str, bool]:
+        results = self._supervisor.shutdown(timeout=timeout)
+        self._refresh_runtime_statuses()
+        if all(results.values()):
+            self.frame_broker.close()
+        return results
+
+    def _require_module(self, module_id: str) -> ModuleDescriptor:
+        descriptor = self._modules.get(module_id)
+        if descriptor is None:
+            raise KeyError(f"Unknown module '{module_id}'")
+        return descriptor
+
+    def _module_config(self, module_id: str) -> Mapping[str, Any]:
+        modules = self._config.get("modules", {})
+        if not isinstance(modules, Mapping):
+            return {}
+        value = modules.get(module_id, {})
+        return value if isinstance(value, Mapping) else {}
+
+    def _refresh_runtime_statuses(self) -> None:
+        self._statuses.update(self._supervisor.statuses())
+
+    def _sync_statuses(self) -> None:
+        for module_id in self._modules:
+            if self._supervisor.is_running(module_id):
+                self._statuses[module_id] = ModuleStatus.RUNNING
+            else:
+                self._statuses[module_id] = (
+                    ModuleStatus.STOPPED if self.is_enabled(module_id) else ModuleStatus.DISABLED
+                )
