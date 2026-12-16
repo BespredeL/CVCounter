@@ -226,6 +226,10 @@ def ensure_counter_running(location: str) -> dict:
     started_new = not thread_manager.has_thread(location)
 
     object_counters = init_object_detector(location)
+    module_manager = context.get('module_manager')
+    if module_manager is not None:
+        for module_id, start_error in module_manager.start_enabled_modules().items():
+            Logger().warning(f"Module '{module_id}' could not start: {start_error}")
     if location in object_counters:
         thread_manager.start_thread(location, object_counters[location].run_frames)
 

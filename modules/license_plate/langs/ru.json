@@ -2,7 +2,7 @@
     "License plate recognition": "Распознавание номеров",
     "License plate detector and OCR settings.": "Параметры детектора номерных знаков и OCR.",
     "Enable module": "Включить модуль",
-    "Allows the module to be started. Automatic startup when the application starts is not enabled yet.": "Разрешает запуск модуля. Автоматический запуск при старте приложения пока не включён.",
+    "Enables the module and starts it automatically when the application or a counter starts.": "Включает модуль и автоматически запускает его при старте приложения или счётчика.",
     "Plate detector model": "Модель детектора номерных знаков",
     "FastALPR detector model identifier. The model is downloaded and cached on first start.": "Идентификатор модели FastALPR. При первом запуске модель загружается и кэшируется.",
     "Plate OCR model": "Модель OCR номерных знаков",

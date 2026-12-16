@@ -109,6 +109,9 @@ def settings_save():
     refresh_app_context(context)
     if context.get('module_manager'):
         context['module_manager'].configure(config.read_config())
+        for module_id, sync_error in context['module_manager'].sync_enabled_modules().items():
+            from system.utils.logger import Logger
+            Logger().warning(f"Module '{module_id}' lifecycle sync warning: {sync_error}")
 
     # Re-apply telemetry settings after save
     get_telemetry().configure(config, runtime_context=context)

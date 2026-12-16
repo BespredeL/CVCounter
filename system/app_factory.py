@@ -181,6 +181,10 @@ def create_app(config_path: str = "config/config.json", test_config: dict = None
         ):
             from system.utils.logger import Logger
             Logger().warning(f"Module configuration warning: {settings_error}")
+        if should_run_startup_system_check():
+            for module_id, start_error in _module_manager.start_enabled_modules().items():
+                from system.utils.logger import Logger
+                Logger().warning(f"Module '{module_id}' auto-start failed: {start_error}")
     except Exception as e:
         # Extension discovery must never prevent the core counter from starting.
         from system.utils.logger import Logger

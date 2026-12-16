@@ -219,7 +219,7 @@ class ModuleSettingsRegistry:
                 "scope": "module",
                 "tab": declaration["tabs"][0]["id"] if declaration["tabs"] else "general",
                 "group": "",
-                "help": "Allows the module to be started. Automatic startup when the application starts is not enabled yet.",
+                "help": "Enables the module and starts it automatically when the application or a counter starts.",
                 "default": False,
                 "required": False,
                 "options": [],

@@ -318,6 +318,31 @@ class ModuleManager:
             raise RuntimeError(f"Module '{module_id}' did not stop cleanly")
         self.start_module(module_id, execution=execution)
 
+    def start_enabled_modules(self) -> dict[str, str]:
+        """Start all enabled modules that are not yet running, isolating per-module errors."""
+        errors: dict[str, str] = {}
+        for module_id in sorted(self._modules):
+            if not self.is_enabled(module_id) or self._supervisor.is_running(module_id):
+                continue
+            try:
+                self.start_module(module_id)
+            except Exception as exc:
+                errors[module_id] = str(exc)
+        return errors
+
+    def sync_enabled_modules(self) -> dict[str, str]:
+        """Stop newly disabled modules and start enabled ones."""
+        errors: dict[str, str] = {}
+        for module_id in sorted(self._modules):
+            if not self.is_enabled(module_id) and self._supervisor.is_running(module_id):
+                try:
+                    if not self.stop_module(module_id, timeout=5.0):
+                        errors[module_id] = "Module did not stop cleanly"
+                except Exception as exc:
+                    errors[module_id] = str(exc)
+        errors.update(self.start_enabled_modules())
+        return errors
+
     def publish_frame(self, camera_id: str, frame: Any, *, timestamp: float | None = None) -> int:
         """Publish a source frame from an existing counter loop."""
         try:

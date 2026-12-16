@@ -28,7 +28,8 @@ def _confidence_value(value: Any) -> float:
 
 
 class FastALPRBackend:
-    """Run plate detection and plate-specific OCR with FastALPR.
+    """
+    Run plate detection and plate-specific OCR with FastALPR.
 
     Models are downloaded by FastALPR on first initialization and cached by the
     underlying libraries. No user-supplied .pt weights or Tesseract executable
@@ -54,10 +55,12 @@ class FastALPRBackend:
         if device not in {"cpu", "cuda", "auto"}:
             raise ValueError("ANPR device must be cpu, cuda, or auto")
 
+        detector_providers = ["CPUExecutionProvider"] if device == "cpu" else None
         self._alpr = ALPR(
             detector_model=detector_model,
             ocr_model=ocr_model,
             detector_conf_thresh=float(confidence),
+            detector_providers=detector_providers,
             ocr_device=device,
         )
         self.device = device

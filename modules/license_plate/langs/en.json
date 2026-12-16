@@ -2,7 +2,7 @@
     "License plate recognition": "License plate recognition",
     "License plate detector and OCR settings.": "License plate detector and OCR settings.",
     "Enable module": "Enable module",
-    "Allows the module to be started. Automatic startup when the application starts is not enabled yet.": "Allows the module to be started. Automatic startup when the application starts is not enabled yet.",
+    "Enables the module and starts it automatically when the application or a counter starts.": "Enables the module and starts it automatically when the application or a counter starts.",
     "Plate detector model": "Plate detector model",
     "FastALPR detector model identifier. The model is downloaded and cached on first start.": "FastALPR detector model identifier. The model is downloaded and cached on first start.",
     "Plate OCR model": "Plate OCR model",
