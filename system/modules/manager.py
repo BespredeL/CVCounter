@@ -390,6 +390,31 @@ class ModuleManager:
             cameras = frame_options.get("cameras")
             if not isinstance(cameras, (list, tuple)):
                 cameras = None
+
+            # Modules that declare a camera-scoped "enabled" setting should only
+            # receive frames from cameras where that setting is enabled. Keep the
+            # generic subscription behavior unchanged for modules without such a
+            # declaration; an empty resolved list deliberately means no cameras.
+            schema = descriptor.manifest.settings_schema
+            fields = schema.get("fields", []) if isinstance(schema, Mapping) else []
+            has_camera_enable = any(
+                isinstance(field, Mapping)
+                and field.get("key") == "enabled"
+                and field.get("scope") in {"camera", "camera_default"}
+                for field in fields
+            )
+            if has_camera_enable:
+                enabled_cameras = {
+                    str(camera_id)
+                    for camera_id, values in camera_settings.items()
+                    if values.get("enabled", False)
+                }
+                cameras = (
+                    [str(camera_id) for camera_id in cameras if str(camera_id) in enabled_cameras]
+                    if cameras is not None
+                    else sorted(enabled_cameras)
+                )
+
             frame_queue = self.frame_broker.subscribe(
                 module_id,
                 execution=selected_execution,
