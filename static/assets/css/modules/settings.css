@@ -1105,14 +1105,14 @@
    Keep module controls visually consistent with the main settings form.
    ========================================================================== */
 
-.settings-layout__form .cv-module-settings-grid {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-module-settings-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem 1.25rem;
     align-items: start;
 }
 
-.settings-layout__form .cv-module-settings-grid > .cv-module-setting {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-module-settings-grid > .cv-module-setting {
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
@@ -1126,7 +1126,7 @@
     box-shadow: none;
 }
 
-.settings-layout__form .cv-module-setting__group {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-module-setting__group {
     grid-column: 1 / -1;
     margin: 0 0 0.15rem;
     padding-bottom: 0.45rem;
@@ -1139,7 +1139,7 @@
     text-transform: uppercase;
 }
 
-.settings-layout__form .cv-module-setting .cv-form-label {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-module-setting .cv-form-label {
     display: block;
     margin: 0;
     font-size: 0.8125rem;
@@ -1147,7 +1147,7 @@
     font-weight: 600;
 }
 
-.settings-layout__form .cv-module-setting .cv-form-control {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-module-setting .cv-form-control {
     width: 100%;
     min-width: 0;
     min-height: 2.45rem;
@@ -1156,11 +1156,11 @@
     font-size: 0.875rem;
 }
 
-.settings-layout__form .cv-module-setting .cv-form-control--textarea {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-module-setting .cv-form-control--textarea {
     min-height: 5rem;
 }
 
-.settings-layout__form .cv-module-setting .cv-form-hint {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-module-setting .cv-form-hint {
     display: block;
     margin: 0;
     font-size: 0.75rem;
@@ -1168,13 +1168,13 @@
     color: var(--bs-secondary-color);
 }
 
-.settings-layout__form .cv-module-setting--toggle {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-module-setting--toggle {
     grid-column: 1 / -1;
     padding: 0.65rem 0 !important;
     border-bottom: 1px solid var(--cv-border) !important;
 }
 
-.settings-layout__form .cv-module-setting__toggle-row {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-module-setting__toggle-row {
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -1184,16 +1184,16 @@
     min-height: 2rem;
 }
 
-.settings-layout__form .cv-module-setting__copy {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-module-setting__copy {
     flex: 1 1 auto;
     min-width: 0;
 }
 
-.settings-layout__form .cv-module-setting__copy .cv-form-hint {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-module-setting__copy .cv-form-hint {
     margin-top: 0.2rem;
 }
 
-.settings-layout__form .cv-module-setting__switch {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-module-setting__switch {
     flex: 0 0 auto;
     display: flex;
     align-items: center;
@@ -1201,7 +1201,7 @@
     margin: 0;
 }
 
-.settings-layout__form .cv-module-setting__switch .form-check-input {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-module-setting__switch .form-check-input {
     float: none;
     width: 2.35rem;
     height: 1.25rem;
@@ -1212,40 +1212,40 @@
     box-shadow: none;
 }
 
-.settings-layout__form .cv-module-setting__switch .form-check-input:checked {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-module-setting__switch .form-check-input:checked {
     background-color: var(--cv-accent-btn);
     border-color: var(--cv-accent-btn);
 }
 
-.settings-layout__form .cv-module-setting__switch .form-check-input:focus {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-module-setting__switch .form-check-input:focus {
     border-color: var(--cv-accent);
     box-shadow: 0 0 0 0.18rem rgba(var(--cv-accent-rgb), 0.18);
 }
 
 @media (min-width: 768px) {
-    .settings-layout__form .cv-module-settings-grid {
+    :is(.settings-layout__form, .counter-settings-form__panel) .cv-module-settings-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 1.1rem 1.35rem;
     }
 
-    .settings-layout__form .cv-module-settings-grid > .cv-module-setting--toggle {
+    :is(.settings-layout__form, .counter-settings-form__panel) .cv-module-settings-grid > .cv-module-setting--toggle {
         grid-column: 1 / -1;
     }
 }
 
 @media (max-width: 575.98px) {
-    .settings-layout__form .cv-module-setting--toggle {
+    :is(.settings-layout__form, .counter-settings-form__panel) .cv-module-setting--toggle {
         padding: 0.55rem 0 !important;
     }
 
-    .settings-layout__form .cv-module-setting__toggle-row {
+    :is(.settings-layout__form, .counter-settings-form__panel) .cv-module-setting__toggle-row {
         gap: 0.75rem;
     }
 }
 
 
 /* Per-camera module settings cards */
-.settings-layout__form .cv-camera-modules {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-camera-modules {
     display: flex;
     flex-direction: column;
     gap: 1rem;
@@ -1253,7 +1253,7 @@
     margin-top: 1.25rem;
 }
 
-.settings-layout__form .cv-camera-module-card {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-camera-module-card {
     min-width: 0;
     overflow: hidden;
     border: 1px solid var(--cv-border);
@@ -1262,7 +1262,7 @@
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
-.settings-layout__form .cv-camera-module-card__header {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-camera-module-card__header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1273,7 +1273,7 @@
     background: var(--cv-surface-muted, var(--cv-surface));
 }
 
-.settings-layout__form .cv-camera-module-card__title {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-camera-module-card__title {
     min-width: 0;
     margin: 0;
     color: var(--bs-emphasis-color);
@@ -1282,7 +1282,7 @@
     line-height: 1.35;
 }
 
-.settings-layout__form .cv-camera-module-card__badge {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-camera-module-card__badge {
     flex: 0 0 auto;
     color: var(--bs-secondary-color);
     font-size: 0.65rem;
@@ -1291,20 +1291,20 @@
     text-transform: uppercase;
 }
 
-.settings-layout__form .cv-camera-module-card__body {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-camera-module-card__body {
     padding: 1rem;
 }
 
-.settings-layout__form .cv-camera-module-card .cv-module-settings-grid {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-camera-module-card .cv-module-settings-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.9rem 1.25rem;
 }
 
-.settings-layout__form .cv-camera-module-card .cv-module-setting {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-camera-module-card .cv-module-setting {
     min-width: 0;
 }
 
-.settings-layout__form .cv-camera-module-card .cv-module-setting--toggle {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-camera-module-card .cv-module-setting--toggle {
     grid-column: 1 / -1;
     padding: 0.65rem 0.8rem !important;
     border: 1px solid var(--cv-border) !important;
@@ -1312,21 +1312,21 @@
     background: var(--bs-tertiary-bg);
 }
 
-.settings-layout__form .cv-camera-module-card .cv-module-setting .cv-form-label {
+:is(.settings-layout__form, .counter-settings-form__panel) .cv-camera-module-card .cv-module-setting .cv-form-label {
     overflow-wrap: anywhere;
 }
 
 @media (max-width: 767.98px) {
-    .settings-layout__form .cv-camera-module-card .cv-module-settings-grid {
+    :is(.settings-layout__form, .counter-settings-form__panel) .cv-camera-module-card .cv-module-settings-grid {
         grid-template-columns: minmax(0, 1fr);
         gap: 0.85rem;
     }
 
-    .settings-layout__form .cv-camera-module-card__body {
+    :is(.settings-layout__form, .counter-settings-form__panel) .cv-camera-module-card__body {
         padding: 0.8rem;
     }
 
-    .settings-layout__form .cv-camera-module-card__header {
+    :is(.settings-layout__form, .counter-settings-form__panel) .cv-camera-module-card__header {
         padding: 0.65rem 0.8rem;
     }
 }
