@@ -632,6 +632,10 @@
     padding-top: 0.25rem;
 }
 
+.settings-layout__form .tab-content:focus-visible {
+    outline: none !important;
+}
+
 .settings-layout__form .tab-pane {
     animation: cv-form-fade 0.2s ease;
 }
