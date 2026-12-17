@@ -5,7 +5,6 @@
 
 """Thread and process runners for extension modules."""
 from __future__ import annotations
-
 import importlib
 import multiprocessing
 import queue
@@ -14,32 +13,68 @@ import traceback
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from typing import Any
-
 from system.modules.contracts import ExecutionMode, ModuleContext
 
 
 def _resolve_factory(entrypoint: str) -> Callable[[], Any]:
+    """
+    Resolve a factory from an entrypoint.
+
+    Args:
+        entrypoint: The entrypoint to resolve.
+
+    Returns:
+        The factory.
+    """
     module_path, separator, attribute = entrypoint.partition(":")
     if not separator:
         raise ValueError(f"Invalid module entrypoint: {entrypoint}")
+
     module = importlib.import_module(module_path)
     factory = getattr(module, attribute)
     if not callable(factory):
         raise TypeError(f"Module entrypoint '{entrypoint}' is not callable")
+
     return factory
 
 
 def _emit_event(event_queue: Any, payload: dict[str, Any]) -> None:
-    """Publish without allowing a noisy module to block its own worker indefinitely."""
+    """
+    Publish without allowing a noisy module to block its own worker indefinitely.
+
+    Args:
+        event_queue: The event queue to publish to.
+        payload: The payload to publish.
+
+    Returns:
+        None
+    """
     try:
         event_queue.put_nowait(payload)
     except (queue.Full, OSError, ValueError):
         pass
 
 
-def _execute_module(entrypoint: str, context_data: dict[str, Any], stop_event: Any, event_queue: Any,
-                    frame_queue: Any = None) -> None:
-    """Import and execute a module inside its selected execution boundary."""
+def _execute_module(
+        entrypoint: str,
+        context_data: dict[str, Any],
+        stop_event: Any,
+        event_queue: Any,
+        frame_queue: Any = None
+) -> None:
+    """
+    Import and execute a module inside its selected execution boundary.
+
+    Args:
+        entrypoint: The entrypoint to import.
+        context_data: The context data to pass to the module.
+        stop_event: The stop event to pass to the module.
+        event_queue: The event queue to pass to the module.
+        frame_queue: The frame queue to pass to the module.
+
+    Returns:
+        None
+    """
     instance = None
     emit = lambda payload: _emit_event(event_queue, payload)
     try:
@@ -57,8 +92,11 @@ def _execute_module(entrypoint: str, context_data: dict[str, Any], stop_event: A
         emit({"type": "lifecycle", "status": "stopped"})
     except BaseException as exc:
         try:
-            emit({"type": "error", "error": f"{type(exc).__name__}: {exc}",
-                  "traceback": traceback.format_exc()})
+            emit({
+                "type": "error",
+                "error": f"{type(exc).__name__}: {exc}",
+                "traceback": traceback.format_exc()
+            })
         except Exception:
             pass
     finally:
@@ -70,14 +108,15 @@ def _execute_module(entrypoint: str, context_data: dict[str, Any], stop_event: A
                         method()
                     except Exception:
                         try:
-                            emit({"type": "warning",
-                                  "error": f"{method_name}() failed: {traceback.format_exc()}"})
+                            emit({
+                                "type": "warning",
+                                "error": f"{method_name}() failed: {traceback.format_exc()}"
+                            })
                         except Exception:
                             pass
 
 
 class ModuleRunner(ABC):
-    """Common runner interface."""
     mode: ExecutionMode
 
     @abstractmethod
@@ -93,14 +132,34 @@ class ModuleRunner(ABC):
     def poll_events(self) -> list[dict[str, Any]]: ...
 
     def close(self) -> None:
-        """Release runner-owned resources after events have been drained."""
+        """
+        Release runner-owned resources after events have been drained.
+
+        Returns:
+            None
+        """
         return
 
 
 def _context_data(context: ModuleContext) -> dict[str, Any]:
-    return {"module_id": context.module_id, "config": dict(context.config),
-            "data_dir": context.data_dir, "app_version": context.app_version,
-            "camera_settings": {key: dict(value) for key, value in context.camera_settings.items()}}
+    """
+    Get the context data.
+
+    Args:
+        context: The context.
+
+    Returns:
+        The context data.
+    """
+    return {
+        "module_id": context.module_id,
+        "config": dict(context.config),
+        "data_dir": context.data_dir,
+        "app_version": context.app_version,
+        "camera_settings": {
+            key: dict(value) for key, value in context.camera_settings.items()
+        }
+    }
 
 
 class ThreadModuleRunner(ModuleRunner):
@@ -108,26 +167,65 @@ class ThreadModuleRunner(ModuleRunner):
     mode = ExecutionMode.THREAD
 
     def __init__(self, entrypoint: str, context: ModuleContext, frame_queue: Any = None) -> None:
+        """
+        Initialize the thread module runner.
+
+        Args:
+            entrypoint: The entrypoint to import.
+            context: The context to pass to the module.
+            frame_queue: The frame queue to pass to the module.
+
+        Returns:
+            None
+        """
         self._frame_queue = frame_queue
         self._stop_event = threading.Event()
         self._events: queue.Queue = queue.Queue(maxsize=256)
         self._thread = threading.Thread(
             target=_execute_module,
             args=(entrypoint, _context_data(context), self._stop_event, self._events, self._frame_queue),
-            name=f"module-{context.module_id}", daemon=True)
+            name=f"module-{context.module_id}", daemon=True
+        )
 
     def start(self) -> None:
+        """
+        Start the thread module runner.
+
+        Returns:
+            None
+        """
         self._thread.start()
 
     def stop(self, timeout: float = 5.0) -> bool:
+        """
+        Stop the thread module runner.
+
+        Args:
+            timeout: The timeout to wait for the thread to stop.
+
+        Returns:
+            True if the thread was stopped, False otherwise.
+        """
         self._stop_event.set()
         self._thread.join(max(0.0, timeout))
         return not self._thread.is_alive()
 
     def is_alive(self) -> bool:
+        """
+        Check if the thread module runner is alive.
+
+        Returns:
+            True if the thread module runner is alive, False otherwise.
+        """
         return self._thread.is_alive()
 
     def poll_events(self) -> list[dict[str, Any]]:
+        """
+        Poll events from the thread module runner.
+
+        Returns:
+            The events.
+        """
         return _drain_queue(self._events)
 
 
@@ -136,6 +234,14 @@ class ProcessModuleRunner(ModuleRunner):
     mode = ExecutionMode.PROCESS
 
     def __init__(self, entrypoint: str, context: ModuleContext, frame_queue: Any = None) -> None:
+        """
+        Initialize the process module runner.
+
+        Args:
+            entrypoint: The entrypoint to import.
+            context: The context to pass to the module.
+            frame_queue: The frame queue to pass to the module.
+        """
         self._frame_queue = frame_queue
         self._mp = multiprocessing.get_context("spawn")
         self._stop_event = self._mp.Event()
@@ -143,12 +249,28 @@ class ProcessModuleRunner(ModuleRunner):
         self._process = self._mp.Process(
             target=_execute_module,
             args=(entrypoint, _context_data(context), self._stop_event, self._events, self._frame_queue),
-            name=f"module-{context.module_id}", daemon=True)
+            name=f"module-{context.module_id}", daemon=True
+        )
 
     def start(self) -> None:
+        """
+        Start the process module runner.
+
+        Returns:
+            None
+        """
         self._process.start()
 
     def stop(self, timeout: float = 5.0) -> bool:
+        """
+        Stop the process module runner.
+
+        Args:
+            timeout: The timeout to wait for the process to stop.
+
+        Returns:
+            True if the process was stopped, False otherwise.
+        """
         self._stop_event.set()
         self._process.join(max(0.0, timeout))
         if self._process.is_alive():
@@ -158,6 +280,12 @@ class ProcessModuleRunner(ModuleRunner):
         return stopped
 
     def close(self) -> None:
+        """
+        Close the process module runner.
+
+        Returns:
+            None
+        """
         try:
             self._events.close()
             self._events.cancel_join_thread()
@@ -165,13 +293,34 @@ class ProcessModuleRunner(ModuleRunner):
             pass
 
     def is_alive(self) -> bool:
+        """
+        Check if the process module runner is alive.
+
+        Returns:
+            True if the process module runner is alive, False otherwise.
+        """
         return self._process.is_alive()
 
     def poll_events(self) -> list[dict[str, Any]]:
+        """
+        Poll events from the process module runner.
+
+        Returns:
+            The events.
+        """
         return _drain_queue(self._events)
 
 
 def _drain_queue(event_queue: Any) -> list[dict[str, Any]]:
+    """
+    Drain a queue.
+
+    Args:
+        event_queue: The event queue to drain.
+
+    Returns:
+        The events.
+    """
     events: list[dict[str, Any]] = []
     while True:
         try:

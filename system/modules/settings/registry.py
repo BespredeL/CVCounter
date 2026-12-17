@@ -5,28 +5,53 @@
 
 """Declarative module settings schema, UI projection, and server-side validation."""
 from __future__ import annotations
-
 import re
 from collections.abc import Mapping
 from typing import Any
-
 from system.modules.registry import ModuleDescriptor
 
 _KEY_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 _TAB_RE = re.compile(r"^[a-z][a-z0-9_]{1,47}$")
 _FIELD_TYPES = {"text", "number", "integer", "checkbox", "select", "textarea", "range"}
-_BUILTIN_TABS = {"general", "server", "datasets", "users", "db", "telemetry", "form", "detection_default", "detections",
-                 "api", "recording", "notifications"}
+_BUILTIN_TABS = {
+    "general",
+    "server",
+    "datasets",
+    "users",
+    "db",
+    "telemetry",
+    "form",
+    "detection_default",
+    "detections",
+    "api",
+    "recording",
+    "notifications"
+}
 
 
 class ModuleSettingsRegistry:
     """Collect restricted settings declarations from discovered module manifests."""
 
     def __init__(self) -> None:
+        """
+        Initialize the module settings registry.
+
+        Returns:
+            None
+        """
         self._modules: dict[str, dict[str, Any]] = {}
         self.settings_errors: dict[str, str] = {}
 
     def configure(self, descriptors: Mapping[str, ModuleDescriptor]) -> None:
+        """
+        Configure the module settings registry.
+
+        Args:
+            descriptors: The descriptors.
+
+        Returns:
+            None
+        """
         self._modules = {}
         self.settings_errors = {}
         for module_id, descriptor in descriptors.items():
@@ -39,6 +64,17 @@ class ModuleSettingsRegistry:
                 self.settings_errors[module_id] = str(exc)
 
     def field_type(self, module_id: str, key: str, scope: str) -> str | None:
+        """
+        Get the field type.
+
+        Args:
+            module_id: The module ID.
+            key: The field key.
+            scope: The field scope.
+
+        Returns:
+            The field type.
+        """
         declaration = self._modules.get(module_id, {})
         for field in declaration.get("fields", []):
             if field.get("key") == key and field.get("scope") == scope:
@@ -47,22 +83,46 @@ class ModuleSettingsRegistry:
 
     @classmethod
     def _normalize_module(cls, module_id: str, schema: Mapping[str, Any]) -> dict[str, Any]:
+        """
+        Normalize a module.
+
+        Args:
+            module_id: The module ID.
+            schema: The schema.
+
+        Returns:
+            The normalized module.
+        """
         if not isinstance(schema, Mapping):
             raise ValueError(f"Module '{module_id}' settings_schema must be an object")
+
         raw_tabs, raw_fields = schema.get("tabs", []), schema.get("fields", [])
         if not isinstance(raw_tabs, list) or not isinstance(raw_fields, list):
             raise ValueError(f"Module '{module_id}' settings_schema tabs and fields must be lists")
+
         tabs, tab_ids = cls._normalize_tabs(module_id, raw_tabs)
         fields = cls._normalize_fields(module_id, raw_fields, tab_ids)
+
         return {"tabs": tabs, "fields": fields}
 
     @staticmethod
     def _normalize_tabs(module_id: str, raw_tabs: list[Any]) -> tuple[list[dict[str, str]], set[str]]:
+        """
+        Normalize the tabs.
+
+        Args:
+            module_id: The module ID.
+            raw_tabs: The raw tabs.
+
+        Returns:
+            The normalized tabs.
+        """
         tabs: list[dict[str, str]] = []
         tab_ids: set[str] = set()
         for item in raw_tabs:
             if not isinstance(item, Mapping):
                 raise ValueError(f"Module '{module_id}' tab declaration must be an object")
+
             tab_id, title = item.get("id"), item.get("title")
             if not isinstance(tab_id, str) or not _TAB_RE.fullmatch(tab_id):
                 raise ValueError(f"Module '{module_id}' tab id is invalid")
@@ -70,18 +130,29 @@ class ModuleSettingsRegistry:
                 raise ValueError(f"Module '{module_id}' tab id '{tab_id}' is reserved or duplicated")
             if not isinstance(title, str) or not title.strip():
                 raise ValueError(f"Module '{module_id}' tab '{tab_id}' requires a title")
+
             tab_ids.add(tab_id)
             tabs.append({
                 "id": tab_id,
                 "title": title.strip()[:80],
                 "description": str(item.get("description", "") or "")[:240],
             })
+
         return tabs, tab_ids
 
     @classmethod
-    def _normalize_fields(
-            cls, module_id: str, raw_fields: list[Any], tab_ids: set[str]
-    ) -> list[dict[str, Any]]:
+    def _normalize_fields(cls, module_id: str, raw_fields: list[Any], tab_ids: set[str]) -> list[dict[str, Any]]:
+        """
+        Normalize the fields.
+
+        Args:
+            module_id: The module ID.
+            raw_fields: The raw fields.
+            tab_ids: The tab IDs.
+
+        Returns:
+            The normalized fields.
+        """
         fields: list[dict[str, Any]] = []
         seen: set[tuple[str, str]] = set()
         for item in raw_fields:
@@ -97,6 +168,18 @@ class ModuleSettingsRegistry:
             tab_ids: set[str],
             seen: set[tuple[str, str]],
     ) -> dict[str, Any]:
+        """
+        Normalize a field.
+
+        Args:
+            module_id: The module ID.
+            item: The field item.
+            tab_ids: The tab IDs.
+            seen: The seen fields.
+
+        Returns:
+            The normalized field.
+        """
         key, label = item.get("key"), item.get("label")
         field_type, scope, tab = item.get("type", "text"), item.get("scope", "module"), item.get("tab", "general")
         if not isinstance(key, str) or not _KEY_RE.fullmatch(key):
@@ -114,6 +197,7 @@ class ModuleSettingsRegistry:
                 raise ValueError(f"Module '{module_id}' field '{key}' references unknown tab '{tab}'")
         elif tab != scope:
             raise ValueError(f"Module '{module_id}' field '{key}' must use tab '{scope}' for this scope")
+
         identity = (scope, key)
         if identity in seen:
             raise ValueError(f"Module '{module_id}' has duplicate field '{key}' in scope '{scope}'")
@@ -147,27 +231,74 @@ class ModuleSettingsRegistry:
                 if isinstance(val, bool) or not isinstance(val, (int, float)):
                     raise ValueError(f"Module '{module_id}' field '{key}' {bound} must be numeric")
                 field[bound] = val
+
         if any(bound in field for bound in ("min", "max", "step")) and field_type not in {"number", "integer", "range"}:
             raise ValueError(f"Module '{module_id}' field '{key}' numeric bounds require a numeric type")
         if field.get("min", float("-inf")) > field.get("max", float("inf")):
             raise ValueError(f"Module '{module_id}' field '{key}' min exceeds max")
         if "step" in field and field["step"] <= 0:
             raise ValueError(f"Module '{module_id}' field '{key}' step must be positive")
+
         return field
 
     @staticmethod
     def _mapping(value: Any) -> Mapping[str, Any]:
+        """
+        Map a value.
+
+        Args:
+            value: The value to map.
+
+        Returns:
+            The mapped value.
+        """
         return value if isinstance(value, Mapping) else {}
 
     @staticmethod
-    def _render_field(module_id: str, field: Mapping[str, Any], value: Any, name: str | None = None) -> dict[str, Any]:
+    def _render_field(
+            module_id: str,
+            field: Mapping[str, Any],
+            value: Any,
+            name: str | None = None
+    ) -> dict[str, Any]:
+        """
+        Render a field.
+
+        Args:
+            module_id: The module ID.
+            field: The field.
+            value: The value.
+            name: The name.
+
+        Returns:
+            The rendered field.
+        """
         result = dict(field)
-        result.update(
-            {"module_id": module_id, "name": name or f"modules-{module_id}-settings-{field['key']}", "value": value})
+        result.update({
+            "module_id": module_id,
+            "name": name or f"modules-{module_id}-settings-{field['key']}",
+            "value": value
+        })
         return result
 
-    def ui_data(self, config: Mapping[str, Any], *, camera_id: str | None = None,
-                camera_config: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    def ui_data(
+            self,
+            config: Mapping[str, Any],
+            *,
+            camera_id: str | None = None,
+            camera_config: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
+        """
+        Get the UI data.
+
+        Args:
+            config: The config.
+            camera_id: The camera ID.
+            camera_config: The camera config.
+
+        Returns:
+            The UI data.
+        """
         global_fields: dict[str, list[dict[str, Any]]] = {}
         camera_fields: list[dict[str, Any]] = []
         camera_default_fields: list[dict[str, Any]] = []
@@ -185,7 +316,9 @@ class ModuleSettingsRegistry:
             for field in declaration["fields"]:
                 if field["scope"] == "module":
                     rendered = self._render_field(
-                        module_id, field, module_values.get(field["key"], field.get("default"))
+                        module_id,
+                        field,
+                        module_values.get(field["key"], field.get("default"))
                     )
                     if field["tab"] in _BUILTIN_TABS:
                         global_fields.setdefault(field["tab"], []).append(rendered)
@@ -193,14 +326,20 @@ class ModuleSettingsRegistry:
                     name = f"detections-{camera_id}-modules-{module_id}-{field['key']}" if camera_id else ""
                     camera_fields.append(
                         self._render_field(
-                            module_id, field, camera_values.get(field["key"], field.get("default")), name
+                            module_id,
+                            field,
+                            camera_values.get(field["key"], field.get("default")),
+                            name
                         )
                     )
                 elif field["scope"] == "camera_default":
                     name = f"detection_default-modules-{module_id}-{field['key']}"
                     camera_default_fields.append(
                         self._render_field(
-                            module_id, field, default_values.get(field["key"], field.get("default")), name
+                            module_id,
+                            field,
+                            default_values.get(field["key"], field.get("default")),
+                            name
                         )
                     )
 
@@ -233,7 +372,8 @@ class ModuleSettingsRegistry:
                 global_fields.setdefault("general", []).append(enabled_field)
 
         camera_fields_by_id = self._build_camera_module_cards(
-            self._mapping(config.get("detections", {})), default_modules
+            self._mapping(config.get("detections", {})),
+            default_modules
         )
         return {
             "global_fields": global_fields,
@@ -248,7 +388,16 @@ class ModuleSettingsRegistry:
             detections: Mapping[str, Any],
             default_modules: Mapping[str, Any],
     ) -> dict[str, list[dict[str, Any]]]:
-        """Group per-camera module settings into cards with explicit enable toggles."""
+        """
+        Group per-camera module settings into cards with explicit enable toggles.
+
+        Args:
+            detections: The detections.
+            default_modules: The default modules.
+
+        Returns:
+            The camera fields by ID.
+        """
         camera_fields_by_id: dict[str, list[dict[str, Any]]] = {}
         for current_camera_id, current_camera in detections.items():
             camera_id_str = str(current_camera_id)
@@ -299,9 +448,21 @@ class ModuleSettingsRegistry:
                 camera_fields_by_id[camera_id_str] = module_cards
         return camera_fields_by_id
 
-    def runtime_settings(self, module_id: str, config: Mapping[str, Any]) -> tuple[
-        dict[str, Any], dict[str, dict[str, Any]]]:
-        """Resolve module defaults plus persisted global and per-camera settings."""
+    def runtime_settings(
+            self,
+            module_id: str,
+            config: Mapping[str, Any]
+    ) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+        """
+        Resolve module defaults plus persisted global and per-camera settings.
+
+        Args:
+            module_id: The module ID.
+            config: The config.
+
+        Returns:
+            The global settings and the camera settings.
+        """
         declaration = self._modules.get(module_id, {"fields": []})
         module_values = self._mapping(self._mapping(config.get("modules", {})).get(module_id, {}))
         global_settings = dict(self._mapping(module_values.get("settings", {})))
@@ -333,7 +494,16 @@ class ModuleSettingsRegistry:
             *,
             module_ids: set[str] | None = None,
     ) -> list[str]:
-        """Validate all declarations, or only the selected module IDs."""
+        """
+        Validate all declarations, or only the selected module IDs.
+
+        Args:
+            config: The config.
+            module_ids: The module IDs.
+
+        Returns:
+            The errors.
+        """
         errors, modules = [], self._mapping(config.get("modules", {}))
         detections = self._mapping(config.get("detections", {}))
         defaults = self._mapping(config.get("detection_default", {}))
@@ -360,7 +530,24 @@ class ModuleSettingsRegistry:
         return errors
 
     @staticmethod
-    def _validate_value(errors: list[str], module_id: str, field: Mapping[str, Any], values: Mapping[str, Any]) -> None:
+    def _validate_value(
+            errors: list[str],
+            module_id: str,
+            field: Mapping[str, Any],
+            values: Mapping[str, Any]
+    ) -> None:
+        """
+        Validate a value.
+
+        Args:
+            errors: The errors.
+            module_id: The module ID.
+            field: The field.
+            values: The values.
+
+        Returns:
+            None
+        """
         key = field["key"]
         prefix = f"Module '{module_id}' setting '{key}'"
         if key not in values:

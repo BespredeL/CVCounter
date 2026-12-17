@@ -6,7 +6,6 @@
 """Stable contracts shared by the CVCounter core and extension modules."""
 
 from __future__ import annotations
-
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import Enum

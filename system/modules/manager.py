@@ -5,11 +5,9 @@
 
 """Application-facing module catalog and lifecycle facade."""
 from __future__ import annotations
-
 import os
 from collections.abc import Mapping
 from typing import Any
-
 from system.modules.contracts import ExecutionMode, ModuleContext, ModuleStatus
 from system.modules.events.bus import EventBus
 from system.modules.registry import ModuleDescriptor, ModuleRegistry
@@ -21,8 +19,12 @@ from system.modules.video.frame_broker import FrameBroker
 class ModuleManager:
     """Owns discovered module metadata and delegates isolated execution."""
 
-    def __init__(self, registry: ModuleRegistry, config: Mapping[str, Any] | None = None,
-                 frame_broker: FrameBroker | None = None) -> None:
+    def __init__(
+            self,
+            registry: ModuleRegistry,
+            config: Mapping[str, Any] | None = None,
+            frame_broker: FrameBroker | None = None
+    ) -> None:
         """
         Initialize the ModuleManager.
 
@@ -56,7 +58,7 @@ class ModuleManager:
         self._sync_statuses()
         return dict(self._modules)
 
-    def translation_dirs(self) -> dict[str, str]:
+    def translation_dirs(self) -> dict[str, str | None]:
         """
         Return module IDs mapped to their shipped language directories.
 
@@ -82,8 +84,13 @@ class ModuleManager:
         self._config = config if isinstance(config, Mapping) else {}
         self._sync_statuses()
 
-    def get_settings_ui(self, config: Mapping[str, Any], *, camera_id: str | None = None,
-                        camera_config: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    def get_settings_ui(
+            self,
+            config: Mapping[str, Any],
+            *,
+            camera_id: str | None = None,
+            camera_config: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
         """
         Get the settings UI data.
 
@@ -118,7 +125,7 @@ class ModuleManager:
                     })
         return assets
 
-    def template_directories(self) -> dict[str, str]:
+    def template_directories(self) -> dict[str, str | None]:
         """
         Return discovered module template roots keyed by their isolated namespace.
 
@@ -458,8 +465,13 @@ class ModuleManager:
         )
         return stopped
 
-    def restart_module(self, module_id: str, *, timeout: float = 5.0,
-                       execution: ExecutionMode | str | None = None) -> None:
+    def restart_module(
+            self,
+            module_id: str,
+            *,
+            timeout: float = 5.0,
+            execution: ExecutionMode | str | None = None
+    ) -> None:
         """
         Restart the module.
 
@@ -553,12 +565,18 @@ class ModuleManager:
             try:
                 self.publish_event(name, payload, source_module=module_id)
             except (TypeError, ValueError):
-                self.publish_event("module.event_rejected", {"reason": "non_serializable_payload"},
-                                   source_module=module_id)
+                self.publish_event(
+                    "module.event_rejected", {"reason": "non_serializable_payload"},
+                    source_module=module_id
+                )
         return events
 
     def publish_event(
-            self, name: str, payload: dict[str, Any] | None = None, *, source_module: str | None = None
+            self,
+            name: str,
+            payload: dict[str, Any] | None = None,
+            *,
+            source_module: str | None = None
     ) -> dict[str, Any]:
         """
         Publish an event.

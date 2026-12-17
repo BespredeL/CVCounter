@@ -17,7 +17,8 @@ from typing import Any
 
 
 class EventBus:
-    """Non-blocking pub/sub with a bounded recent-event history.
+    """
+    Non-blocking pub/sub with a bounded recent-event history.
 
     Publishing never waits for a subscriber. Slow consumers lose events and can
     inspect their dropped counter; the bounded history is intended for diagnostics
@@ -25,6 +26,16 @@ class EventBus:
     """
 
     def __init__(self, history_size: int = 1000, max_payload_bytes: int = 65536) -> None:
+        """
+        Initialize the event bus.
+
+        Args:
+            history_size: The size of the event history.
+            max_payload_bytes: The maximum size of the event payload.
+
+        Returns:
+            None
+        """
         if history_size < 1:
             raise ValueError("history_size must be positive")
         if max_payload_bytes < 256:
@@ -42,6 +53,17 @@ class EventBus:
             *,
             source_module: str | None = None,
     ) -> dict[str, Any]:
+        """
+        Publish an event.
+
+        Args:
+            name: The name of the event.
+            payload: The payload of the event.
+            source_module: The source module of the event.
+
+        Returns:
+            The event.
+        """
         if not isinstance(name, str) or not name.strip() or len(name) > 128:
             raise ValueError("Event name must be a non-empty string of at most 128 characters")
 
@@ -80,6 +102,16 @@ class EventBus:
             max_queue_size: int = 128,
             names: Iterable[str] | None = None,
     ) -> str:
+        """
+        Subscribe to an event.
+
+        Args:
+            max_queue_size: The maximum size of the event queue.
+            names: The names of the events to subscribe to.
+
+        Returns:
+            The token of the subscriber.
+        """
         if isinstance(max_queue_size, bool) or not isinstance(max_queue_size, int) or not 1 <= max_queue_size <= 4096:
             raise ValueError("max_queue_size must be an integer from 1 to 4096")
 
@@ -98,10 +130,29 @@ class EventBus:
         return token
 
     def unsubscribe(self, token: str) -> bool:
+        """
+        Unsubscribe from an event.
+
+        Args:
+            token: The token of the subscriber.
+        
+        Returns:
+            True if the subscriber was found and removed, False otherwise.
+        """
         with self._lock:
             return self._subscribers.pop(token, None) is not None
 
     def receive(self, token: str, limit: int = 100) -> list[dict[str, Any]]:
+        """
+        Receive events from a subscriber.
+
+        Args:
+            token: The token of the subscriber.
+            limit: The maximum number of events to receive.
+        
+        Returns:
+            The events received from the subscriber.
+        """
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
             raise ValueError("limit must be an integer from 1 to 1000")
         with self._lock:
@@ -118,10 +169,21 @@ class EventBus:
         return events
 
     def history(self, *, after_id: int = 0, limit: int = 100) -> list[dict[str, Any]]:
+        """
+        Get the event history.
+
+        Args:
+            after_id: The ID of the event after which to get the history.
+            limit: The maximum number of events to get.
+        
+        Returns:
+            The event history.
+        """
         if isinstance(after_id, bool) or not isinstance(after_id, int) or after_id < 0:
             raise ValueError("after_id must be a non-negative integer")
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
             raise ValueError("limit must be an integer from 1 to 500")
+
         with self._lock:
             return [
                 copy.deepcopy(event) for event in self._history
@@ -129,6 +191,12 @@ class EventBus:
             ][:limit]
 
     def stats(self) -> dict[str, Any]:
+        """
+        Get the event bus statistics.
+
+        Returns:
+            The event bus statistics.
+        """
         with self._lock:
             return {
                 "history_size": len(self._history),

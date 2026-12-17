@@ -5,16 +5,13 @@
 
 """Bounded, asynchronous fan-out of frames from existing camera counters."""
 from __future__ import annotations
-
 import multiprocessing
 import queue
 import threading
 import time
 from dataclasses import dataclass, field
 from typing import Any
-
 import numpy as np
-
 from system.modules.contracts import ExecutionMode, FrameDeliveryPolicy, FramePacket
 
 
@@ -31,7 +28,8 @@ class _Subscription:
 
 
 class FrameBroker:
-    """Fan out frame snapshots asynchronously through bounded module queues.
+    """
+    Fan out frame snapshots asynchronously through bounded module queues.
 
     publish() only replaces a per-camera latest-frame reference and signals the
     dispatcher. Snapshot copying and queue delivery happen on the broker thread, so
@@ -41,6 +39,12 @@ class FrameBroker:
     """
 
     def __init__(self) -> None:
+        """
+        Initialize the frame broker.
+
+        Returns:
+            None
+        """
         self._subscriptions: dict[str, _Subscription] = {}
         self._sequences: dict[str, int] = {}
         self._pending_frames: dict[str, tuple[np.ndarray, float, str, dict[str, Any]]] = {}
@@ -64,7 +68,20 @@ class FrameBroker:
             max_fps: float = 0.0,
             camera_ids: list[str] | tuple[str, ...] | None = None,
     ) -> Any:
-        """Create a bounded queue and return its consumer endpoint."""
+        """
+        Create a bounded queue and return its consumer endpoint.
+
+        Args:
+            module_id: The module ID.
+            execution: The execution mode.
+            policy: The frame delivery policy.
+            max_queue_size: The max queue size.
+            max_fps: The max FPS.
+            camera_ids: The camera IDs.
+
+        Returns:
+            The consumer endpoint.
+        """
         mode = ExecutionMode(execution)
         delivery = FrameDeliveryPolicy(policy)
         capacity = max(1, min(int(max_queue_size), 64))
@@ -98,7 +115,15 @@ class FrameBroker:
         return frames
 
     def unsubscribe(self, module_id: str) -> None:
-        """Remove a subscriber and release its IPC queue if applicable."""
+        """
+        Remove a subscriber and release its IPC queue if applicable.
+
+        Args:
+            module_id: The module ID.
+
+        Returns:
+            None
+        """
         with self._condition:
             subscription = self._subscriptions.pop(module_id, None)
         if subscription is None:
@@ -122,10 +147,18 @@ class FrameBroker:
             frame_type: str = "source",
             metadata: dict[str, Any] | None = None,
     ) -> int:
-        """Queue the latest frame reference without copying or touching IPC queues.
+        """
+        Queue the latest frame reference without copying or touching IPC queues.
 
-        Returns 1 when a frame is accepted for asynchronous dispatch, otherwise 0.
-        Intermediate pending frames for the same camera are intentionally coalesced.
+        Args:
+            camera_id: The camera ID.
+            frame: The frame.
+            timestamp: The timestamp.
+            frame_type: The frame type.
+            metadata: The metadata.
+
+        Returns:
+            1 when a frame is accepted for asynchronous dispatch, otherwise 0.
         """
         if frame is None or not isinstance(frame, np.ndarray):
             return 0
@@ -133,18 +166,21 @@ class FrameBroker:
         frame_timestamp = time.time() if timestamp is None else float(timestamp)
         with self._condition:
             if self._closed or not any(
-                item.camera_ids is None or camera_key in item.camera_ids
-                for item in self._subscriptions.values()
+                    item.camera_ids is None or camera_key in item.camera_ids
+                    for item in self._subscriptions.values()
             ):
                 return 0
-            self._pending_frames[camera_key] = (
-                frame, frame_timestamp, frame_type, dict(metadata or {})
-            )
+            self._pending_frames[camera_key] = (frame, frame_timestamp, frame_type, dict(metadata or {}))
             self._condition.notify()
         return 1
 
     def _dispatch_loop(self) -> None:
-        """Copy and fan out coalesced frames outside the camera thread."""
+        """
+        Copy and fan out coalesced frames outside the camera thread.
+
+        Returns:
+            None
+        """
         while True:
             with self._condition:
                 while not self._pending_frames and not self._closed:
@@ -202,7 +238,12 @@ class FrameBroker:
                         subscription.dropped += 1
 
     def stats(self) -> dict[str, dict[str, int | float | str]]:
-        """Return lightweight per-subscriber delivery counters."""
+        """
+        Return lightweight per-subscriber delivery counters.
+
+        Returns:
+            The stats.
+        """
         with self._lock:
             return {
                 module_id: {
@@ -215,7 +256,12 @@ class FrameBroker:
             }
 
     def close(self) -> None:
-        """Stop the dispatcher and release every subscriber queue."""
+        """
+        Stop the dispatcher and release every subscriber queue.
+
+        Returns:
+            None
+        """
         with self._condition:
             if self._closed:
                 return

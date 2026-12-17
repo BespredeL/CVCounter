@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import threading
 from typing import Any
-
 from system.modules.contracts import ExecutionMode, ModuleContext, ModuleStatus
 from system.modules.registry import ModuleDescriptor
 from system.modules.runtime.runners import ProcessModuleRunner, ThreadModuleRunner
@@ -18,7 +17,16 @@ def resolve_execution_mode(
         execution: ExecutionMode | str | None,
         default: ExecutionMode = ExecutionMode.AUTO,
 ) -> ExecutionMode:
-    """Resolve an explicit or manifest execution mode, defaulting AUTO to PROCESS."""
+    """
+    Resolve an explicit or manifest execution mode, defaulting AUTO to PROCESS.
+
+    Args:
+        execution: The execution mode to resolve.
+        default: The default execution mode.
+
+    Returns:
+        The resolved execution mode.
+    """
     selected = ExecutionMode(execution or default)
     return ExecutionMode.PROCESS if selected is ExecutionMode.AUTO else selected
 
@@ -27,13 +35,38 @@ class ModuleSupervisor:
     """Starts, stops, observes, and cleans up module runners."""
 
     def __init__(self) -> None:
+        """
+        Initialize the module supervisor.
+
+        Returns:
+            None
+        """
         self._runners = {}
         self._statuses: dict[str, ModuleStatus] = {}
         self._lock = threading.RLock()
         self._events: list[dict[str, Any]] = []
 
-    def start(self, descriptor: ModuleDescriptor, context: ModuleContext,
-              *, execution: ExecutionMode | str | None = None, frame_queue: Any = None) -> None:
+    def start(
+            self,
+            descriptor: ModuleDescriptor,
+            context: ModuleContext,
+            *,
+            execution: ExecutionMode | str | None = None,
+            frame_queue: Any = None
+    ) -> None:
+        """
+        Start a module.
+
+        Args:
+            descriptor: The module descriptor.
+            context: The module context.
+            *: Keyword arguments.
+            execution: The execution mode.
+            frame_queue: The frame queue.
+        
+        Returns:
+            None
+        """
         module_id = descriptor.manifest.id
         with self._lock:
             current = self._runners.get(module_id)
@@ -57,6 +90,16 @@ class ModuleSupervisor:
                 raise
 
     def stop(self, module_id: str, timeout: float = 5.0) -> bool:
+        """
+        Stop a module.
+
+        Args:
+            module_id: The module ID.
+            timeout: The timeout to wait for the module to stop.
+        
+        Returns:
+            True if the module was stopped, False otherwise.
+        """
         with self._lock:
             runner = self._runners.get(module_id)
             if runner is None:
@@ -73,7 +116,15 @@ class ModuleSupervisor:
         return stopped
 
     def _collect_runner_events_locked(self, target: list[dict[str, Any]]) -> None:
-        """Drain runner events into target and refresh lifecycle statuses."""
+        """
+        Drain runner events into target and refresh lifecycle statuses.
+
+        Args:
+            target: The target list.
+
+        Returns:
+            None
+        """
         for module_id, runner in list(self._runners.items()):
             for event in runner.poll_events():
                 target.append({"module_id": module_id, **event})
@@ -87,6 +138,12 @@ class ModuleSupervisor:
                 self._statuses[module_id] = ModuleStatus.STOPPED
 
     def poll_events(self) -> list[dict[str, Any]]:
+        """
+        Poll events from the module supervisor.
+
+        Returns:
+            The events.
+        """
         with self._lock:
             result = list(self._events)
             self._events.clear()
@@ -94,17 +151,41 @@ class ModuleSupervisor:
             return result
 
     def statuses(self) -> dict[str, ModuleStatus]:
+        """
+        Get the statuses of the modules.
+
+        Returns:
+            The statuses.
+        """
         # Refresh lifecycle state without consuming events intended for the caller.
         with self._lock:
             self._collect_runner_events_locked(self._events)
             return dict(self._statuses)
 
     def is_running(self, module_id: str) -> bool:
+        """
+        Check if a module is running.
+
+        Args:
+            module_id: The module ID.
+
+        Returns:
+            True if the module is running, False otherwise.
+        """
         with self._lock:
             runner = self._runners.get(module_id)
             return bool(runner and runner.is_alive())
 
     def shutdown(self, timeout: float = 5.0) -> dict[str, bool]:
+        """
+        Shutdown the module supervisor.
+
+        Args:
+            timeout: The timeout to wait for the modules to shutdown.
+
+        Returns:
+            The statuses of the modules.
+        """
         with self._lock:
             module_ids = list(self._runners)
         return {module_id: self.stop(module_id, timeout=timeout) for module_id in module_ids}

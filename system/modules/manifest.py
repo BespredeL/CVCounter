@@ -43,6 +43,16 @@ class ModuleManifest:
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> ModuleManifest:
+        """
+        Parse a module manifest from a dictionary.
+
+        Args:
+            data: The manifest data to parse.
+
+        Returns:
+            The parsed module manifest.
+        """
+        
         if not isinstance(data, Mapping):
             raise ValueError("Module manifest must be a JSON object")
 

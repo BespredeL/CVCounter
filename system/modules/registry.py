@@ -34,7 +34,8 @@ class ModuleDescriptor:
 
 
 class ModuleRegistry:
-    """Read module manifests from local folders and installed Python distributions.
+    """
+    Read module manifests from local folders and installed Python distributions.
 
     Discovery is deliberately code-free: finding a module never imports or executes
     its entry point. Actual loading happens only after an administrator enables it.
@@ -45,6 +46,13 @@ class ModuleRegistry:
             module_dirs: Iterable[str | Path] = (),
             entry_point_group: str = ENTRY_POINT_GROUP,
     ) -> None:
+        """
+        Initialize the module registry.
+
+        Args:
+            module_dirs: The directories to search for modules.
+            entry_point_group: The entry point group to search for modules.
+        """
         self.module_dirs = tuple(Path(path).resolve() for path in module_dirs)
         self.entry_point_group = entry_point_group
         self._modules: dict[str, ModuleDescriptor] = {}
@@ -52,9 +60,21 @@ class ModuleRegistry:
 
     @property
     def modules(self) -> dict[str, ModuleDescriptor]:
+        """
+        Get the modules.
+
+        Returns:
+            The modules.
+        """
         return dict(self._modules)
 
     def discover(self) -> dict[str, ModuleDescriptor]:
+        """
+        Discover the modules.
+
+        Returns:
+            The discovered modules.
+        """
         discovered: dict[str, ModuleDescriptor] = {}
         self.discovery_errors = []
         for module_dir in self.module_dirs:
@@ -84,9 +104,14 @@ class ModuleRegistry:
         return self.modules
 
     @staticmethod
-    def _add_unique(
-            target: dict[str, ModuleDescriptor], descriptor: ModuleDescriptor
-    ) -> None:
+    def _add_unique(target: dict[str, ModuleDescriptor], descriptor: ModuleDescriptor) -> None:
+        """
+        Add a unique module descriptor to the target.
+
+        Args:
+            target: The target dictionary.
+            descriptor: The module descriptor to add.
+        """
         module_id = descriptor.manifest.id
         if module_id in target:
             raise ValueError(
@@ -97,6 +122,15 @@ class ModuleRegistry:
 
     @staticmethod
     def _load_manifest(path: Path) -> ModuleManifest:
+        """
+        Load a module manifest from a path.
+
+        Args:
+            path: The path to the manifest.
+
+        Returns:
+            The loaded module manifest.
+        """
         try:
             with path.open("r", encoding="utf-8") as stream:
                 raw = json.load(stream)
@@ -105,9 +139,19 @@ class ModuleRegistry:
         return ModuleManifest.from_dict(raw)
 
     def _read_local_manifest(self, path: Path) -> ModuleDescriptor:
+        """
+        Read a local module manifest from a path.
+
+        Args:
+            path: The path to the manifest.
+
+        Returns:
+            The read module descriptor.
+        """
         manifest = self._load_manifest(path)
         if path.parent.name != manifest.id:
             raise ValueError(f"Module folder '{path.parent.name}' must match manifest id '{manifest.id}'")
+
         return ModuleDescriptor(
             manifest=manifest,
             source="local",
@@ -119,6 +163,15 @@ class ModuleRegistry:
         )
 
     def _read_external_manifest(self, entry_point: metadata.EntryPoint) -> ModuleDescriptor:
+        """
+        Read an external module manifest from an entry point.
+
+        Args:
+            entry_point: The entry point.
+
+        Returns:
+            The read module descriptor.
+        """
         if entry_point.dist is None:
             raise ValueError(f"Entry point '{entry_point.name}' has no distribution metadata")
 
