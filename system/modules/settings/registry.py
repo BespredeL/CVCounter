@@ -9,10 +9,11 @@ import re
 from collections.abc import Mapping
 from typing import Any
 from system.modules.registry import ModuleDescriptor
+from system.utils.recognition_zone import ZoneValidationError, parse_normalized_zone
 
 _KEY_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 _TAB_RE = re.compile(r"^[a-z][a-z0-9_]{1,47}$")
-_FIELD_TYPES = {"text", "number", "integer", "checkbox", "select", "textarea", "range"}
+_FIELD_TYPES = {"text", "number", "integer", "checkbox", "select", "textarea", "range", "zone"}
 _BUILTIN_TABS = {
     "general",
     "server",
@@ -259,7 +260,8 @@ class ModuleSettingsRegistry:
             module_id: str,
             field: Mapping[str, Any],
             value: Any,
-            name: str | None = None
+            name: str | None = None,
+            camera_id: str | None = None
     ) -> dict[str, Any]:
         """
         Render a field.
@@ -269,16 +271,24 @@ class ModuleSettingsRegistry:
             field: The field.
             value: The value.
             name: The name.
+            camera_id: Owning camera ID for camera-scoped fields.
 
         Returns:
             The rendered field.
         """
         result = dict(field)
+        if field.get("type") == "zone":
+            try:
+                value = parse_normalized_zone(value)
+            except ZoneValidationError:
+                value = []
         result.update({
             "module_id": module_id,
             "name": name or f"modules-{module_id}-settings-{field['key']}",
             "value": value
         })
+        if camera_id is not None:
+            result["camera_id"] = camera_id
         return result
 
     def ui_data(
@@ -329,7 +339,8 @@ class ModuleSettingsRegistry:
                             module_id,
                             field,
                             camera_values.get(field["key"], field.get("default")),
-                            name
+                            name,
+                            camera_id=camera_id
                         )
                     )
                 elif field["scope"] == "camera_default":
@@ -412,6 +423,7 @@ class ModuleSettingsRegistry:
                         field,
                         module_values.get(field["key"], field.get("default")),
                         f"detections-{camera_id_str}-modules-{module_id}-{field['key']}",
+                        camera_id=camera_id_str,
                     )
                     for field in declaration["fields"]
                     if field["scope"] == "camera"
@@ -570,6 +582,12 @@ class ModuleSettingsRegistry:
             valid = isinstance(value, (int, float)) and not isinstance(value, bool)
         elif kind == "select":
             valid = isinstance(value, str) and value in field["options"]
+        elif kind == "zone":
+            try:
+                parse_normalized_zone(value)
+                valid = True
+            except ZoneValidationError:
+                valid = False
         else:
             valid = False
         if not valid:

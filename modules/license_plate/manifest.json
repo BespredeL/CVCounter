@@ -129,6 +129,15 @@
                 "max": 2000
             },
             {
+                "key": "recognition_zone",
+                "label": "Recognition zone",
+                "type": "zone",
+                "scope": "camera",
+                "tab": "camera",
+                "default": null,
+                "help": "Area where license plates are recognized. Leave empty to use the entire frame."
+            },
+            {
                 "key": "duplicate_cooldown",
                 "label": "Duplicate suppression interval (sec.)",
                 "type": "number",

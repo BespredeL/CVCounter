@@ -180,7 +180,7 @@ class ModuleManager:
         import importlib
         import inspect
 
-        from flask import Blueprint, abort
+        from flask import Blueprint, abort, current_app, request
 
         self.route_errors = {}
         for module_id, descriptor in sorted(self._modules.items()):
@@ -213,6 +213,9 @@ class ModuleManager:
                 if not getattr(blueprint, "_cv_module_guard_attached", False):
                     @blueprint.before_request
                     def _require_enabled_module(_mid: str = module_id) -> None:
+                        view = current_app.view_functions.get(request.endpoint)
+                        if view is not None and getattr(view, "_cv_allow_when_module_disabled", False):
+                            return
                         if not self.is_enabled(_mid):
                             abort(404)
 

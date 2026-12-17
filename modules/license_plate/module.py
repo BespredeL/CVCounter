@@ -15,6 +15,12 @@ import numpy as np
 
 from modules.license_plate.backends import FastALPRBackend
 from system.modules.contracts import FramePacket, ModuleContext
+from system.utils.recognition_zone import (
+    ZoneValidationError,
+    normalized_zone_to_pixels,
+    parse_normalized_zone,
+    point_in_polygon,
+)
 
 
 def normalize_plate_text(value: str) -> str:
@@ -150,6 +156,11 @@ class LicensePlateModule:
 
         height, width = frame.shape[:2]
         min_width = max(1, int(camera_settings.get("min_plate_width", 80)))
+        try:
+            normalized_zone = parse_normalized_zone(camera_settings.get("recognition_zone"))
+        except ZoneValidationError:
+            normalized_zone = []
+        zone_points = normalized_zone_to_pixels(normalized_zone, width, height)
         emitted = 0
 
         process_fps = max(1.0, min(30.0, float(camera_settings.get("process_fps", self._process_fps))))
@@ -168,6 +179,11 @@ class LicensePlateModule:
             bottom = max(0, min(height, int(y2)))
             if right <= left or bottom <= top or right - left < min_width:
                 continue
+            if zone_points is not None:
+                center_x = (left + right) / 2.0
+                center_y = (top + bottom) / 2.0
+                if not point_in_polygon(center_x, center_y, zone_points):
+                    continue
 
             plate = normalize_plate_text(result.get("text", ""))
             ocr_confidence = float(result.get("ocr_confidence", 0.0))

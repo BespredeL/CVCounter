@@ -17,5 +17,7 @@
     "Maximum source frames sampled per second by the ANPR worker. Lower values reduce CPU/GPU usage.": "Максимальное число исходных кадров в секунду, передаваемых модулю ANPR. Меньшее значение снижает нагрузку на CPU/GPU.",
     "Minimum plate width (px)": "Минимальная ширина номера (px)",
     "Recognize plates on this camera": "Распознавать номера на этой камере",
-    "Vehicle plate number": "Номер автомобиля"
+    "Vehicle plate number": "Номер автомобиля",
+    "Recognition zone": "Зона распознавания",
+    "Area where license plates are recognized. Leave empty to use the entire frame.": "Область, в которой распознаются номерные знаки. Оставьте пустой, чтобы использовать весь кадр."
 }
