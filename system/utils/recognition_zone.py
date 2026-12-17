@@ -24,7 +24,7 @@ def polygon_area(points: Sequence[Sequence[float]]) -> float:
     Calculate the absolute area of a polygon using the shoelace formula.
 
     Args:
-        points: Polygon vertices as ``(x, y)`` pairs.
+        points: Polygon vertices as (x, y) pairs.
 
     Returns:
         The polygon area in squared coordinate units.
@@ -44,13 +44,13 @@ def parse_normalized_zone(value: Any, *, allow_empty: bool = True) -> list[list[
     """
     Parse a normalized polygon zone from config, form, or JSON payload.
 
-    Coordinates are stored as ``[[x, y], ...]`` with values in the ``0..1``
-    range. An empty list (or empty string/``None``) means "no zone" and is
-    returned as ``[]`` when ``allow_empty`` is true.
+    Coordinates are stored as [[x, y], ...] with values in the 0..1
+    range. An empty list (or empty string/None) means "no zone" and is
+    returned as [] when allow_empty is true.
 
     Args:
         value: Candidate zone value: list of points, JSON string, mapping with
-            a ``points`` key, or empty value.
+            a points key, or empty value.
         allow_empty: Whether an empty zone is accepted.
 
     Returns:
@@ -128,11 +128,43 @@ def normalized_zone_to_pixels(
         height: Frame height in pixels.
 
     Returns:
-        Pixel polygon points, or ``None`` when no zone is configured.
+        Pixel polygon points, or None when no zone is configured.
     """
     if not zone or width <= 0 or height <= 0:
         return None
     return [(float(x) * width, float(y) * height) for x, y in zone]
+
+
+def normalized_zone_to_crop_box(
+        zone: Sequence[Sequence[float]],
+        width: int,
+        height: int,
+) -> tuple[int, int, int, int] | None:
+    """
+    Convert a normalized zone polygon to a pixel crop box.
+
+    The box is the smallest integer rectangle that contains the whole polygon,
+    so only the marked region is passed to the detector. The polygon itself is
+    still used to reject detections whose center falls outside the zone.
+
+    Args:
+        zone: Normalized polygon points.
+        width: Frame width in pixels.
+        height: Frame height in pixels.
+
+    Returns:
+        (left, top, right, bottom) in pixels, or None when no zone is configured.
+    """
+    points = normalized_zone_to_pixels(zone, width, height)
+    if points is None:
+        return None
+    xs = [point[0] for point in points]
+    ys = [point[1] for point in points]
+    left = max(0, min(width, math.floor(min(xs))))
+    top = max(0, min(height, math.floor(min(ys))))
+    right = max(0, min(width, math.ceil(max(xs))))
+    bottom = max(0, min(height, math.ceil(max(ys))))
+    return left, top, right, bottom
 
 
 def point_in_polygon(x: float, y: float, polygon: Sequence[Sequence[float]]) -> bool:

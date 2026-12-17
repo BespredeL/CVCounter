@@ -17,6 +17,7 @@ from modules.license_plate.backends import FastALPRBackend
 from system.modules.contracts import FramePacket, ModuleContext
 from system.utils.recognition_zone import (
     ZoneValidationError,
+    normalized_zone_to_crop_box,
     normalized_zone_to_pixels,
     parse_normalized_zone,
     point_in_polygon,
@@ -161,6 +162,7 @@ class LicensePlateModule:
         except ZoneValidationError:
             normalized_zone = []
         zone_points = normalized_zone_to_pixels(normalized_zone, width, height)
+        crop_box = normalized_zone_to_crop_box(normalized_zone, width, height)
         emitted = 0
 
         process_fps = max(1.0, min(30.0, float(camera_settings.get("process_fps", self._process_fps))))
@@ -171,12 +173,24 @@ class LicensePlateModule:
             return 0
         self._last_detection_at[packet.camera_id] = now
 
-        for result in self.backend.detect(frame):
+        crop_left = 0
+        crop_top = 0
+        detection_frame = frame
+        if crop_box is not None:
+            crop_left, crop_top, crop_right, crop_bottom = crop_box
+            if crop_right <= crop_left or crop_bottom <= crop_top:
+                return 0
+            if crop_left != 0 or crop_top != 0 or crop_right != width or crop_bottom != height:
+                detection_frame = np.ascontiguousarray(
+                    frame[crop_top:crop_bottom, crop_left:crop_right]
+                )
+
+        for result in self.backend.detect(detection_frame):
             x1, y1, x2, y2 = result["bbox"]
-            left = max(0, min(width, int(x1)))
-            top = max(0, min(height, int(y1)))
-            right = max(0, min(width, int(x2)))
-            bottom = max(0, min(height, int(y2)))
+            left = max(0, min(width, int(x1) + crop_left))
+            top = max(0, min(height, int(y1) + crop_top))
+            right = max(0, min(width, int(x2) + crop_left))
+            bottom = max(0, min(height, int(y2) + crop_top))
             if right <= left or bottom <= top or right - left < min_width:
                 continue
             if zone_points is not None:
