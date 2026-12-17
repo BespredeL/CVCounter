@@ -48,7 +48,17 @@ counters_bp = Blueprint('counters', __name__)
 EDITOR_SNAPSHOT_JPEG_QUALITY: int = 90
 
 def _append_module_counter_fields(custom_fields: list, module_manager: Any, location: str) -> list:
-    """Append module-declared fields to the existing report custom-field form."""
+    """
+    Append module-declared fields to the existing report custom-field form.
+
+    Args:
+        custom_fields (list): The list of custom fields
+        module_manager (Any): The module manager
+        location (str): The location
+
+    Returns:
+        list: The list of custom fields with module-declared fields appended
+    """
     if not module_manager:
         return custom_fields
     existing = {str(field.get("name")) for field in custom_fields if isinstance(field, dict)}
@@ -203,8 +213,13 @@ def counting_area_data(location: str = None):
 def counter_preview_image(location: str = None) -> Response:
     """
     Serve the persisted dashboard camera thumbnail for a location.
-
     Preview files are written only when the counter thread is first started.
+
+    Args:
+        location (str): The identifier for the detection location
+
+    Returns:
+        Response: The response containing the preview image
     """
     location = str(location).strip()
     require_detection_location(location)
@@ -218,7 +233,16 @@ def counter_preview_image(location: str = None) -> Response:
 
 @counters_bp.route('/modules/<string:module_id>/<path:asset_path>')
 def module_asset(module_id: str, asset_path: str):
-    """Serve only manifest-declared assets from enabled modules."""
+    """
+    Serve only manifest-declared assets from enabled modules.
+
+    Args:
+        module_id (str): The identifier for the module
+        asset_path (str): The path to the asset
+
+    Returns:
+        Response: The response containing the asset
+    """
     from pathlib import Path
     from flask import abort, send_file
 
@@ -240,45 +264,6 @@ def module_asset(module_id: str, asset_path: str):
         abort(404)
     return send_file(target, mimetype='text/css' if asset_type == 'css' else 'application/javascript',
                      conditional=True, max_age=3600)
-
-
-@counters_bp.route('/counter/<string:location>/module-events')
-@login_required
-def counter_module_events(location: str = None):
-    """Poll module events relevant to one counter using the session-authenticated UI."""
-    context = get_app_context()
-    location = str(location).strip()
-    require_detection_location(location)
-    manager = context.get('module_manager')
-    if manager is None:
-        return jsonify({"events": [], "next_after_id": 0})
-
-    after_id_raw = request.args.get('after_id')
-    if after_id_raw is None:
-        # Start from the current cursor so opening a counter never replays an old
-        # recognition event from the bounded in-memory history.
-        latest_id = manager.event_bus.stats()["last_event_id"]
-        return jsonify({"events": [], "next_after_id": latest_id})
-
-    try:
-        after_id = int(after_id_raw)
-        if after_id < 0:
-            raise ValueError("after_id must be non-negative")
-        manager.configure(context['config'].read_config())
-        events = manager.get_events(after_id=after_id, limit=200)
-    except (TypeError, ValueError) as exc:
-        abort(400, str(exc))
-    declared_fields = manager.counter_data_fields(location)
-    allowed_events = {field["event"] for field in declared_fields}
-    matching = [
-        event for event in events
-        if event.get("name") in allowed_events
-        and event.get("payload", {}).get("camera_id") == location
-    ]
-    return jsonify({
-        "events": matching,
-        "next_after_id": events[-1]["id"] if events else after_id,
-    })
 
 
 @counters_bp.route('/counter/<string:location>/settings/form')
@@ -858,6 +843,12 @@ def save_capture(location: str = None) -> dict[str, Any] | Response:
 def counter_interval_capture(location: str = None):
     """
     Control or check periodic frame capture for a camera.
+
+    Args:
+        location (str): The identifier for the detection location
+
+    Returns:
+        Response: The response containing the interval capture status
     """
     location = str(location).strip() if location else ""
     require_detection_location(location)

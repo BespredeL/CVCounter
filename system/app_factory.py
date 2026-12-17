@@ -23,6 +23,7 @@ from system.managers.database_manager import DatabaseManager
 from system.core.object_counter import ObjectCounter
 from system.managers.thread_manager import ThreadManager
 from system.runtime import AppRuntime
+from system.modules.events.socket_bridge import ModuleEventBridge
 from system.modules.manager import ModuleManager
 from system.modules.registry import ModuleRegistry
 from system.utils.dates import format_date, is_date
@@ -246,6 +247,10 @@ def create_app(config_path: str = "config/config.json", test_config: dict = None
 
     # Register signal handlers
     register_signal_handlers(app_context)
+
+    # Forward module worker events to Socket.IO clients in real time.
+    app_context.module_event_bridge = ModuleEventBridge(_module_manager, _socketio)
+    app_context.module_event_bridge.start()
 
     return _app, _socketio, app_context
 
@@ -597,6 +602,13 @@ def register_signal_handlers(context: dict):
         logger = Logger()
 
         logger.info("Received shutdown signal. Starting shutdown...")
+
+        module_event_bridge = context.get('module_event_bridge')
+        if module_event_bridge:
+            try:
+                module_event_bridge.stop(timeout=1.0)
+            except Exception as e:
+                logger.error(f"Error stopping module event bridge: {e}")
 
         # Stop all threads and object counters
         try:

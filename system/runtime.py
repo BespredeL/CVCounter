@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from system.managers.config_manager import ConfigManager
     from system.managers.database_manager import DatabaseManager
     from system.managers.thread_manager import ThreadManager
+    from system.modules.events.socket_bridge import ModuleEventBridge
     from system.modules.manager import ModuleManager
 
 
@@ -44,6 +45,7 @@ class AppRuntime:
         socketio (SocketIO): The Socket.IO server
         socketio_transports (list[str]): Engine.IO transports in use
         socketio_upgrade (bool): Whether Socket.IO upgrade is allowed
+        module_event_bridge (ModuleEventBridge): Forwards module events to Socket.IO
     """
 
     config: ConfigManager
@@ -58,6 +60,7 @@ class AppRuntime:
     socketio: SocketIO | None = None
     socketio_transports: list[str] = field(default_factory=list)
     socketio_upgrade: bool = True
+    module_event_bridge: ModuleEventBridge | None = None
 
     def __getitem__(self, key: str) -> Any:
         """

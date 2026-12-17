@@ -57,6 +57,13 @@ def cleanup_app_resources(context: Optional[Dict[str, Any]] = None) -> None:
 
     logger.info("Cleaning up application resources for server shutdown/restart...")
 
+    module_event_bridge = context.get('module_event_bridge')
+    if module_event_bridge:
+        try:
+            module_event_bridge.stop(timeout=1.0)
+        except Exception as e:
+            logger.error(f"Error stopping module event bridge: {e}")
+
     thread_manager = context.get('thread_manager')
     object_counters = context.get('object_counters')
     lock = context.get('lock')
