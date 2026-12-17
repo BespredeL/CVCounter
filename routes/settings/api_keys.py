@@ -113,6 +113,9 @@ def api_docs_raw():
     if os.path.exists(docs_path):
         with open(docs_path, 'r', encoding='utf-8') as f:
             content = f.read()
-        return Response(content, mimetype='text/markdown; charset=utf-8', headers={'Content-Disposition': 'inline; filename="api_v1_docs.md"'})
+        return Response(
+            content,
+            mimetype='text/markdown; charset=utf-8',
+            headers={'Content-Disposition': 'inline; filename="api_v1_docs.md"'}
+        )
     return jsonify({'ok': False, 'error': translate('Documentation file not found')}), 404
-

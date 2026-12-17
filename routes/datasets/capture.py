@@ -302,7 +302,8 @@ def api_import_recording(name: str):
     except (ValueError, TypeError) as exc:
         return _json_error(str(exc))
     try:
-        result = _service().import_recording_frames(name, confined_path, every_n=every_n, max_frames=max_frames, split=split)
+        result = _service().import_recording_frames(name, confined_path, every_n=every_n, max_frames=max_frames,
+                                                    split=split)
     except Exception as exc:
         return _json_error(str(exc))
     if not result.get('imported') and not result.get('skipped'):

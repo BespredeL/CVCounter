@@ -5,9 +5,7 @@
 
 """FastALPR adapter backed by ONNX Runtime and fast-plate-ocr."""
 from __future__ import annotations
-
 from typing import Any
-
 import numpy as np
 
 
@@ -23,6 +21,7 @@ def _confidence_value(value: Any) -> float:
     """
     if value is None:
         return 0.0
+
     try:
         values = np.asarray(value, dtype=float)
         if values.size == 0:
@@ -30,8 +29,10 @@ def _confidence_value(value: Any) -> float:
         confidence = float(values.mean())
     except (TypeError, ValueError):
         return 0.0
+
     if not np.isfinite(confidence):
         return 0.0
+
     return max(0.0, min(1.0, confidence))
 
 
@@ -82,7 +83,7 @@ class FastALPRBackend:
                 "CUDAExecutionProvider",
                 "CPUExecutionProvider",
             ]
-            
+
         self._alpr = ALPR(
             detector_model=detector_model,
             ocr_model=ocr_model,

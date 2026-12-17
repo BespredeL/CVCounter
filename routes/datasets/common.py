@@ -26,6 +26,7 @@ logger = Logger()
 
 try:
     import cv2
+
     _cv2_import_error: Exception | None = None
 except ImportError as exc:
     cv2 = None
@@ -99,7 +100,8 @@ def _list_detector_models(force_refresh: bool = False) -> list[dict]:
     """
     global _cached_detector_models, _cached_detector_models_time
     now = time.time()
-    if not force_refresh and _cached_detector_models is not None and (now - _cached_detector_models_time) < _DETECTOR_MODELS_CACHE_TTL:
+    if not force_refresh and _cached_detector_models is not None and (
+            now - _cached_detector_models_time) < _DETECTOR_MODELS_CACHE_TTL:
         return _cached_detector_models
 
     context = get_app_context()
@@ -213,7 +215,8 @@ def _list_available_weights_for_deploy(force_refresh: bool = False) -> list[dict
     """
     global _cached_weights_for_deploy, _cached_weights_time
     now = time.time()
-    if not force_refresh and _cached_weights_for_deploy is not None and (now - _cached_weights_time) < _WEIGHTS_CACHE_TTL:
+    if not force_refresh and _cached_weights_for_deploy is not None and (
+            now - _cached_weights_time) < _WEIGHTS_CACHE_TTL:
         return _cached_weights_for_deploy
 
     root = Path(get_project_root()).resolve()
@@ -246,7 +249,8 @@ def _list_available_weights_for_deploy(force_refresh: bool = False) -> list[dict
                 continue
             resolved = resolve_project_path(weights)
             try:
-                rel_det_path = Path(resolved).resolve().relative_to(root).as_posix() if resolved else str(weights).replace('\\', '/')
+                rel_det_path = Path(resolved).resolve().relative_to(root).as_posix() if resolved else str(
+                    weights).replace('\\', '/')
             except (ValueError, RuntimeError, OSError):
                 rel_det_path = str(weights).replace('\\', '/')
             detector_items.append({

@@ -9,7 +9,7 @@ import multiprocessing
 import queue
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 import numpy as np
 from system.modules.contracts import ExecutionMode, FrameDeliveryPolicy, FramePacket

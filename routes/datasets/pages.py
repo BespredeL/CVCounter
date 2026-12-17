@@ -4,9 +4,7 @@
 # Website: https://bespredel.name
 
 from __future__ import annotations
-
 from flask import flash, redirect, render_template, request, url_for
-
 from routes.datasets import datasets_bp
 from routes.datasets.common import (
     _class_id_map,

@@ -23,37 +23,6 @@ def _error_response(code: str, message: str, status: int):
     }), status
 
 
-@api_v1_bp.route("/modules", methods=["GET"])
-@api_key_required(role="read")
-def list_modules():
-    """List discovered modules and their runtime states."""
-    manager = _manager()
-    return jsonify({
-        "success": True,
-        "data": manager.list_modules(),
-    })
-
-
-@api_v1_bp.route("/modules/<string:module_id>", methods=["GET"])
-@api_key_required(role="read")
-def get_module(module_id: str):
-    """Get one module's manifest metadata, state, and frame delivery metrics."""
-    manager = _manager()
-    descriptor = manager.get(module_id)
-    if descriptor is None:
-        abort(404, description=f"Unknown module '{module_id}'")
-    item = next((value for value in manager.list_modules() if value["id"] == module_id), None)
-    if item is None:
-        abort(404, description=f"Unknown module '{module_id}'")
-    item["description"] = descriptor.manifest.description
-    item["entrypoint"] = descriptor.manifest.entrypoint
-    item["settings_schema_error"] = manager.settings_registry.settings_errors.get(module_id)
-    item["frame_stats"] = manager.frame_stats().get(module_id)
-    return jsonify({"success": True, "data": item})
-
-
-
-
 def _set_module_enabled(module_id: str, enabled: bool):
     manager = _manager()
     if manager.get(module_id) is None:
@@ -107,6 +76,35 @@ def _set_module_enabled(module_id: str, enabled: bool):
         source_module=module_id,
     )
     return jsonify({"success": True, "data": {"id": module_id, "enabled": enabled}})
+
+
+@api_v1_bp.route("/modules", methods=["GET"])
+@api_key_required(role="read")
+def list_modules():
+    """List discovered modules and their runtime states."""
+    manager = _manager()
+    return jsonify({
+        "success": True,
+        "data": manager.list_modules(),
+    })
+
+
+@api_v1_bp.route("/modules/<string:module_id>", methods=["GET"])
+@api_key_required(role="read")
+def get_module(module_id: str):
+    """Get one module's manifest metadata, state, and frame delivery metrics."""
+    manager = _manager()
+    descriptor = manager.get(module_id)
+    if descriptor is None:
+        abort(404, description=f"Unknown module '{module_id}'")
+    item = next((value for value in manager.list_modules() if value["id"] == module_id), None)
+    if item is None:
+        abort(404, description=f"Unknown module '{module_id}'")
+    item["description"] = descriptor.manifest.description
+    item["entrypoint"] = descriptor.manifest.entrypoint
+    item["settings_schema_error"] = manager.settings_registry.settings_errors.get(module_id)
+    item["frame_stats"] = manager.frame_stats().get(module_id)
+    return jsonify({"success": True, "data": item})
 
 
 @api_v1_bp.route("/modules/<string:module_id>/enable", methods=["POST"])

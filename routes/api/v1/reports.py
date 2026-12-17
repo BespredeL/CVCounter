@@ -78,7 +78,7 @@ def list_reports():
 
     location = request.args.get('location', '').strip()
     active_param = request.args.get('active')
-    
+
     try:
         limit = min(max(int(request.args.get('limit', 20)), 1), 100)
     except ValueError:

@@ -39,7 +39,6 @@ from system.utils.app_context import get_app_context, refresh_app_context
 from system.utils.i18n import trans as translate
 from system.utils.paths import get_project_root
 
-
 _DOWNLOAD_LOCK = threading.Lock()
 _ACTIVE_DOWNLOADS: set[str] = set()
 
