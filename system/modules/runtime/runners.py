@@ -276,6 +276,11 @@ class ProcessModuleRunner(ModuleRunner):
         if self._process.is_alive():
             self._process.terminate()
             self._process.join(1.0)
+        if self._process.is_alive():
+            kill = getattr(self._process, "kill", None)
+            if callable(kill):
+                kill()
+                self._process.join(1.0)
         stopped = not self._process.is_alive()
         return stopped
 

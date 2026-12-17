@@ -10,6 +10,7 @@ Supports clean cross-platform restarts without port collisions or process leaks.
 Controlled by config option 'server.allow_web_control'.
 """
 
+import multiprocessing
 import os
 import subprocess
 import sys
@@ -54,12 +55,13 @@ def cleanup_app_resources(context: Optional[Dict[str, Any]] = None) -> None:
     if not context:
         return
 
-    logger.info("Cleaning up application resources for server restart...")
+    logger.info("Cleaning up application resources for server shutdown/restart...")
 
     thread_manager = context.get('thread_manager')
     object_counters = context.get('object_counters')
     lock = context.get('lock')
     db_manager = context.get('db_manager')
+    module_manager = context.get('module_manager')
 
     if thread_manager and object_counters and lock:
         try:
@@ -79,6 +81,19 @@ def cleanup_app_resources(context: Optional[Dict[str, Any]] = None) -> None:
         except Exception as e:
             logger.error(f"Error during thread shutdown: {e}")
 
+    # Stop extension module workers (including spawned processes) before the
+    # process exits. Otherwise os._exit() bypasses multiprocessing cleanup and
+    # orphaned workers keep the console window open on Windows.
+    if module_manager:
+        try:
+            logger.info("Stopping extension modules...")
+            module_results = module_manager.shutdown(timeout=5.0)
+            for module_id, stopped in module_results.items():
+                if not stopped:
+                    logger.warning(f"Module '{module_id}' did not stop cleanly")
+        except Exception as e:
+            logger.error(f"Error during module shutdown: {e}")
+
     if db_manager:
         try:
             logger.info("Closing database connections...")
@@ -95,6 +110,44 @@ def cleanup_app_resources(context: Optional[Dict[str, Any]] = None) -> None:
         logger.error(f"Error during telemetry shutdown: {e}")
 
     logger.info("Resource cleanup completed.")
+
+
+def terminate_child_processes(timeout: float = 1.5) -> None:
+    """
+    Terminate any multiprocessing child processes that are still alive.
+
+    ``os._exit()`` skips Python's atexit and multiprocessing finalizers, so
+    orphaned module workers can outlive the server. On Windows those workers
+    keep the inherited console window open after shutdown or restart.
+
+    Args:
+        timeout: Total time to wait for graceful termination before killing.
+    """
+    try:
+        children = multiprocessing.active_children()
+    except Exception:
+        return
+    if not children:
+        return
+
+    for child in children:
+        try:
+            if child.is_alive():
+                child.terminate()
+        except Exception:
+            pass
+
+    deadline = time.monotonic() + max(0.0, timeout)
+    for child in children:
+        try:
+            child.join(max(0.0, deadline - time.monotonic()))
+            if child.is_alive():
+                kill = getattr(child, "kill", None)
+                if callable(kill):
+                    kill()
+                    child.join(0.5)
+        except Exception:
+            pass
 
 
 def execute_process_restart() -> None:
@@ -119,6 +172,9 @@ def execute_process_restart() -> None:
         args = [app_script]
 
     logger.info(f"Executing server restart (Platform: {sys.platform}, Executable: {executable}, Script: {args[0]})")
+
+    # Make sure no module worker outlives the old process and keeps its console open.
+    terminate_child_processes()
 
     # Clean environment variables that can break a newly spawned process.
     # Specifically, strip Werkzeug reloader variables (WERKZEUG_RUN_MAIN, WERKZEUG_SERVER_FD),
@@ -204,6 +260,8 @@ def execute_process_shutdown() -> None:
     """
     logger = Logger()
     logger.info("Executing server shutdown...")
+    # os._exit() bypasses multiprocessing finalizers, so clean up workers first.
+    terminate_child_processes()
     os._exit(0)
 
 
