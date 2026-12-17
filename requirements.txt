@@ -23,15 +23,15 @@
 
 # Core Web & App -----------------------------
 filterpy==1.4.5
-Flask-SocketIO==5.7.0
-python-socketio==5.17.*
-python-engineio==4.13.3
+Flask-SocketIO==5.7.*
+python-socketio==5.18.*
+python-engineio==4.13.*
 simple-websocket>=1.1.0
 Flask==3.1.*
 imutils==0.5.4
 MarkupSafe==2.1.5
 numpy==1.26.3
-opencv-python==4.10.0.84
+opencv-python==4.11.0.*
 pyodbc==5.1
 psutil==6.1.1
 scipy>=1.10.0
@@ -39,5 +39,5 @@ shapely==2.0.5
 SQLAlchemy==2.0.37
 mysql-connector-python==9.3
 Werkzeug==3.1.*
-pyyaml==6.0.3
+pyyaml==6.0.5
 colorama
