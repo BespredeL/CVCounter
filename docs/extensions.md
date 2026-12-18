@@ -16,10 +16,10 @@ helps isolate failures and blocking workloads but does not restrict OS permissio
 Lifecycle:
 
 1. **Discovery** reads and validates manifests; it does not import the Python entry point.
-2. **Enable** persists `extensions.<id>.enabled = true`. The enable request itself does not start the worker.
-3. **Start** launches an enabled extension. CVCounter does this automatically for every enabled extension when the
-   application process starts (the Werkzeug reloader parent is skipped) and again when a counter starts. `POST /start`
-   is the explicit control.
+2. **Enable** persists `extensions.<id>.enabled = true` and starts the worker. Saving this switch in Settings does the
+   same thing. Neither path restarts the application.
+3. **Start** launches an enabled extension that is currently stopped. CVCounter also starts every enabled extension
+   when the application process starts (the Werkzeug reloader parent is skipped) and again when a counter starts.
 4. **Runtime** consumes frames and/or emits events.
 5. **Stop** requests cooperative shutdown and leaves the extension enabled.
 6. **Disable** stops the worker and persists the disabled state. If the worker does not stop within the timeout (5
@@ -28,7 +28,9 @@ Lifecycle:
 Local extensions are discovered from `extensions/<id>/manifest.json`. Installed distributions can also register an entry
 point in group `cvcounter.extensions` and ship `cvcounter_extension.json`; local extensions are the recommended
 development path. The settings UI renders declared fields. **System Information** (`/system_info`) shows runtime status
-through the session endpoint `GET /settings/api/extensions/status`, which does not start or stop workers.
+and, for an administrator, can start, stop, and restart a worker after confirmation. Those actions use
+`POST /settings/api/extensions/<id>/start|stop|restart` and do not restart the application. `GET /settings/api/extensions/status`
+only reads status.
 
 ## Extension layout
 

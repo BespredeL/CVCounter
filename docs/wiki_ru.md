@@ -756,7 +756,7 @@ python train.py export --config road-map --provider ultralytics --export engine
 | `GET`    | `/api/v1/extensions/<id>`              | Одно расширение, ошибка схемы и статистика кадров (`read`) |
 | `GET`    | `/api/v1/extensions/events`            | Последние события (`after_id`, `limit` 1–500)              |
 | `GET`    | `/api/v1/extensions/frames/stats`      | Доставка и потери кадров (`read`)                          |
-| `POST`   | `/api/v1/extensions/<id>/enable`       | Сохранить включение; сам запрос не запускает (`admin`)     |
+| `POST`   | `/api/v1/extensions/<id>/enable`       | Сохранить включение и запустить worker (`admin`)           |
 | `POST`   | `/api/v1/extensions/<id>/disable`      | Остановить и сохранить отключение (`admin`)                |
 | `POST`   | `/api/v1/extensions/<id>/start`        | Запустить включённое расширение (`admin`, `202`)           |
 | `POST`   | `/api/v1/extensions/<id>/stop`         | Кооперативная остановка (`admin`, необязательный `timeout` 0–60) |
@@ -797,8 +797,8 @@ python train.py export --config road-map --provider ultralytics --export engine
 JSON-события и может добавлять настройки, поля формы счётчика, статические ресурсы, шаблоны и маршруты под
 `/extensions/<id>`.
 
-- Включение: `extensions.<id>.enabled: true`. Старт приложения и запуск счётчика поднимают включённые worker. `POST /start`
-  запускает одно расширение сразу.
+- Включение: `extensions.<id>.enabled: true`. Worker запускается сразу. Старт приложения и запуск счётчика тоже поднимают
+  включённые worker. `POST /start` запускает включённое, но остановленное расширение.
 - Объявленные настройки появляются в интерфейсе настроек. Состояние видно на `/system_info`.
 - Эталон в комплекте — `extensions/license_plate/` (зависимости ставятся отдельно из
   `extensions/license_plate/requirements.txt`).

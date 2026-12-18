@@ -8,7 +8,7 @@
             {% endif %}
 
             {% if field.type == 'checkbox' %}
-                <span class="cv-form-label">{{ translations.get('extension.' ~ field.extension_id ~ '.' ~ field.label, field.label) }}</span>
+                <span class="cv-form-label">{{ translations.get('extension.' ~ field.extension_id ~ '.' ~ field.label, trans(field.label)) }}</span>
                 <div class="cv-form-toggle" role="group"
                      aria-label="{{ translations.get('extension.' ~ field.extension_id ~ '.' ~ field.label, field.label) }}">
                     <input type="radio" class="cv-form-toggle__input" value="on" name="{{ field.name }}"
@@ -26,7 +26,7 @@
                     </label>
                 </div>
                 {% if field.help %}
-                    <div class="cv-form-hint">{{ translations.get('extension.' ~ field.extension_id ~ '.' ~ field.help, field.help) }}</div>
+                    <div class="cv-form-hint">{{ translations.get('extension.' ~ field.extension_id ~ '.' ~ field.help, trans(field.help)) }}</div>
                 {% endif %}
             {% elif field.type == 'zone' %}
                 {% set zone_count = field.value|length if field.value else 0 %}
@@ -56,7 +56,7 @@
                     {% endif %}
                 </div>
                 {% if field.help %}
-                    <div class="cv-form-hint">{{ translations.get('extension.' ~ field.extension_id ~ '.' ~ field.help, field.help) }}</div>
+                    <div class="cv-form-hint">{{ translations.get('extension.' ~ field.extension_id ~ '.' ~ field.help, trans(field.help)) }}</div>
                 {% endif %}
             {% else %}
                 <label class="cv-form-label"
@@ -89,7 +89,7 @@
                 {% endif %}
 
                 {% if field.help %}
-                    <div class="cv-form-hint">{{ translations.get('extension.' ~ field.extension_id ~ '.' ~ field.help, field.help) }}</div>
+                    <div class="cv-form-hint">{{ translations.get('extension.' ~ field.extension_id ~ '.' ~ field.help, trans(field.help)) }}</div>
                 {% endif %}
             {% endif %}
         </div>

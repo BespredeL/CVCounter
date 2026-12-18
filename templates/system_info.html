@@ -120,7 +120,8 @@
         <!-- END: Resource Overview KPI Strip -->
 
         <!-- START: Extensions Status -->
-        <div class="cv-card overflow-hidden mb-3" id="extensions-status-card">
+        <div class="cv-card overflow-hidden mb-3" id="extensions-status-card"
+             data-can-control="{{ '1' if is_admin else '0' }}">
             <div class="p-3 border-start border-info border-3">
 
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">

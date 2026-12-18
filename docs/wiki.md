@@ -752,7 +752,7 @@ declare.
 | `GET`    | `/api/v1/extensions/<id>`              | One extension, schema error, and frame stats (`read`)            |
 | `GET`    | `/api/v1/extensions/events`            | Recent extension events (`after_id`, `limit` 1–500)              |
 | `GET`    | `/api/v1/extensions/frames/stats`      | Frame delivery and drop counters (`read`)                        |
-| `POST`   | `/api/v1/extensions/<id>/enable`       | Persist enabled state; does not start by itself (`admin`)        |
+| `POST`   | `/api/v1/extensions/<id>/enable`       | Persist enabled state and start the worker (`admin`)        |
 | `POST`   | `/api/v1/extensions/<id>/disable`      | Stop and persist disabled state (`admin`)                        |
 | `POST`   | `/api/v1/extensions/<id>/start`        | Start an enabled extension (`admin`, `202`)                      |
 | `POST`   | `/api/v1/extensions/<id>/stop`         | Cooperative stop (`admin`, optional `timeout` 0–60)              |
@@ -792,8 +792,8 @@ Browser clients receive instant updates via WebSocket/Socket.IO connections:
 Optional components under `extensions/<id>/`. The core owns the camera. An extension reads frame copies, emits JSON
 events, and can add settings, counter-form fields, static assets, templates, and routes under `/extensions/<id>`.
 
-- Enable with `extensions.<id>.enabled: true`. Startup and counter start launch enabled workers. `POST /start` launches
-  one immediately.
+- Enable with `extensions.<id>.enabled: true`. That starts the worker immediately. Startup and counter start also launch
+  enabled workers. `POST /start` launches one that is enabled but stopped.
 - Declared settings appear in the settings UI. Status is on `/system_info`.
 - The bundled reference is `extensions/license_plate/` (install `extensions/license_plate/requirements.txt` separately).
 - Python extensions are trusted code, not a sandbox.

@@ -339,9 +339,18 @@ def counter_settings_save(location: str = None):
     if not form_data:
         abort(400, translate('No settings to save'))
 
+    previous_config = config.read_config()
     config.save_from_request(form_data)
+    extension_warnings = []
     if context.get('extension_manager'):
-        context['extension_manager'].configure(config.read_config())
+        extension_manager = context['extension_manager']
+        extension_manager.configure(config.read_config())
+        extension_errors = extension_manager.reconcile_enabled_state(previous_config)
+        extension_warnings = [
+            f"{extension_id}: {message}" for extension_id, message in extension_errors.items()
+        ]
+        if extension_warnings:
+            Logger().warning("Extension lifecycle sync warning: " + "; ".join(extension_warnings))
 
     counter = object_counters.get(location)
     if counter is not None:
@@ -354,6 +363,7 @@ def counter_settings_save(location: str = None):
         return jsonify({
             'status': 'saved',
             'restart_recommended': location in object_counters,
+            'extension_warnings': extension_warnings,
         })
 
     return redirect(url_for('main.index'))

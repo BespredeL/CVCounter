@@ -98,6 +98,7 @@ def settings_save():
                 form_data[key] = generate_password_hash(value)
 
     # Saving updated form data to a configuration file
+    previous_config = config.read_config()
     try:
         config.save_from_request(form_data)
     except (InvalidConfigError, ConfigError) as exc:
@@ -108,10 +109,14 @@ def settings_save():
 
     refresh_app_context(context)
     if context.get('extension_manager'):
-        context['extension_manager'].configure(config.read_config())
-        for extension_id, sync_error in context['extension_manager'].sync_enabled_extensions().items():
+        extension_manager = context['extension_manager']
+        extension_manager.configure(config.read_config())
+        extension_errors = extension_manager.reconcile_enabled_state(previous_config)
+        if extension_errors:
             from system.utils.logger import Logger
-            Logger().warning(f"Extension '{extension_id}' lifecycle sync warning: {sync_error}")
+            details = "; ".join(f"{extension_id}: {message}" for extension_id, message in extension_errors.items())
+            Logger().warning(f"Extension lifecycle sync warning: {details}")
+            flash(translate('Some extensions could not be started or stopped: {details}', details=details), 'warning')
 
     # Re-apply telemetry settings after save
     get_telemetry().configure(config, runtime_context=context)

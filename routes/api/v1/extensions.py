@@ -38,7 +38,9 @@ def _set_extension_enabled(extension_id: str, enabled: bool):
     previous = config.read_config()
     previous_enabled = bool(previous.get("extensions", {}).get(extension_id, {}).get("enabled", False))
     if previous_enabled == enabled:
-        return jsonify({"success": True, "data": {"id": extension_id, "enabled": enabled}})
+        if enabled:
+            return _start_enabled_extension(manager, extension_id)
+        return jsonify({"success": True, "data": {"id": extension_id, "enabled": enabled, "status": "disabled"}})
 
     if not enabled:
         try:
@@ -75,7 +77,25 @@ def _set_extension_enabled(extension_id: str, enabled: bool):
         {"extension_id": extension_id},
         source_extension=extension_id,
     )
-    return jsonify({"success": True, "data": {"id": extension_id, "enabled": enabled}})
+    if enabled:
+        return _start_enabled_extension(manager, extension_id)
+    return jsonify({"success": True, "data": {"id": extension_id, "enabled": False, "status": "stopped"}})
+
+
+def _start_enabled_extension(manager, extension_id: str):
+    """Start an extension that is already marked enabled. Already-running is success."""
+    try:
+        manager.start_extension(extension_id)
+    except RuntimeError as exc:
+        if "already running" in str(exc):
+            return jsonify({"success": True, "data": {"id": extension_id, "enabled": True, "status": "running"}})
+        return _error_response("extension_conflict", str(exc), 409)
+    except ValueError as exc:
+        return _error_response("extension_validation_failed", str(exc), 400)
+    except Exception:
+        return _error_response("extension_start_failed", "Extension was enabled but could not be started", 500)
+    manager.publish_event("extension.start_requested", {"extension_id": extension_id})
+    return jsonify({"success": True, "data": {"id": extension_id, "enabled": True, "status": "starting"}}), 202
 
 
 @api_v1_bp.route("/extensions", methods=["GET"])

@@ -4,12 +4,86 @@
 # Developed by: Aleksandr Kireev
 # Website: https://bespredel.name
 
-"""Read-only API endpoints for extension monitoring."""
+"""Session endpoints for extension status and worker control."""
 
-from flask import jsonify
+from flask import jsonify, request
+
 from routes.settings import settings_bp
-from system.auth import login_required
+from system.auth import admin_required, login_required
 from system.utils.app_context import get_app_context
+from system.utils.i18n import trans as translate
+from system.utils.logger import Logger
+
+
+def _manager():
+    """
+    Return the extension manager or None when the runtime is not ready.
+
+    Returns:
+        ExtensionManager | None: The manager from the application context.
+    """
+    context = get_app_context()
+    return context.get('extension_manager') if context else None
+
+
+def _public_extension(extension: dict) -> dict:
+    """
+    Keep the fields the system information page is allowed to show.
+
+    Args:
+        extension: One record from ExtensionManager.list_extensions.
+
+    Returns:
+        dict: Public extension status.
+    """
+    return {
+        'id': extension.get('id'),
+        'name': extension.get('name'),
+        'version': extension.get('version'),
+        'description': extension.get('description') or '',
+        'author': extension.get('author') or '',
+        'api_version': extension.get('api_version'),
+        'capabilities': extension.get('capabilities', []),
+        'execution': extension.get('execution'),
+        'frame_delivery': extension.get('frame_delivery'),
+        'enabled': extension.get('enabled', False),
+        'status': extension.get('status', 'discovered'),
+        'error': extension.get('error') or '',
+        'settings_error': extension.get('settings_error') or '',
+        'route_error': extension.get('route_error') or '',
+    }
+
+
+def _error(code: str, message: str, status: int):
+    """
+    Build a JSON error response.
+
+    Args:
+        code: Stable error code.
+        message: Human-readable message.
+        status: HTTP status.
+
+    Returns:
+        Response: JSON error.
+    """
+    return jsonify({
+        'success': False,
+        'error': {'code': code, 'message': message},
+    }), status
+
+
+def _timeout_from_body() -> tuple[float | None, object]:
+    """
+    Read an optional stop timeout from the JSON body.
+
+    Returns:
+        tuple: (timeout, None) or (None, error response).
+    """
+    body = request.get_json(silent=True) or {}
+    timeout = body.get('timeout', 5.0)
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 0 <= float(timeout) <= 60:
+        return None, _error('invalid_payload', translate('Timeout must be between 0 and 60 seconds'), 400)
+    return float(timeout), None
 
 
 @settings_bp.route('/settings/api/extensions/status', methods=['GET'])
@@ -18,61 +92,94 @@ def api_extensions_status():
     """
     Return the current runtime status of discovered extensions.
 
-    This endpoint is strictly read-only:
-    - Does not start or stop extensions.
-    - Does not modify extension configuration.
-    - Does not interact with frame delivery or object counters.
+    This endpoint does not start, stop, or reconfigure extensions.
     """
-    context = get_app_context()
-    extension_manager = context.get('extension_manager') if context else None
-
+    extension_manager = _manager()
     if extension_manager is None:
-        return jsonify({
-            'success': False,
-            'error': {
-                'code': 'extensions_unavailable',
-                'message': 'Extension manager is unavailable',
-            },
-        }), 503
+        return _error('extensions_unavailable', translate('Extension manager is unavailable'), 503)
 
     try:
-        extensions = extension_manager.list_extensions()
-
-        # Expose only fields required by the monitoring interface.
-        # In particular, do not expose internal filesystem paths.
-        public_extensions = [
-            {
-                'id': extension.get('id'),
-                'name': extension.get('name'),
-                'version': extension.get('version'),
-                'api_version': extension.get('api_version'),
-                'capabilities': extension.get('capabilities', []),
-                'execution': extension.get('execution'),
-                'frame_delivery': extension.get('frame_delivery'),
-                'enabled': extension.get('enabled', False),
-                'status': extension.get('status', 'discovered'),
-            }
-            for extension in extensions
-        ]
-
+        extensions = [_public_extension(extension) for extension in extension_manager.list_extensions()]
         return jsonify({
             'success': True,
             'data': {
-                'extensions': public_extensions,
-                'total': len(public_extensions),
+                'extensions': extensions,
+                'total': len(extensions),
             },
         })
-
     except Exception:
-        from system.utils.logger import Logger
-
         Logger().error('Failed to retrieve extension runtime statuses')
         Logger().log_exception()
+        return _error('extension_status_error', translate('Failed to retrieve extension statuses'), 500)
 
-        return jsonify({
-            'success': False,
-            'error': {
-                'code': 'extension_status_error',
-                'message': 'Failed to retrieve extension statuses',
-            },
-        }), 500
+
+@settings_bp.route('/settings/api/extensions/<string:extension_id>/start', methods=['POST'])
+@admin_required
+def api_extension_start(extension_id: str):
+    """
+    Start an enabled extension without restarting the application.
+    """
+    extension_manager = _manager()
+    if extension_manager is None:
+        return _error('extensions_unavailable', translate('Extension manager is unavailable'), 503)
+    try:
+        extension_manager.start_extension(extension_id)
+    except KeyError:
+        return _error('not_found', translate('Unknown extension'), 404)
+    except ValueError as exc:
+        return _error('extension_validation_failed', str(exc), 400)
+    except RuntimeError as exc:
+        return _error('extension_conflict', str(exc), 409)
+    except Exception:
+        Logger().error(f"Failed to start extension '{extension_id}'")
+        Logger().log_exception()
+        return _error('extension_start_failed', translate('Extension could not be started'), 500)
+    return jsonify({'success': True, 'data': {'id': extension_id, 'status': 'starting'}}), 202
+
+
+@settings_bp.route('/settings/api/extensions/<string:extension_id>/stop', methods=['POST'])
+@admin_required
+def api_extension_stop(extension_id: str):
+    """
+    Stop an extension worker and leave it enabled.
+    """
+    extension_manager = _manager()
+    if extension_manager is None:
+        return _error('extensions_unavailable', translate('Extension manager is unavailable'), 503)
+    timeout, timeout_error = _timeout_from_body()
+    if timeout_error is not None:
+        return timeout_error
+    try:
+        stopped = extension_manager.stop_extension(extension_id, timeout=timeout)
+    except KeyError:
+        return _error('not_found', translate('Unknown extension'), 404)
+    if not stopped:
+        return _error('extension_stop_timeout', translate('Extension did not stop within the requested timeout'), 409)
+    return jsonify({'success': True, 'data': {'id': extension_id, 'status': 'stopped'}})
+
+
+@settings_bp.route('/settings/api/extensions/<string:extension_id>/restart', methods=['POST'])
+@admin_required
+def api_extension_restart(extension_id: str):
+    """
+    Stop and start an enabled extension without restarting the application.
+    """
+    extension_manager = _manager()
+    if extension_manager is None:
+        return _error('extensions_unavailable', translate('Extension manager is unavailable'), 503)
+    timeout, timeout_error = _timeout_from_body()
+    if timeout_error is not None:
+        return timeout_error
+    try:
+        extension_manager.restart_extension(extension_id, timeout=timeout)
+    except KeyError:
+        return _error('not_found', translate('Unknown extension'), 404)
+    except ValueError as exc:
+        return _error('extension_validation_failed', str(exc), 400)
+    except RuntimeError as exc:
+        return _error('extension_conflict', str(exc), 409)
+    except Exception:
+        Logger().error(f"Failed to restart extension '{extension_id}'")
+        Logger().log_exception()
+        return _error('extension_restart_failed', translate('Extension could not be restarted'), 500)
+    return jsonify({'success': True, 'data': {'id': extension_id, 'status': 'starting'}}), 202

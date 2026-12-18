@@ -369,7 +369,7 @@ class ExtensionSettingsRegistry:
                 "scope": "extension",
                 "tab": declaration["tabs"][0]["id"] if declaration["tabs"] else "general",
                 "group": "",
-                "help": "Enables the extension and starts it automatically when the application or a counter starts.",
+                "help": "Turns the extension on and starts its worker immediately. Turning it off stops the worker without restarting the application.",
                 "default": False,
                 "required": False,
                 "options": [],

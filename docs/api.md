@@ -441,10 +441,10 @@ curl -X DELETE -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1:8080/api/v1/reports
 ### 3.4 Extensions (`/api/v1/extensions`)
 
 Extension lifecycle. `read` can inspect state and events. `admin` can change it. Enable persists
-`extensions.<id>.enabled` and does not start the worker by itself. Enabled extensions start when the application starts
-and when a counter starts. Start and restart return `202`. Stop and restart accept optional JSON `{"timeout": 5}` with
-`timeout` from 0 to 60 seconds. If disable cannot stop the worker in time, the response is `409` and the enabled flag
-stays unchanged.
+`extensions.<id>.enabled` and starts the worker. Disable stops the worker and then persists the disabled state.
+Enabled extensions also start when the application starts and when a counter starts. Start and restart return `202`.
+Stop and restart accept optional JSON `{"timeout": 5}` with `timeout` from 0 to 60 seconds. If disable cannot stop the
+worker in time, the response is `409` and the enabled flag stays unchanged.
 
 The default server port is `8080`.
 
@@ -454,7 +454,7 @@ The default server port is `8080`.
 | `GET`  | `/api/v1/extensions/{id}`           | read  | Metadata, settings-schema error, frame stats         |
 | `GET`  | `/api/v1/extensions/events`         | read  | Recent events. `after_id` ≥ 0, `limit` 1–500 (default 100) |
 | `GET`  | `/api/v1/extensions/frames/stats`   | read  | Frame delivery and drop counters                     |
-| `POST` | `/api/v1/extensions/{id}/enable`    | admin | Persist enabled state                                |
+| `POST` | `/api/v1/extensions/{id}/enable`    | admin | Persist enabled state and start the worker           |
 | `POST` | `/api/v1/extensions/{id}/disable`   | admin | Stop and persist disabled state                      |
 | `POST` | `/api/v1/extensions/{id}/start`     | admin | Start an enabled extension                           |
 | `POST` | `/api/v1/extensions/{id}/stop`      | admin | Cooperative stop                                     |

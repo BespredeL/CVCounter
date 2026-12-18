@@ -43,6 +43,7 @@ class ExtensionSupervisor:
         """
         self._runners = {}
         self._statuses: dict[str, ExtensionStatus] = {}
+        self._last_errors: dict[str, str] = {}
         self._lock = threading.RLock()
         self._events: list[dict[str, Any]] = []
 
@@ -130,8 +131,11 @@ class ExtensionSupervisor:
                 target.append({"extension_id": extension_id, **event})
                 if event.get("type") == "error":
                     self._statuses[extension_id] = ExtensionStatus.FAILED
+                    message = event.get("error") or event.get("message") or "Extension failed"
+                    self._last_errors[extension_id] = str(message)[:500]
                 elif event.get("type") == "lifecycle" and event.get("status") == "running":
                     self._statuses[extension_id] = ExtensionStatus.RUNNING
+                    self._last_errors.pop(extension_id, None)
             if not runner.is_alive() and self._statuses.get(extension_id) not in (
                     ExtensionStatus.FAILED, ExtensionStatus.STOPPED
             ):
@@ -161,6 +165,16 @@ class ExtensionSupervisor:
         with self._lock:
             self._collect_runner_events_locked(self._events)
             return dict(self._statuses)
+
+    def last_errors(self) -> dict[str, str]:
+        """
+        Return the latest worker error message for each extension that has failed.
+
+        Returns:
+            Extension IDs mapped to a short error string.
+        """
+        with self._lock:
+            return dict(self._last_errors)
 
     def is_running(self, extension_id: str) -> bool:
         """

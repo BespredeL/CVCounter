@@ -364,16 +364,27 @@ class ExtensionManager:
         """
         self._refresh_runtime_statuses()
         result = []
+        worker_errors = self._supervisor.last_errors()
         for extension_id, descriptor in sorted(self._extensions.items()):
             manifest = descriptor.manifest
+            status = self._statuses.get(extension_id, ExtensionStatus.DISCOVERED).value
+            if not self.is_enabled(extension_id) and status in {"stopped", "discovered", "starting"}:
+                status = ExtensionStatus.DISABLED.value
+            schema_error = self.settings_registry.settings_errors.get(extension_id)
+            worker_error = worker_errors.get(extension_id)
             result.append({
                 "id": extension_id, "name": manifest.name, "version": manifest.version,
                 "api_version": manifest.api_version, "source": descriptor.source,
+                "description": manifest.description,
+                "author": manifest.author,
                 "capabilities": list(manifest.capabilities),
                 "execution": manifest.execution.value,
                 "frame_delivery": manifest.frame_delivery.value,
                 "enabled": self.is_enabled(extension_id),
-                "status": self._statuses.get(extension_id, ExtensionStatus.DISCOVERED).value,
+                "status": status,
+                "error": worker_error or schema_error,
+                "settings_error": schema_error,
+                "route_error": self.route_errors.get(extension_id),
             })
         return result
 
@@ -553,6 +564,103 @@ class ExtensionManager:
                     errors[extension_id] = str(exc)
         errors.update(self.start_enabled_extensions())
         return errors
+
+    def reconcile_enabled_state(self, previous: Mapping[str, Any] | None) -> dict[str, str]:
+        """
+        Start extensions that were just enabled, stop ones that were just disabled,
+        and restart a running worker when its own settings changed.
+
+        An extension that is enabled but already stopped is left stopped. Explicit
+        start remains a separate action.
+
+        Args:
+            previous: Configuration snapshot from before the save.
+
+        Returns:
+            Extension IDs mapped to error messages.
+        """
+        errors: dict[str, str] = {}
+        previous_config = previous if isinstance(previous, Mapping) else {}
+        for extension_id in sorted(self._extensions):
+            was_enabled = self._enabled_in(previous_config, extension_id)
+            now_enabled = self.is_enabled(extension_id)
+            running = self._supervisor.is_running(extension_id)
+            try:
+                if not now_enabled:
+                    if running and not self.stop_extension(extension_id, timeout=5.0):
+                        errors[extension_id] = "Extension did not stop cleanly"
+                elif not was_enabled:
+                    if not running:
+                        self.start_extension(extension_id)
+                elif running and self._extension_inputs_changed(previous_config, self._config, extension_id):
+                    self.restart_extension(extension_id)
+            except Exception as exc:
+                errors[extension_id] = str(exc)
+        return errors
+
+    @staticmethod
+    def _enabled_in(config: Mapping[str, Any], extension_id: str) -> bool:
+        """
+        Read the enabled flag for one extension from a configuration snapshot.
+
+        Args:
+            config: The configuration snapshot.
+            extension_id: The extension ID.
+
+        Returns:
+            True when that extension is enabled in the snapshot.
+        """
+        extensions = config.get("extensions", {})
+        if not isinstance(extensions, Mapping):
+            return False
+        item = extensions.get(extension_id, {})
+        return bool(item.get("enabled", False)) if isinstance(item, Mapping) else False
+
+    @staticmethod
+    def _extension_inputs_changed(
+            previous: Mapping[str, Any],
+            current: Mapping[str, Any],
+            extension_id: str,
+    ) -> bool:
+        """
+        Return True when settings that a running worker received at start have changed.
+
+        Args:
+            previous: Configuration before the save.
+            current: Configuration after the save.
+            extension_id: The extension ID.
+
+        Returns:
+            True when the worker should be restarted to see the new settings.
+        """
+
+        def slice_of(config: Mapping[str, Any]) -> dict[str, Any]:
+            extensions = config.get("extensions", {})
+            own = {}
+            if isinstance(extensions, Mapping):
+                item = extensions.get(extension_id, {})
+                if isinstance(item, Mapping):
+                    own = {key: value for key, value in item.items() if key != "enabled"}
+            defaults = {}
+            detection_default = config.get("detection_default", {})
+            if isinstance(detection_default, Mapping):
+                default_extensions = detection_default.get("extensions", {})
+                if isinstance(default_extensions, Mapping):
+                    default_item = default_extensions.get(extension_id, {})
+                    if isinstance(default_item, Mapping):
+                        defaults = dict(default_item)
+            cameras: dict[str, Any] = {}
+            detections = config.get("detections", {})
+            if isinstance(detections, Mapping):
+                for camera_id, camera in detections.items():
+                    if not isinstance(camera, Mapping):
+                        continue
+                    camera_extensions = camera.get("extensions", {})
+                    if isinstance(camera_extensions, Mapping) and extension_id in camera_extensions:
+                        cameras[str(camera_id)] = camera_extensions.get(extension_id)
+            return {"own": own, "defaults": defaults, "cameras": cameras}
+
+        return slice_of(previous) != slice_of(current)
 
     def publish_frame(self, camera_id: str, frame: Any, *, timestamp: float | None = None) -> int:
         """

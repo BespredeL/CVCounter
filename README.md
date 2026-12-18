@@ -270,9 +270,10 @@ Extensions are optional components that run beside the counting pipeline. The co
 extension reads frame copies from an internal broker, emits JSON events, and can add settings, counter-form fields, CSS,
 JavaScript, and its own HTTP routes under `/extensions/<id>`.
 
-Enable an extension with `extensions.<id>.enabled: true` in `config/config.json` or from the settings UI. CVCounter
-starts enabled extensions when the application starts, and again when a counter starts. Stop, start, and restart are
-also available through the REST API. Runtime status is on **System Information** (`/system_info`).
+Enable an extension with `extensions.<id>.enabled: true` in `config/config.json` or from the settings UI. Turning it on
+starts the worker immediately, and turning it off stops it. CVCounter also starts enabled extensions when the
+application starts, and again when a counter starts. **System Information** (`/system_info`) shows status and lets an
+administrator start, stop, or restart a worker after confirmation. The same actions are available through the REST API.
 
 The repository includes a license-plate extension at `extensions/license_plate/`. Its Python packages are not part of
 the core install:
