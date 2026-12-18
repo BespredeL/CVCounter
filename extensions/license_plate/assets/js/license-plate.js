@@ -1,7 +1,8 @@
 /**
  * CVCounter License Plate Recognition extension.
- * Handles recognition events, fills the declared report fields and locks the
- * plate field until Save, Reset, New batch or manual unlock.
+ * Handles recognition events, fills the declared report fields, keeps the
+ * recent recognized plates and locks the plate field until Save, Reset,
+ * New batch or manual unlock.
  *
  * Developed by: Aleksandr Kireev
  * Website: https://bespredel.name
@@ -15,11 +16,102 @@
 
     if (!location || fields.length === 0) return;
 
+    const MAX_RECENT = 3;
     const previousValues = Object.create(null);
+    const recentValues = Object.create(null);
 
     const lockGroup = (field) => field.closest(".license-plate-field");
     const lockButton = (field) => lockGroup(field)?.querySelector("[data-license-plate-lock]");
+    const recentContainer = (field) => lockGroup(field)?.parentElement?.querySelector("[data-license-plate-recent]");
     const isLocked = (field) => field.dataset.extensionLocked === "true";
+
+    const syncRecentActive = (field) => {
+        const container = recentContainer(field);
+        if (!container) return;
+        const value = String(field.value || "");
+        container.querySelectorAll(".license-plate-recent__item").forEach((item) => {
+            item.classList.toggle("active", item.dataset.plate === value);
+        });
+    };
+
+    const clearRecent = (field) => {
+        const key = field.dataset.extensionField;
+        delete recentValues[key];
+        const container = recentContainer(field);
+        if (container) {
+            container.replaceChildren();
+            container.hidden = true;
+        }
+    };
+
+    const renderRecent = (field) => {
+        const container = recentContainer(field);
+        if (!container) return;
+
+        const values = recentValues[field.dataset.extensionField] || [];
+        container.replaceChildren();
+        if (values.length === 0) {
+            container.hidden = true;
+            return;
+        }
+
+        container.hidden = false;
+        values.forEach((plate) => {
+            const item = document.createElement("button");
+            item.type = "button";
+            item.className = "btn btn-sm btn-outline-secondary license-plate-recent__item";
+            item.dataset.plate = plate;
+            item.textContent = plate;
+            item.addEventListener("click", () => selectRecentPlate(field, plate));
+            container.append(item);
+        });
+        syncRecentActive(field);
+    };
+
+    const pushRecent = (field, value) => {
+        const plate = String(value);
+        const key = field.dataset.extensionField;
+        const list = recentValues[key] || (recentValues[key] = []);
+        const index = list.indexOf(plate);
+        if (index === 0) {
+            return;
+        }
+        if (index > 0) {
+            list.splice(index, 1);
+        }
+        list.unshift(plate);
+        if (list.length > MAX_RECENT) {
+            list.length = MAX_RECENT;
+        }
+        renderRecent(field);
+    };
+
+    const setFieldValue = (field, value, {userEdited = false, autofilled = false, lock = false} = {}) => {
+        const key = field.dataset.extensionField;
+        field.dataset.extensionAutofilling = "true";
+        field.value = String(value);
+        previousValues[key] = String(value);
+        if (autofilled) {
+            field.dataset.autofilled = "true";
+        } else {
+            delete field.dataset.autofilled;
+        }
+        if (userEdited) {
+            field.dataset.extensionUserEdited = "true";
+        }
+        field.dispatchEvent(new Event("input", {bubbles: true}));
+        field.dispatchEvent(new Event("change", {bubbles: true}));
+        delete field.dataset.extensionAutofilling;
+        if (lock) {
+            lockField(field);
+        }
+        syncRecentActive(field);
+    };
+
+    const selectRecentPlate = (field, plate) => {
+        setFieldValue(field, plate, {userEdited: true, lock: true});
+        field.focus();
+    };
 
     const updateLockUI = (field) => {
         const locked = isLocked(field);
@@ -65,6 +157,7 @@
             previousValues[key] = String(field.value || "");
         }
         updateLockUI(field);
+        syncRecentActive(field);
     };
 
     fields.forEach((field) => {
@@ -81,6 +174,7 @@
                 field.dataset.extensionUserEdited = "true";
                 lockField(field);
             }
+            syncRecentActive(field);
         });
 
         const button = lockButton(field);
@@ -104,42 +198,45 @@
 
         fields.forEach((field) => {
             if (field.dataset.extensionEvent !== event.name) return;
-            if (isLocked(field)) return;
-            if (field.dataset.extensionUserEdited === "true") return;
 
             const source = field.dataset.extensionSource;
             const value = payload.field_values?.[source] ?? payload[source];
             if (value === undefined || value === null || String(value) === "") return;
+
+            // Keep the recent recognized list fresh even while the field is locked.
+            pushRecent(field, value);
+
+            if (isLocked(field)) return;
+            if (field.dataset.extensionUserEdited === "true") return;
 
             const key = field.dataset.extensionField;
             const current = String(field.value || "");
             const previous = previousValues[key];
             if (current && current !== previous) return;
 
-            field.dataset.extensionAutofilling = "true";
-            field.value = String(value);
-            previousValues[key] = String(value);
-            field.dataset.autofilled = "true";
-            field.dispatchEvent(new Event("input", {bubbles: true}));
-            field.dispatchEvent(new Event("change", {bubbles: true}));
-            delete field.dataset.extensionAutofilling;
-
-            // Lock immediately so subsequent recognitions cannot overwrite the
-            // accepted plate until the operator unlocks or finishes the batch.
-            lockField(field);
+            setFieldValue(field, value, {autofilled: true, lock: true});
         });
     };
 
     document.addEventListener("counter:saved", () => {
-        fields.forEach((field) => unlockField(field));
+        fields.forEach((field) => {
+            clearRecent(field);
+            unlockField(field);
+        });
     });
 
     document.addEventListener("counter:reset", () => {
-        fields.forEach((field) => resetFieldState(field, {clearValue: true}));
+        fields.forEach((field) => {
+            clearRecent(field);
+            resetFieldState(field, {clearValue: true});
+        });
     });
 
     document.addEventListener("counter:new-batch", () => {
-        fields.forEach((field) => resetFieldState(field));
+        fields.forEach((field) => {
+            clearRecent(field);
+            resetFieldState(field);
+        });
     });
 
     document.addEventListener("reset", (event) => {
@@ -147,6 +244,7 @@
         if (!(form instanceof HTMLFormElement)) return;
         fields.forEach((field) => {
             if (field.form === form) {
+                clearRecent(field);
                 resetFieldState(field, {clearValue: true});
             }
         });

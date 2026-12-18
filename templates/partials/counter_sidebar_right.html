@@ -230,6 +230,7 @@
                                     </svg>
                                 </button>
                             </div>
+                            <div class="license-plate-recent" data-license-plate-recent hidden></div>
                         {% else %}
                             <input type="{{ field.type }}" value="{{ field.value|e }}" name="{{ field.name }}" id="{{ field.name }}"
                                    class="form-control custom_field" {% if field.extension_id %}data-extension-field="{{ field.extension_id }}.{{ field.name }}" data-extension-event="{{ field.extension_event }}" data-extension-source="{{ field.extension_source }}"{% endif %}>

@@ -37,3 +37,22 @@
 .license-plate-field[data-extension-locked="true"] [data-extension-field^="license_plate."] {
     background-color: var(--bs-secondary-bg);
 }
+
+.license-plate-recent {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    margin-top: .35rem;
+}
+.license-plate-recent[hidden] {
+    display: none;
+}
+.license-plate-recent__item {
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+.license-plate-recent__item.active {
+    color: var(--bs-btn-active-color);
+    background-color: var(--bs-btn-active-bg);
+    border-color: var(--bs-btn-active-border-color);
+}
