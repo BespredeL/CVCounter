@@ -556,7 +556,7 @@
     "Enable Flask debug mode with detailed exception reporting": "Режим отладки Flask с подробным выводом ошибок",
     "Enable or disable REST API": "Включить или отключить REST API",
     "Enable process management and server restarts via the web interface": "Разрешить управление сервером и процессами через веб-панель",
-    "Enable this extension": "Включить это расширение",
+    "Enable this functionality": "Включить этот функционал",
     "Enable": "Включить",
     "Enabled": "Включено",
     "Endpoint reachable (HTTP {code})": "Сервер доступен (HTTP {code})",

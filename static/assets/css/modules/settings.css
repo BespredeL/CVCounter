@@ -1174,56 +1174,6 @@
 
 :is(.settings-layout__form, .counter-settings-form__panel) .cv-extension-setting--toggle {
     grid-column: 1 / -1;
-    padding: 0.65rem 0 !important;
-    border-bottom: 1px solid var(--cv-border) !important;
-}
-
-:is(.settings-layout__form, .counter-settings-form__panel) .cv-extension-setting__toggle-row {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.25rem;
-    width: 100%;
-    min-height: 2rem;
-}
-
-:is(.settings-layout__form, .counter-settings-form__panel) .cv-extension-setting__copy {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-:is(.settings-layout__form, .counter-settings-form__panel) .cv-extension-setting__copy .cv-form-hint {
-    margin-top: 0.2rem;
-}
-
-:is(.settings-layout__form, .counter-settings-form__panel) .cv-extension-setting__switch {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    padding-left: 0;
-    margin: 0;
-}
-
-:is(.settings-layout__form, .counter-settings-form__panel) .cv-extension-setting__switch .form-check-input {
-    float: none;
-    width: 2.35rem;
-    height: 1.25rem;
-    margin: 0;
-    cursor: pointer;
-    background-color: var(--cv-surface);
-    border-color: var(--cv-border-strong);
-    box-shadow: none;
-}
-
-:is(.settings-layout__form, .counter-settings-form__panel) .cv-extension-setting__switch .form-check-input:checked {
-    background-color: var(--cv-accent-btn);
-    border-color: var(--cv-accent-btn);
-}
-
-:is(.settings-layout__form, .counter-settings-form__panel) .cv-extension-setting__switch .form-check-input:focus {
-    border-color: var(--cv-accent);
-    box-shadow: 0 0 0 0.18rem rgba(var(--cv-accent-rgb), 0.18);
 }
 
 @media (min-width: 768px) {
@@ -1236,17 +1186,6 @@
         grid-column: 1 / -1;
     }
 }
-
-@media (max-width: 575.98px) {
-    :is(.settings-layout__form, .counter-settings-form__panel) .cv-extension-setting--toggle {
-        padding: 0.55rem 0 !important;
-    }
-
-    :is(.settings-layout__form, .counter-settings-form__panel) .cv-extension-setting__toggle-row {
-        gap: 0.75rem;
-    }
-}
-
 
 /* Per-camera extension settings cards */
 :is(.settings-layout__form, .counter-settings-form__panel) .cv-camera-extensions {
@@ -1275,6 +1214,10 @@
     padding: 0.7rem 1rem;
     border-bottom: 1px solid var(--cv-border);
     background: var(--cv-accent-muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
 }
 
 :is(.settings-layout__form, .counter-settings-form__panel) .cv-camera-extension-card__title {
@@ -1306,14 +1249,6 @@
 
 :is(.settings-layout__form, .counter-settings-form__panel) .cv-camera-extension-card .cv-extension-setting {
     min-width: 0;
-}
-
-:is(.settings-layout__form, .counter-settings-form__panel) .cv-camera-extension-card .cv-extension-setting--toggle {
-    grid-column: 1 / -1;
-    padding: 0.65rem 0.8rem !important;
-    border: 1px solid var(--cv-border) !important;
-    border-radius: 0.6rem;
-    background: var(--bs-tertiary-bg);
 }
 
 :is(.settings-layout__form, .counter-settings-form__panel) .cv-camera-extension-card .cv-extension-setting .cv-form-label {
