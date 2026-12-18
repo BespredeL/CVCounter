@@ -5,7 +5,10 @@
 
 """FastALPR adapter backed by ONNX Runtime and fast-plate-ocr."""
 from __future__ import annotations
+
+import os
 from typing import Any
+
 import numpy as np
 
 
@@ -65,7 +68,14 @@ class FastALPRBackend:
         Returns:
             None
         """
+        # Keep the plate worker off the cores the camera and web process need.
+        # These are read when ONNX Runtime creates its thread pool.
+        os.environ.setdefault("OMP_NUM_THREADS", "1")
+        os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")
+        os.environ.setdefault("MKL_NUM_THREADS", "1")
+
         try:
+            import onnxruntime as ort
             from fast_alpr import ALPR
         except ImportError as exc:
             raise RuntimeError(
@@ -75,6 +85,13 @@ class FastALPRBackend:
 
         if device not in {"cpu", "cuda", "auto"}:
             raise ValueError("ANPR device must be cpu, cuda, or auto")
+
+        def session_options():
+            options = ort.SessionOptions()
+            options.intra_op_num_threads = 1
+            options.inter_op_num_threads = 1
+            options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+            return options
 
         if device == "cpu":
             detector_providers = ["CPUExecutionProvider"]
@@ -89,7 +106,9 @@ class FastALPRBackend:
             ocr_model=ocr_model,
             detector_conf_thresh=float(confidence),
             detector_providers=detector_providers,
+            detector_sess_options=session_options(),
             ocr_device=device,
+            ocr_sess_options=session_options(),
         )
         self.device = device
 
