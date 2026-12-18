@@ -218,7 +218,7 @@ const AppDialog = {
         }
     },
 
-    _open({ title, message, confirmText, cancelText, tone, showCancel }) {
+    _open({title, message, confirmText, cancelText, tone, showCancel}) {
         if (!this._ensure()) {
             if (showCancel) return Promise.resolve(window.confirm(String(message ?? "")));
             window.alert(String(message ?? ""));
@@ -247,7 +247,7 @@ const AppDialog = {
     },
 
     confirm(options = {}) {
-        if (typeof options === "string") options = { message: options };
+        if (typeof options === "string") options = {message: options};
         return this._open({
             title: options.title,
             message: options.message,
@@ -259,7 +259,7 @@ const AppDialog = {
     },
 
     alert(options = {}) {
-        if (typeof options === "string") options = { message: options };
+        if (typeof options === "string") options = {message: options};
         return this._open({
             title: options.title || (typeof window.trans === "function" ? window.trans("Notice") : "Notice"),
             message: options.message,
@@ -312,7 +312,7 @@ window.restartServer = async function () {
     const restartModalEl = document.getElementById("server-restart-modal");
     let bsModal = null;
     if (restartModalEl && window.bootstrap) {
-        bsModal = new bootstrap.Modal(restartModalEl, { backdrop: "static", keyboard: false });
+        bsModal = new bootstrap.Modal(restartModalEl, {backdrop: "static", keyboard: false});
         bsModal.show();
     } else if (window.appAlert) {
         window.appAlert({
@@ -352,7 +352,7 @@ window.restartServer = async function () {
     const pollInterval = setInterval(async () => {
         attempts++;
         try {
-            const check = await fetch("/?_ping=" + Date.now(), { method: "HEAD", cache: "no-store" });
+            const check = await fetch("/?_ping=" + Date.now(), {method: "HEAD", cache: "no-store"});
             if (check.ok || check.status === 200 || check.status === 302) {
                 clearInterval(pollInterval);
                 window.location.reload();
@@ -392,7 +392,7 @@ window.shutdownServer = async function () {
     const shutdownModalEl = document.getElementById("server-shutdown-modal");
     let bsModal = null;
     if (shutdownModalEl && window.bootstrap) {
-        bsModal = new bootstrap.Modal(shutdownModalEl, { backdrop: "static", keyboard: false });
+        bsModal = new bootstrap.Modal(shutdownModalEl, {backdrop: "static", keyboard: false});
         bsModal.show();
     } else if (window.appAlert) {
         window.appAlert({
@@ -441,8 +441,8 @@ document.addEventListener("click", function (e) {
         }
         if (input) {
             input.value = path;
-            input.dispatchEvent(new Event("input", { bubbles: true }));
-            input.dispatchEvent(new Event("change", { bubbles: true }));
+            input.dispatchEvent(new Event("input", {bubbles: true}));
+            input.dispatchEvent(new Event("change", {bubbles: true}));
             input.focus();
         }
         return;
@@ -606,17 +606,19 @@ const Diagnostics = {
             const data = JSON.stringify(payload);
             const endpoint = "/api/telemetry/client-event";
             if (navigator.sendBeacon) {
-                const blob = new Blob([data], { type: "application/json" });
+                const blob = new Blob([data], {type: "application/json"});
                 navigator.sendBeacon(endpoint, blob);
             } else {
                 fetch(endpoint, {
                     method: "POST",
-                    headers: { "Content-Type": "application/json" },
+                    headers: {"Content-Type": "application/json"},
                     body: data,
                     keepalive: true,
-                }).catch(() => {});
+                }).catch(() => {
+                });
             }
-        } catch (_) {}
+        } catch (_) {
+        }
     },
 
     initialize() {
@@ -643,9 +645,9 @@ const Diagnostics = {
                     tagName: target.tagName,
                 });
             }
-        }, { passive: true });
+        }, {passive: true});
 
-        Diagnostics.addBreadcrumb("navigation", "page_load", { path: window.location.pathname });
+        Diagnostics.addBreadcrumb("navigation", "page_load", {path: window.location.pathname});
         window.Diagnostics = Diagnostics;
     },
 };
@@ -715,67 +717,67 @@ function formatDoctorDetail(detail, t) {
     let m = detail.match(/^([\d.]+\s*(?:GB|MB|TB))\s+free of\s+([\d.]+\s*(?:GB|MB|TB))\s+\(([\d.]+(?:%\s*free)?)\)$/i);
     if (m) {
         const pctClean = m[3].replace(/\s*free/i, '').trim();
-        const params = { free: m[1], total: m[2], pct: pctClean };
+        const params = {free: m[1], total: m[2], pct: pctClean};
         return interpolate(t("{free} free of {total} ({pct})", params), params);
     }
 
     m = detail.match(/^([\d.]+\s*(?:GB|MB|TB))\s+available of\s+([\d.]+\s*(?:GB|MB|TB))\s+\(([\d.]+(?:%\s*used)?)\)$/i);
     if (m) {
         const pctClean = m[3].replace(/\s*used/i, '').trim();
-        const params = { avail: m[1], total: m[2], pct: pctClean };
+        const params = {avail: m[1], total: m[2], pct: pctClean};
         return interpolate(t("{avail} available of {total} ({pct})", params), params);
     }
 
     m = detail.match(/^(\d+)\s+running of\s+(\d+)\s+configured counters$/i);
     if (m) {
-        const params = { running: m[1], total: m[2] };
+        const params = {running: m[1], total: m[2]};
         return interpolate(t("{running} running of {total} configured counters", params), params);
     }
 
     m = detail.match(/^CUDA available:\s*(.+?)\s*\(([\d.]+\s*(?:GB|MB))(?:\s*VRAM)?\)$/i);
     if (m) {
-        const params = { gpu: m[1], vram: m[2] };
+        const params = {gpu: m[1], vram: m[2]};
         return interpolate(t("CUDA available: {gpu} ({vram})", params), params);
     }
 
     m = detail.match(/^Clock in sync\s*\(delta\s*([\d.]+s)\)$/i);
     if (m) {
-        const params = { delta: m[1] };
+        const params = {delta: m[1]};
         return interpolate(t("Clock in sync (delta {delta})", params), params);
     }
     m = detail.match(/^Clock out of sync:\s*([\d.]+s)\s*discrepancy$/i);
     if (m) {
-        const params = { delta: m[1] };
+        const params = {delta: m[1]};
         return interpolate(t("Clock out of sync: {delta} discrepancy", params), params);
     }
 
     m = detail.match(/^Active counter live latency:\s*([\d.]+\s*ms)\s*\(avg over\s*(\d+)\s*frames\)$/i);
     if (m) {
-        const params = { latency: m[1], frames: m[2] };
+        const params = {latency: m[1], frames: m[2]};
         return interpolate(t("Active counter live latency: {latency} (avg over {frames} frames)", params), params);
     }
 
     m = detail.match(/^Active model dry-run:\s*([\d.]+\s*ms)$/i);
     if (m) {
-        const params = { elapsed: m[1] };
+        const params = {elapsed: m[1]};
         return interpolate(t("Active model dry-run: {elapsed}", params), params);
     }
 
     m = detail.match(/^Model\s*(.+?)\s*verified for\s*(GPU|CPU)\s*inference$/i);
     if (m) {
-        const params = { model: m[1], device: m[2] };
+        const params = {model: m[1], device: m[2]};
         return interpolate(t("Model {model} verified for {device} inference", params), params);
     }
 
     m = detail.match(/^Endpoint reachable\s*\(HTTP\s*(\d+)\)$/i);
     if (m) {
-        const params = { code: m[1] };
+        const params = {code: m[1]};
         return interpolate(t("Endpoint reachable (HTTP {code})", params), params);
     }
 
     m = detail.match(/^Endpoint reached\s*\(HTTP\s*(\d+)\)$/i);
     if (m) {
-        const params = { code: m[1] };
+        const params = {code: m[1]};
         return interpolate(t("Endpoint reached (HTTP {code})", params), params);
     }
 
@@ -812,7 +814,7 @@ function renderDoctorCheckDetails(c, t) {
                         message: m[3]
                     };
                 }
-                return { name: part, target: "", status: "info", message: "" };
+                return {name: part, target: "", status: "info", message: ""};
             });
         }
         if (items && items.length > 0) {
@@ -822,20 +824,20 @@ function renderDoctorCheckDetails(c, t) {
                     ? "bg-success-subtle text-success border border-success-subtle"
                     : "bg-danger-subtle text-danger border border-danger-subtle";
                 const badge = isOk
-                    ? `<span class="badge bg-success text-white py-0 px-1 small">OK</span>`
-                    : `<span class="badge bg-danger text-white py-0 px-1 small">${escapeHtml(t(it.message || "Unreachable"))}</span>`;
+                    ? `<span class="badge bg-success text-white ms-auto px-1 small">OK</span>`
+                    : `<span class="badge bg-danger text-white ms-auto px-1 small">${escapeHtml(t(it.message || "Unreachable"))}</span>`;
                 const titleAttr = it.id ? `title="${escapeHtml(it.id)}"` : "";
                 const targetHtml = it.target ? `<span class="text-body-secondary font-monospace small">(${escapeHtml(it.target)})</span>` : "";
 
                 return `
-                    <div class="badge ${bgClass} py-1 px-2 d-inline-flex align-items-center gap-2 fw-normal text-start" ${titleAttr} style="white-space: normal;">
+                    <div class="badge ${bgClass} py-1 px-2 d-inline-flex flex-wrap align-items-center gap-2 fw-normal text-start" ${titleAttr} style="white-space: normal;">
                         ${isOk ? icons.check : icons.x}
                         <span class="fw-semibold text-body">${escapeHtml(it.name)}</span>
                         ${targetHtml}
                         ${badge}
                     </div>`;
             }).join("");
-            return `<div class="d-flex flex-wrap gap-2 mt-2 ms-4">${chips}</div>`;
+            return `<div class="d-flex flex-wrap flex-md-column gap-2 mt-2 ms-4">${chips}</div>`;
         }
     }
 
@@ -855,7 +857,7 @@ function renderDoctorCheckDetails(c, t) {
                         missing: isErr
                     };
                 }
-                return { name: part, file: "", status: "info" };
+                return {name: part, file: "", status: "info"};
             });
         }
         if (items && items.length > 0) {
@@ -870,14 +872,14 @@ function renderDoctorCheckDetails(c, t) {
                 const titleAttr = it.id ? `title="${escapeHtml(it.id)}"` : "";
 
                 return `
-                    <div class="badge ${bgClass} py-1 px-2 d-inline-flex align-items-center gap-2 fw-normal text-start" ${titleAttr} style="white-space: normal;">
+                    <div class="badge ${bgClass} py-1 px-2 d-inline-flex flex-wrap align-items-center gap-2 fw-normal text-start" ${titleAttr} style="white-space: normal;">
                         ${isOk ? icons.check : icons.x}
                         <span class="fw-semibold text-body">${escapeHtml(it.name)}</span>
-                        <span class="${isOk ? 'text-primary-emphasis' : 'text-danger'} font-monospace small">${escapeHtml(it.file)}</span>
+                        <span class="${isOk ? 'text-primary-emphasis' : 'text-danger'} ms-md-auto font-monospace small">${escapeHtml(it.file)}</span>
                         ${sizeBadge}
                     </div>`;
             }).join("");
-            return `<div class="d-flex flex-wrap gap-2 mt-2 ms-4">${chips}</div>`;
+            return `<div class="d-flex flex-wrap flex-md-column gap-2 mt-2 ms-4">${chips}</div>`;
         }
     }
 
@@ -888,9 +890,9 @@ function renderDoctorCheckDetails(c, t) {
             items = c.details.split("; ").map(part => {
                 const m = part.match(/^(.+?):\s*([a-zA-Z_]+)(?:\s*\((.+?)\))?$/);
                 if (m) {
-                    return { id: m[1], status: m[2], error: m[3] };
+                    return {id: m[1], status: m[2], error: m[3]};
                 }
-                return { id: part, status: "info" };
+                return {id: part, status: "info"};
             });
         }
         if (items && items.length > 0) {
@@ -904,14 +906,14 @@ function renderDoctorCheckDetails(c, t) {
                 const errHtml = it.error ? `<span class="text-danger small ms-1">(${escapeHtml(it.error)})</span>` : "";
 
                 return `
-                    <div class="badge ${bgClass} py-1 px-2 d-inline-flex align-items-center gap-1 font-monospace fw-normal text-start">
+                    <div class="badge ${bgClass} py-1 px-2 d-inline-flex flex-wrap align-items-center gap-1 font-monospace fw-normal text-start">
                         ${icon}
                         <strong class="text-body">${escapeHtml(it.id)}</strong>:
                         <span class="small">${escapeHtml(t(it.status))}</span>
                         ${errHtml}
                     </div>`;
             }).join("");
-            return `<div class="d-flex flex-wrap gap-2 mt-2 ms-4">${chips}</div>`;
+            return `<div class="d-flex flex-wrap flex-md-column gap-2 mt-2 ms-4">${chips}</div>`;
         }
     }
 
@@ -951,10 +953,10 @@ function renderDoctorResults(container, data, t) {
                     <div class="fw-semibold d-flex align-items-center gap-2">
                         ${iconSvg}
                         <span>${escapeHtml(t(c.title))}</span>
+                        <span class="ms-auto"><span class="badge ${badgeClass} rounded-pill text-uppercase">${escapeHtml(c.status)}</span></span>
                     </div>
                     ${renderDoctorCheckDetails(c, t)}
                 </div>
-                <span><span class="badge ${badgeClass} rounded-pill text-uppercase">${escapeHtml(c.status)}</span></span>
             </li>`;
     }).join("");
 

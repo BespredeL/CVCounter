@@ -2,6 +2,11 @@
    CVCounter - Settings & System Info Module
    ========================================================================== */
 
+.py-small {
+    padding-top: .15rem!important;
+    padding-bottom: .15rem!important;
+}
+
 /* --- Settings: layout & form panels --- */
 .settings-intro__icon {
     width: 44px;
