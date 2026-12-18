@@ -11,6 +11,7 @@ from system.services.counter_readiness import (
     build_onboarding_readiness,
     validate_counter_readiness,
 )
+from system.services.model_downloads import download_status, start_download
 from system.services.onboarding import (
     onboarding_payload,
     scenario_to_default_intent,
@@ -83,6 +84,85 @@ def api_onboarding_scenario():
     })
 
 
+def _with_export_bundles(bundles: dict) -> dict:
+    """Add the one-time libraries needed to turn a YOLO file into ONNX."""
+    from system.utils.runtimes import (
+        _add_needed_bundle,
+        _bundle_plan_items,
+        get_gpu_info,
+        get_hardware_profile,
+    )
+
+    hardware = get_hardware_profile()
+    gpu_info = get_gpu_info()
+    required = list(bundles.get('required') or [])
+    blocked = [
+        item.get('key')
+        for item in (bundles.get('blocked') or [])
+        if isinstance(item, dict) and item.get('key')
+    ]
+    for key in ('pytorch', 'ultralytics', 'onnx_export'):
+        _add_needed_bundle(key, required, blocked, hardware, gpu_info)
+    if 'pytorch' in required:
+        required.remove('pytorch')
+        required.insert(0, 'pytorch')
+    merged = dict(bundles)
+    merged['required'] = required
+    merged['items'] = _bundle_plan_items(required, hardware, gpu_info)
+    merged['blocked'] = _bundle_plan_items(blocked, hardware, gpu_info)
+    return merged
+
+
+@settings_bp.route('/settings/api/onboarding/models', methods=['GET'])
+@admin_required
+def api_onboarding_models():
+    """Official YOLO checkpoints the setup wizard can download."""
+    from pathlib import Path
+
+    from system.training.yolo_trainer import get_available_base_models
+    from system.utils.paths import get_project_root
+
+    root = Path(get_project_root()).resolve()
+    models = []
+    for item in get_available_base_models():
+        entry = {
+            'name': item.get('name'),
+            'display_name': item.get('display_name') or item.get('name'),
+            'size_mb': item.get('size_mb'),
+            'recommended': bool(item.get('recommended')),
+            'installed': bool(item.get('installed')),
+            'path': '',
+        }
+        raw_path = item.get('path')
+        if raw_path:
+            try:
+                entry['path'] = Path(raw_path).resolve().relative_to(root).as_posix()
+            except ValueError:
+                entry['path'] = str(raw_path).replace('\\', '/')
+        models.append(entry)
+    return jsonify({'ok': True, 'models': models})
+
+
+@settings_bp.route('/settings/api/onboarding/models/download', methods=['POST'])
+@admin_required
+def api_onboarding_model_download():
+    data = request.get_json(silent=True) or {}
+    model_name = (data.get('model') or data.get('model_name') or '').strip()
+    if not model_name:
+        return jsonify({'ok': False, 'error': translate('Model name is required')}), 400
+    result = start_download(model_name)
+    if not result.get('ok'):
+        return jsonify({'ok': False, 'error': translate('Unknown model')}), 400
+    return jsonify(result)
+
+
+@settings_bp.route('/settings/api/onboarding/models/download/status', methods=['GET'])
+@admin_required
+def api_onboarding_model_download_status():
+    model_name = (request.args.get('model') or '').strip() or None
+    return jsonify({'ok': True, **download_status(model_name)})
+
+
 @settings_bp.route('/settings/api/onboarding/readiness', methods=['GET'])
 @admin_required
 def api_onboarding_readiness():
@@ -116,8 +196,11 @@ def api_onboarding_draft():
             cam_cfg['inference_intent'] = scenario_to_default_intent(scenario)
         else:
             cam_cfg['inference_intent'] = 'collection' if not cam_cfg['weights_path'] else 'inference'
+    cam_cfg['_onboarding'] = True
     target_mode = 'collection' if cam_cfg['inference_intent'] in ('collection', 'video_test', 'collect_dataset', 'explore') else 'count'
     readiness = validate_counter_readiness(cam_cfg, target_mode=target_mode, inference_intent=cam_cfg['inference_intent'])
+    if data.get('prepare_export'):
+        readiness['bundles'] = _with_export_bundles(readiness.get('bundles') or {})
     return jsonify({'ok': True, 'readiness': readiness})
 
 

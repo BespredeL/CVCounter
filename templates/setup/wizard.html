@@ -8,7 +8,7 @@
 {% endblock %}
 
 {% block header %}
-    {% with page_title=trans('Setup wizard'), page_subtitle=trans('Setup wizard intro') %}
+    {% with page_title=trans('Setup wizard'), page_subtitle=trans('Setup welcome subtitle') %}
         {% include 'partials/page_header.html' %}
     {% endwith %}
 {% endblock %}
@@ -16,7 +16,7 @@
 {% block breadcrumb %}
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">{{ trans('Home') }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('main.index', stay=1) }}">{{ trans('Home') }}</a></li>
             <li class="breadcrumb-item"><a href="{{ url_for('settings.settings') }}">{{ trans('Settings') }}</a></li>
             <li class="breadcrumb-item active" aria-current="page">{{ trans('Setup wizard') }}</li>
         </ol>
@@ -26,7 +26,8 @@
 {% block content %}
     <div class="setup-shell cv-card p-3 p-md-4 mb-3" id="setup-wizard-root"
          data-is-admin="{{ 'true' if is_admin else 'false' }}"
-         data-onboarding-state="{{ onboarding.state }}">
+         data-onboarding-state="{{ onboarding.state }}"
+         data-model-type="{{ onboarding.fields.model_type or '' }}">
         <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
             <div class="flex-grow-1 min-w-0">
                 <div class="setup-progress mb-2" aria-hidden="true">
@@ -34,13 +35,11 @@
                 </div>
                 <div class="setup-stepper" id="setup-wizard-stepper" role="tablist" aria-label="{{ trans('Setup wizard') }}">
                     {% for n, label in [
-                        (1, 'System check'),
+                        (1, 'Start'),
                         (2, 'Goal'),
-                        (3, 'Video'),
-                        (4, 'Model'),
-                        (5, 'Components'),
-                        (6, 'Readiness'),
-                        (7, 'Finish')
+                        (3, 'Software'),
+                        (4, 'Camera'),
+                        (5, 'Finish')
                     ] %}
                         <button type="button" class="setup-stepper__item" data-goto="{{ n }}" role="tab">{{ n }}. {{ trans(label) }}</button>
                     {% endfor %}
@@ -48,15 +47,38 @@
                 <p class="small text-body-secondary mb-0 mt-2" id="setup-wizard-step-label"></p>
             </div>
             <div class="d-flex gap-2 flex-shrink-0">
-                <a href="{{ url_for('settings.settings') }}" class="btn btn-outline-secondary btn-sm">{{ trans('Back to settings') }}</a>
-                <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary btn-sm">{{ trans('Back to dashboard') }}</a>
-                <button type="button" class="btn btn-outline-secondary btn-sm" id="setup-wizard-skip">{{ trans('Skip for now') }}</button>
+                <a href="{{ url_for('main.index', stay=1) }}" class="btn btn-outline-secondary btn-sm">{{ trans('Look around first') }}</a>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="setup-wizard-skip">{{ trans('Set up later') }}</button>
             </div>
         </div>
 
         <section class="setup-wizard-step" data-step="1">
-            <h2 class="h5 mb-1">{{ trans('System check') }}</h2>
-            <p class="text-body-secondary small mb-3">{{ trans('Setup step system check help') }}</p>
+            <h2 class="h4 mb-2">{{ trans('Let\'s set up CVCounter') }}</h2>
+            <p class="text-body-secondary mb-3">{{ trans('Setup welcome lead') }}</p>
+            <ol class="setup-welcome-list mb-4">
+                <li>
+                    <span class="setup-welcome-list__num">1</span>
+                    <div>
+                        <div class="fw-semibold">{{ trans('Setup welcome software title') }}</div>
+                        <div class="small text-body-secondary">{{ trans('Setup welcome software text') }}</div>
+                    </div>
+                </li>
+                <li>
+                    <span class="setup-welcome-list__num">2</span>
+                    <div>
+                        <div class="fw-semibold">{{ trans('Setup welcome model title') }}</div>
+                        <div class="small text-body-secondary">{{ trans('Setup welcome model text') }}</div>
+                    </div>
+                </li>
+                <li>
+                    <span class="setup-welcome-list__num">3</span>
+                    <div>
+                        <div class="fw-semibold">{{ trans('Setup welcome video title') }}</div>
+                        <div class="small text-body-secondary">{{ trans('Setup welcome video text') }}</div>
+                    </div>
+                </li>
+            </ol>
+            <h3 class="h6 mb-2">{{ trans('Setup check computer') }}</h3>
             <div id="setup-wizard-readiness" class="d-grid gap-2" aria-live="polite"></div>
             <button type="button" class="btn btn-outline-primary btn-sm mt-3" id="setup-wizard-refresh-readiness">{{ trans('Refresh') }}</button>
         </section>
@@ -98,8 +120,71 @@
         </section>
 
         <section class="setup-wizard-step d-none" data-step="3">
+            <h2 class="h5 mb-1">{{ trans('Setup prepare title') }}</h2>
+            <p class="text-body-secondary small mb-3">{{ trans('Setup prepare help') }}</p>
+            <p class="small text-body-secondary mb-3">{{ trans('Setup other engines note') }}</p>
+
+            <div class="row g-2 mb-3" id="setup-engine-grid">
+                {% for eid, title, hint in [
+                    ('ultralytics', 'Ultralytics YOLO', 'Setup engine yolo text'),
+                    ('onnx', 'ONNX Runtime', 'Setup engine onnx text'),
+                    ('own', 'I already have a model', 'Setup engine own text'),
+                    ('none', 'Camera only, no model', 'Setup engine none text')
+                ] %}
+                <div class="col-md-6">
+                    <button type="button" class="setup-scenario" data-engine="{{ eid }}">
+                        <span class="setup-scenario__title">{{ trans(title) }}</span>
+                        <span class="setup-scenario__hint">{{ trans(hint) }}</span>
+                    </button>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div id="setup-yolo-block" class="mb-3">
+                <h3 class="h6 mb-1">{{ trans('Download a YOLO model') }}</h3>
+                <p class="small text-body-secondary mb-2">{{ trans('Setup model catalog help') }}</p>
+                <div id="setup-model-primary" class="d-grid gap-2"></div>
+                <button type="button" class="btn btn-link btn-sm px-0 mt-1" id="setup-model-more">{{ trans('Show other models') }}</button>
+                <div id="setup-model-extra" class="d-none d-grid gap-2 mt-2"></div>
+                <p class="small text-body-secondary mb-2">{{ trans('Setup yolo license note') }}</p>
+                <p class="small mb-2" id="setup-model-download-status" aria-live="polite"></p>
+                <button type="button" class="btn btn-outline-primary btn-sm d-none" id="setup-convert-onnx">{{ trans('Convert to ONNX') }}</button>
+                <p class="small text-body-secondary d-none mb-0 mt-2" id="setup-convert-help">{{ trans('Setup convert help') }}</p>
+            </div>
+
+            <div id="setup-own-model" class="mb-3 d-none">
+                <h3 class="h6 mb-2">{{ trans('I already have a model') }}</h3>
+                {% if available_models %}
+                    <label class="form-label" for="setup-model-select">{{ trans('Select installed model') }}</label>
+                    <select class="form-select mb-2" id="setup-model-select">
+                        <option value="">{{ trans('Select model...') }}</option>
+                        {% for m in available_models %}
+                            <option value="{{ m.path }}" {% if onboarding.fields.weights_path == m.path %}selected{% endif %}>
+                                {{ m.name }}{% if m.size_mb %} ({{ m.size_mb }} MB){% endif %}{% if m.format %} [{{ m.format }}]{% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                {% endif %}
+                <label class="form-label" for="setup-weights-path">{{ trans('Enter model path manually') }}</label>
+                <input type="text" class="form-control font-monospace" id="setup-weights-path" autocomplete="off"
+                       placeholder="config/ultralytics/models/yolo11n.pt" value="{{ onboarding.fields.weights_path }}">
+                <p class="small text-body-secondary mt-2 mb-0">{{ trans('Setup own model formats') }}</p>
+            </div>
+
+            <div id="setup-none-note" class="alert alert-light border small d-none">{{ trans('Setup engine none note') }}</div>
+
+            <h3 class="h6 mb-1">{{ trans('Setup welcome software title') }}</h3>
+            <p class="small text-body-secondary mb-2" id="setup-software-help">{{ trans('Setup software help') }}</p>
+            <div id="setup-wizard-bundles" class="d-grid gap-2" aria-live="polite"></div>
+            <button type="button" class="btn btn-outline-primary btn-sm mt-3" id="setup-wizard-refresh-bundles">{{ trans('Refresh') }}</button>
+            {% if not is_admin %}
+                <p class="alert alert-warning small mt-3 mb-0">{{ trans('Setup admin install hint') }}</p>
+            {% endif %}
+        </section>
+
+        <section class="setup-wizard-step d-none" data-step="4">
             <h2 class="h5 mb-1">{{ trans('Video source') }}</h2>
-            <p class="text-body-secondary small mb-3">{{ trans('Setup video path hint') }}</p>
+            <p class="text-body-secondary small mb-3">{{ trans('Setup video step help') }}</p>
             <div class="mb-3">
                 <label class="form-label" for="setup-camera-name">{{ trans('Camera name') }}</label>
                 <input type="text" class="form-control" id="setup-camera-name" autocomplete="off"
@@ -109,9 +194,9 @@
                 <label class="form-label" for="setup-video-path">{{ trans('Video path') }}</label>
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="setup-source-chips">
                     <span class="small text-body-secondary me-1">{{ trans('Quick presets') }}:</span>
-                    <button type="button" class="btn btn-sm btn-outline-secondary setup-source-chip" data-fill="0">USB 0</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary setup-source-chip" data-fill="1">USB 1</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary setup-source-chip" data-fill="rtsp://">RTSP</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary setup-source-chip" data-fill="0">{{ trans('Webcam') }} 0</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary setup-source-chip" data-fill="1">{{ trans('Webcam') }} 1</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary setup-source-chip" data-fill="rtsp://">{{ trans('Network camera') }}</button>
                     <button type="button" class="btn btn-sm btn-outline-secondary setup-source-chip" data-fill="storage/saved_recordings/">{{ trans('Video file') }}</button>
                 </div>
                 <input type="text" class="form-control form-control-lg font-monospace" id="setup-video-path" autocomplete="off"
@@ -137,71 +222,9 @@
             <p class="text-body-secondary small mt-2 mb-0">{{ trans('Setup video optional hint') }}</p>
         </section>
 
-        <section class="setup-wizard-step d-none" data-step="4">
-            <h2 class="h5 mb-1">{{ trans('Model') }}</h2>
-            <p class="text-body-secondary small mb-3" id="setup-model-context-hint">{{ trans('Setup model skip hint') }}</p>
-
-            <div class="setup-model-options d-grid gap-2 mb-3">
-                <label class="setup-model-card form-check d-flex align-items-start gap-2 p-3 border rounded cursor-pointer">
-                    <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="setup_model_choice" id="setup-model-choice-none" value="none">
-                    <div class="flex-grow-1">
-                        <div class="fw-semibold">{{ trans('No model / Data collection mode') }}</div>
-                        <div class="small text-body-secondary">{{ trans('Streams camera feed without AI detection. Ideal for collecting dataset or testing performance.') }}</div>
-                    </div>
-                </label>
-
-                {% if available_models %}
-                <label class="setup-model-card form-check d-flex align-items-start gap-2 p-3 border rounded cursor-pointer">
-                    <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="setup_model_choice" id="setup-model-choice-select" value="select">
-                    <div class="flex-grow-1">
-                        <div class="fw-semibold">{{ trans('Select installed model') }}</div>
-                        <div class="small text-body-secondary mb-2">{{ trans('Choose a model found in the project directory.') }}</div>
-                        <select class="form-select" id="setup-model-select">
-                            <option value="">{{ trans('Select model...') }}</option>
-                            {% for m in available_models %}
-                                <option value="{{ m.path }}" {% if onboarding.fields.weights_path == m.path %}selected{% endif %}>
-                                    {{ m.name }}{% if m.size_mb %} ({{ m.size_mb }} MB){% endif %}{% if m.format %} [{{ m.format }}]{% endif %}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                </label>
-                {% endif %}
-
-                <label class="setup-model-card form-check d-flex align-items-start gap-2 p-3 border rounded cursor-pointer">
-                    <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="setup_model_choice" id="setup-model-choice-custom" value="custom">
-                    <div class="flex-grow-1">
-                        <div class="fw-semibold">{{ trans('Enter model path manually') }}</div>
-                        <div class="small text-body-secondary mb-2">{{ trans('Specify path to model weights (.pt, .onnx, .engine, .pth).') }}</div>
-                        <div id="setup-model-custom-box">
-                            <input type="text" class="form-control font-monospace" id="setup-weights-path" autocomplete="off"
-                                   placeholder="config/ultralytics/models/yolov8n.pt" value="{{ onboarding.fields.weights_path }}">
-                        </div>
-                    </div>
-                </label>
-            </div>
-        </section>
-
         <section class="setup-wizard-step d-none" data-step="5">
-            <h2 class="h5 mb-1">{{ trans('Runtime components') }}</h2>
-            <p class="text-body-secondary small mb-3">{{ trans('Setup runtime help') }}</p>
-            <div id="setup-wizard-bundles" class="d-grid gap-2" aria-live="polite"></div>
-            <button type="button" class="btn btn-outline-primary btn-sm mt-3" id="setup-wizard-refresh-bundles">{{ trans('Refresh') }}</button>
-            {% if not is_admin %}
-                <p class="alert alert-warning small mt-3 mb-0">{{ trans('Setup admin install hint') }}</p>
-            {% endif %}
-        </section>
-
-        <section class="setup-wizard-step d-none" data-step="6">
-            <h2 class="h5 mb-1">{{ trans('Readiness') }}</h2>
-            <p class="text-body-secondary small mb-3">{{ trans('Setup readiness help') }}</p>
-            <div id="setup-preflight-summary" class="mb-3"></div>
-            <div id="setup-wizard-preflight" class="d-grid gap-2" aria-live="polite"></div>
-        </section>
-
-        <section class="setup-wizard-step d-none" data-step="7">
             <h2 class="h5 mb-1">{{ trans('Summary & Finish') }}</h2>
-            <p class="text-body-secondary small mb-3">{{ trans('Review your configuration before completing setup.') }}</p>
+            <p class="text-body-secondary small mb-3">{{ trans('Setup finish explanation') }}</p>
             <div class="card bg-body-tertiary border mb-3">
                 <div class="card-body">
                     <h3 class="h6 mb-3 text-body-secondary text-uppercase fw-bold">{{ trans('Configuration summary') }}</h3>
@@ -229,20 +252,17 @@
                     </div>
                 </div>
             </div>
-            <div class="alert alert-info small mb-3">
-                {{ trans('Setup finish explanation') }}
-            </div>
-            <div class="d-flex gap-2">
-                <button type="button" class="btn btn-success" id="setup-wizard-complete">
-                    {{ trans('Complete setup and go to Dashboard') }}
-                </button>
-            </div>
+            <div id="setup-preflight-summary" class="mb-3"></div>
+            <div id="setup-wizard-preflight" class="d-grid gap-2 mb-3" aria-live="polite"></div>
+            <button type="button" class="btn btn-success" id="setup-wizard-complete">
+                {{ trans('Complete setup and go to Dashboard') }}
+            </button>
         </section>
 
         <div id="setup-install-panel" class="d-none border rounded p-3 mt-3"
              data-allow-restart="{{ '1' if allow_web_control else '0' }}">
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                <button type="button" class="btn btn-primary btn-sm" id="setup-install-start">{{ trans('Install missing components') }}</button>
+                <button type="button" class="btn btn-primary btn-sm" id="setup-install-start">{{ trans('Install required software') }}</button>
                 <span class="small text-body-secondary" id="setup-install-count"></span>
                 <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="setup-install-cancel">{{ trans('Cancel') }}</button>
             </div>
@@ -257,7 +277,7 @@
         <div class="d-flex justify-content-between mt-4 pt-3 border-top">
             <button type="button" class="btn btn-outline-secondary" id="setup-wizard-prev">{{ trans('Back') }}</button>
             <div class="d-flex gap-2">
-                <button type="button" class="btn btn-primary" id="setup-wizard-next">{{ trans('Next') }}</button>
+                <button type="button" class="btn btn-primary" id="setup-wizard-next">{{ trans('Continue') }}</button>
                 <button type="button" class="btn btn-success d-none" id="setup-wizard-complete-bottom">{{ trans('Complete setup') }}</button>
             </div>
         </div>

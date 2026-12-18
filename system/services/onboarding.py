@@ -29,7 +29,7 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-DRAFT_FIELD_KEYS = ("label", "video_path", "weights_path")
+DRAFT_FIELD_KEYS = ("label", "video_path", "weights_path", "model_type")
 
 
 def _clean_draft_fields(fields: Optional[Dict[str, Any]]) -> Dict[str, str]:

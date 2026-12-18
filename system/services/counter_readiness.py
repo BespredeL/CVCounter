@@ -125,6 +125,7 @@ def validate_counter_readiness(
     video_path = str(cam_cfg.get("video_path") or "").strip()
     weights_path = str(cam_cfg.get("weights_path") or "").strip()
     model_type = str(cam_cfg.get("model_type") or "").strip().lower()
+    onboarding_draft = bool(cam_cfg.get("_onboarding"))
     collection = (
             not weights_path
             and model_type in ("", "auto", "none", "preview")
@@ -134,7 +135,7 @@ def validate_counter_readiness(
     from system.utils.i18n import trans as translate
 
     if not video_path:
-        is_optional = bool(collection or intent in ("explore", "train"))
+        is_optional = bool(collection or intent in ("explore", "train") or onboarding_draft)
         checks.append({
             "id": "video_source",
             "status": "warning" if is_optional else "error",

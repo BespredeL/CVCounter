@@ -153,6 +153,49 @@
     color: var(--bs-secondary-color);
 }
 
+.setup-welcome-list {
+    display: grid;
+    gap: 0.85rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.setup-welcome-list li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.75rem;
+    align-items: start;
+}
+
+.setup-welcome-list__num {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    background: rgba(var(--bs-primary-rgb), 0.12);
+    color: var(--bs-primary);
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+
+.setup-download {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    border: 1px solid var(--cv-border);
+    border-radius: var(--cv-radius, 0.75rem);
+    padding: 0.85rem 1rem;
+    background: var(--cv-surface);
+}
+
+.setup-download.is-selected {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 2px rgba(var(--bs-primary-rgb), 0.25);
+}
+
 .onboarding-panel {
     border: 1px solid var(--cv-border);
     background: var(--cv-surface-elevated, var(--cv-surface));

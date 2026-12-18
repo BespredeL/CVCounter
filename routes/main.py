@@ -6,12 +6,13 @@
 
 import os
 import re
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
 from markupsafe import escape
 from system.auth import (
     _safe_next_url,
     auth_enabled,
     get_authenticated_username,
+    is_admin_user,
     login_user,
     logout_user,
     verify_credentials,
@@ -23,6 +24,7 @@ from system.services.counter_readiness import build_setup_status_map
 from system.utils.paths import resolve_project_path
 from system.services.onboarding import (
     onboarding_payload,
+    should_show_resume_hint,
     should_show_welcome,
 )
 
@@ -38,11 +40,22 @@ def index() -> str:
         str: Rendered HTML template with list of available counters and their status
     """
     context = get_app_context()
+    config_mgr = context.get('config')
+    if request.args.get('stay') == '1':
+        session['onboarding_browse'] = True
+    elif (
+        config_mgr
+        and should_show_welcome(config_mgr)
+        and is_admin_user()
+        and not session.get('onboarding_browse')
+    ):
+        return redirect(url_for('settings.setup_wizard_page'))
+
     locations_dict = context['locations_dict']
     thread_manager = context['thread_manager']
     detections_cfg = (context.get('config') or {}).get('detections') or {}
     has_detections = bool(detections_cfg)
-    config_mgr = context.get('config')
+
     def _weights_file_exists(wpath: str) -> bool:
         if not wpath:
             return False
@@ -54,7 +67,7 @@ def index() -> str:
         for cfg in detections_cfg.values()
     )
     setup_statuses = build_setup_status_map(config_mgr) if config_mgr else {}
-    onboarding = onboarding_payload(config_mgr)
+    onboarding = onboarding_payload(config_mgr) if config_mgr else {}
 
     return render_template(
         'index.html',
@@ -66,6 +79,7 @@ def index() -> str:
         setup_statuses=setup_statuses,
         onboarding=onboarding,
         show_onboarding_welcome=should_show_welcome(config_mgr),
+        show_onboarding_resume=should_show_resume_hint(config_mgr),
     )
 
 
