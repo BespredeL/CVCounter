@@ -11,7 +11,7 @@ from __future__ import annotations
 from routes.api.v1 import counters as _counters_routes
 from routes.api.v1 import reports as _reports_routes
 from routes.api.v1 import system as _system_routes
-from routes.api.v1 import modules as _module_routes
+from routes.api.v1 import extensions as _extension_routes
 from routes.api.v1.blueprint import api_v1_bp
 
 __all__ = ['api_v1_bp']

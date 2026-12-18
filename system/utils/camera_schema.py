@@ -178,10 +178,10 @@ def align_camera_dict(
     # Determine backend-specific keys to ensure
     backend_params = BACKEND_SPECIFIC_PARAMS.get(model_type, {})
 
-    # Module camera defaults are an extension namespace, not part of the core
+    # Extension camera defaults live in a separate namespace, not part of the core
     # canonical camera schema. Inherit them explicitly for newly aligned cameras.
-    if "modules" not in src and isinstance(fallback.get("modules"), dict):
-        src["modules"] = copy.deepcopy(fallback["modules"])
+    if "extensions" not in src and isinstance(fallback.get("extensions"), dict):
+        src["extensions"] = copy.deepcopy(fallback["extensions"])
 
     # 1. Fill missing baseline values into src
     if not is_default_template:

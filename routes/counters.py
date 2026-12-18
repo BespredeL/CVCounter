@@ -47,28 +47,28 @@ counters_bp = Blueprint('counters', __name__)
 
 EDITOR_SNAPSHOT_JPEG_QUALITY: int = 90
 
-def _append_module_counter_fields(custom_fields: list, module_manager: Any, location: str) -> list:
+def _append_extension_counter_fields(custom_fields: list, extension_manager: Any, location: str) -> list:
     """
-    Append module-declared fields to the existing report custom-field form.
+    Append extension-declared fields to the existing report custom-field form.
 
     Args:
         custom_fields (list): The list of custom fields
-        module_manager (Any): The module manager
+        extension_manager (Any): The extension manager
         location (str): The location
 
     Returns:
-        list: The list of custom fields with module-declared fields appended
+        list: The list of custom fields with extension-declared fields appended
     """
-    if not module_manager:
+    if not extension_manager:
         return custom_fields
     existing = {str(field.get("name")) for field in custom_fields if isinstance(field, dict)}
-    for declaration in module_manager.counter_data_fields(location):
+    for declaration in extension_manager.counter_data_fields(location):
         if declaration["name"] in existing:
             continue
         custom_fields.append({
             "name": declaration["name"], "label": declaration["label"],
-            "type": "text", "value": "", "module_id": declaration["module_id"],
-            "module_event": declaration["event"], "module_source": declaration["source"],
+            "type": "text", "value": "", "extension_id": declaration["extension_id"],
+            "extension_event": declaration["event"], "extension_source": declaration["source"],
         })
         existing.add(declaration["name"])
     return custom_fields
@@ -139,8 +139,8 @@ def counter_video(location: str = None):
         object_counters[location].get_current_count(),
         detection_config=detection_config
     )
-    custom_fields = _append_module_counter_fields(
-        custom_fields, context.get('module_manager'), location
+    custom_fields = _append_extension_counter_fields(
+        custom_fields, context.get('extension_manager'), location
     )
 
     counter = object_counters[location]
@@ -231,13 +231,13 @@ def counter_preview_image(location: str = None) -> Response:
     return send_file(path, mimetype='image/jpeg', conditional=True)
 
 
-@counters_bp.route('/modules/<string:module_id>/<path:asset_path>')
-def module_asset(module_id: str, asset_path: str):
+@counters_bp.route('/extensions/<string:extension_id>/<path:asset_path>')
+def extension_asset(extension_id: str, asset_path: str):
     """
-    Serve only manifest-declared assets from enabled modules.
+    Serve only manifest-declared assets from enabled extensions.
 
     Args:
-        module_id (str): The identifier for the module
+        extension_id (str): The identifier for the extension
         asset_path (str): The path to the asset
 
     Returns:
@@ -247,9 +247,9 @@ def module_asset(module_id: str, asset_path: str):
     from flask import abort, send_file
 
     context = get_app_context()
-    manager = context.get('module_manager')
-    descriptor = manager.get(module_id) if manager else None
-    if descriptor is None or not manager.is_enabled(module_id):
+    manager = context.get('extension_manager')
+    descriptor = manager.get(extension_id) if manager else None
+    if descriptor is None or not manager.is_enabled(extension_id):
         abort(404)
 
     extension = Path(asset_path).suffix.lower()
@@ -287,11 +287,11 @@ def counter_settings_form(location: str = None) -> str:
 
     detection = config.get(f'detections.{location}', {})
     available_models = []
-    module_settings = context.get('module_manager').get_settings_ui(
+    extension_settings = context.get('extension_manager').get_settings_ui(
         config.read_config(),
         camera_id=location,
         camera_config=detection,
-    ) if context.get('module_manager') else {"camera_fields": []}
+    ) if context.get('extension_manager') else {"camera_fields": []}
     try:
         from system.utils.model_exporter import model_export_manager
         available_models = model_export_manager.list_model_artifacts() or []
@@ -304,7 +304,7 @@ def counter_settings_form(location: str = None) -> str:
         title=locations_dict.get(location, location),
         detection=detection,
         available_models=available_models,
-        module_settings=module_settings,
+        extension_settings=extension_settings,
     )
 
 
@@ -339,8 +339,8 @@ def counter_settings_save(location: str = None):
         abort(400, translate('No settings to save'))
 
     config.save_from_request(form_data)
-    if context.get('module_manager'):
-        context['module_manager'].configure(config.read_config())
+    if context.get('extension_manager'):
+        context['extension_manager'].configure(config.read_config())
 
     counter = object_counters.get(location)
     if counter is not None:
@@ -562,8 +562,8 @@ def counter_text(location: str = None) -> str:
         object_counters[location].get_current_count(),
         detection_config=detection_config
     )
-    custom_fields = _append_module_counter_fields(
-        custom_fields, context.get('module_manager'), location
+    custom_fields = _append_extension_counter_fields(
+        custom_fields, context.get('extension_manager'), location
     )
 
     return render_template(

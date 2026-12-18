@@ -34,7 +34,7 @@ class ConfigManager:
     _ALLOWED_SECTIONS = frozenset({
         'general', 'server', 'datasets', 'users', 'db',
         'telemetry', 'form', 'detection_default', 'detections', 'api',
-        'recording', 'notifications', 'modules',
+        'recording', 'notifications', 'extensions',
     })
     _STRING_ONLY_KEYS = frozenset({
         'users', 'password', 'role', 'label', 'video_path', 'weights_path',
@@ -222,12 +222,12 @@ class ConfigManager:
                 raise ConfigError(f"Failed to save configuration: {str(e)}")
 
     @staticmethod
-    def _get_module_manager() -> Any | None:
-        """Return the active ModuleManager when running inside a Flask app context."""
+    def _get_extension_manager() -> Any | None:
+        """Return the active ExtensionManager when running inside a Flask app context."""
         try:
             from system.utils.app_context import get_app_context
             app_context = get_app_context()
-            return app_context.get('module_manager') if app_context else None
+            return app_context.get('extension_manager') if app_context else None
         except (RuntimeError, KeyError, TypeError):
             return None
 
@@ -245,18 +245,18 @@ class ConfigManager:
             list[str]: The split key.
         """
         detections = current_config.get('detections')
-        if key.startswith('modules-'):
+        if key.startswith('extensions-'):
             parts = key.split('-')
-            known_module_ids = set(current_config.get('modules', {}).keys())
-            module_manager = ConfigManager._get_module_manager()
-            if module_manager:
-                known_module_ids.update(
-                    item['id'] for item in module_manager.list_modules()
+            known_extension_ids = set(current_config.get('extensions', {}).keys())
+            extension_manager = ConfigManager._get_extension_manager()
+            if extension_manager:
+                known_extension_ids.update(
+                    item['id'] for item in extension_manager.list_extensions()
                 )
-            if len(parts) >= 3 and parts[1] in known_module_ids:
-                return ['modules', parts[1]] + parts[2:]
-        if key.startswith('detection_default-modules-'):
-            return ['detection_default', 'modules'] + key[len('detection_default-modules-'):].split('-')
+            if len(parts) >= 3 and parts[1] in known_extension_ids:
+                return ['extensions', parts[1]] + parts[2:]
+        if key.startswith('detection_default-extensions-'):
+            return ['detection_default', 'extensions'] + key[len('detection_default-extensions-'):].split('-')
         if isinstance(detections, dict) and key.startswith('detections-'):
             rest = key[len('detections-'):]
             for loc in sorted(detections.keys(), key=len, reverse=True):
@@ -336,26 +336,26 @@ class ConfigManager:
                     for part in keys[:-1]:
                         current_level = current_level.setdefault(part, {})
 
-                    module_field_type = None
-                    module_manager = self._get_module_manager()
-                    if module_manager and len(keys) >= 4:
-                        if keys[0] == 'modules' and keys[2] == 'settings':
-                            module_field_type = module_manager.settings_registry.field_type(
-                                keys[1], keys[3], 'module'
+                    extension_field_type = None
+                    extension_manager = self._get_extension_manager()
+                    if extension_manager and len(keys) >= 4:
+                        if keys[0] == 'extensions' and keys[2] == 'settings':
+                            extension_field_type = extension_manager.settings_registry.field_type(
+                                keys[1], keys[3], 'extension'
                             )
-                        elif keys[0] == 'detections' and len(keys) >= 5 and keys[2] == 'modules':
-                            module_field_type = module_manager.settings_registry.field_type(
+                        elif keys[0] == 'detections' and len(keys) >= 5 and keys[2] == 'extensions':
+                            extension_field_type = extension_manager.settings_registry.field_type(
                                 keys[3], keys[4], 'camera'
                             )
-                        elif keys[0] == 'detection_default' and len(keys) >= 4 and keys[1] == 'modules':
-                            module_field_type = module_manager.settings_registry.field_type(
+                        elif keys[0] == 'detection_default' and len(keys) >= 4 and keys[1] == 'extensions':
+                            extension_field_type = extension_manager.settings_registry.field_type(
                                 keys[2], keys[3], 'camera_default'
                             )
 
                     is_string_field = (
                             keys[0] in self._STRING_ONLY_KEYS
                             or keys[-1] in self._STRING_ONLY_KEYS
-                            or module_field_type in ('text', 'textarea', 'select')
+                            or extension_field_type in ('text', 'textarea', 'select')
                     )
                     if isinstance(value, str) and not is_string_field:
                         try:
@@ -440,25 +440,25 @@ class ConfigManager:
 
                 validate_config(current_config, self._config_path, raise_on_error=True,
                                 supported_model_types=get_supported_architectures)
-                module_manager = self._get_module_manager()
-                if module_manager:
-                    # Required settings belong to enabled modules only. Disabled
-                    # modules may be configured later and must not block saving
+                extension_manager = self._get_extension_manager()
+                if extension_manager:
+                    # Required settings belong to enabled extensions only. Disabled
+                    # extensions may be configured later and must not block saving
                     # unrelated application settings.
-                    module_configs = current_config.get('modules', {})
-                    enabled_module_ids = {
-                        module_id
-                        for module_id, module_config in module_configs.items()
-                        if isinstance(module_config, dict)
-                           and module_config.get('enabled') is True
-                    } if isinstance(module_configs, dict) else set()
-                    module_errors = module_manager.validate_settings(
-                        current_config, module_ids=enabled_module_ids
+                    extension_configs = current_config.get('extensions', {})
+                    enabled_extension_ids = {
+                        extension_id
+                        for extension_id, extension_config in extension_configs.items()
+                        if isinstance(extension_config, dict)
+                           and extension_config.get('enabled') is True
+                    } if isinstance(extension_configs, dict) else set()
+                    extension_errors = extension_manager.validate_settings(
+                        current_config, extension_ids=enabled_extension_ids
                     )
-                    if module_errors:
+                    if extension_errors:
                         raise InvalidConfigError(
-                            "Module settings validation failed:\n" + "\n".join(module_errors),
-                            errors={'validation_errors': module_errors},
+                            "Extension settings validation failed:\n" + "\n".join(extension_errors),
+                            errors={'validation_errors': extension_errors},
                         )
                 self._config = current_config
                 try:

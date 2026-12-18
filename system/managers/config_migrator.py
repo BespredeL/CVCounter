@@ -19,6 +19,9 @@ Legacy configuration items handled by this module:
    Migrated into individual zone color `counting_areas[i].color`.
 3. `counting_area_direction`: Direction string ('any', 'top_to_bottom', etc.).
    Migrated into individual zone direction `counting_areas[i].direction`.
+4. `modules`: Legacy extension configuration blocks (`modules.<id>`, `detection_default.modules.<id>`,
+   `detections.<camera>.modules.<id>`). Migrated into `extensions.<id>`, `detection_default.extensions.<id>`,
+   and `detections.<camera>.extensions.<id>`.
 
 When all installations are upgraded in future major releases, this compatibility
 layer can be cleanly removed by:
@@ -221,6 +224,61 @@ def migrate_detection_entry(det_cfg: Dict[str, Any], name: str = "") -> Tuple[Di
     return det_cfg, migrated
 
 
+def _merge_legacy_extension_scope(scope: Any) -> bool:
+    """
+    Rename a legacy `modules` key into the canonical `extensions` key in place.
+
+    Existing entries under `extensions` take precedence over legacy `modules`
+    entries with the same extension id.
+
+    Args:
+        scope (Any): A configuration mapping that may contain a legacy `modules` key.
+
+    Returns:
+        bool: True when the scope was modified.
+    """
+    if not isinstance(scope, dict) or "modules" not in scope:
+        return False
+
+    legacy = scope.pop("modules")
+    target = scope.get("extensions")
+    if not isinstance(target, dict):
+        target = {}
+    if isinstance(legacy, dict):
+        for extension_id, extension_config in legacy.items():
+            target.setdefault(extension_id, extension_config)
+    scope["extensions"] = target
+    return True
+
+
+def migrate_legacy_extensions(config_data: Dict[str, Any]) -> bool:
+    """
+    Migrate legacy `modules` configuration blocks to `extensions`.
+
+    Args:
+        config_data (dict): Full configuration dictionary, modified in place.
+
+    Returns:
+        bool: True when any legacy block was migrated.
+    """
+    if not isinstance(config_data, dict):
+        return False
+
+    migrated = _merge_legacy_extension_scope(config_data)
+
+    det_default = config_data.get("detection_default")
+    if _merge_legacy_extension_scope(det_default):
+        migrated = True
+
+    detections = config_data.get("detections")
+    if isinstance(detections, dict):
+        for cam_cfg in detections.values():
+            if _merge_legacy_extension_scope(cam_cfg):
+                migrated = True
+
+    return migrated
+
+
 def migrate_legacy_config(config_data: Dict[str, Any], in_place: bool = True) -> Tuple[Dict[str, Any], bool]:
     """
     Inspect and upgrade all legacy sections across the entire configuration dictionary.
@@ -266,6 +324,10 @@ def migrate_legacy_config(config_data: Dict[str, Any], in_place: bool = True) ->
                 total_migrated = True
     if "user_roles" in cfg:
         cfg.pop("user_roles", None)
+        total_migrated = True
+
+    # 4. Rename legacy extension blocks from `modules` to `extensions`
+    if migrate_legacy_extensions(cfg):
         total_migrated = True
 
     if total_migrated:

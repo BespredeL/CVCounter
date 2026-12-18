@@ -5,33 +5,33 @@
       action="{{ url_for('counters.counter_settings_save', location=location) }}"
       data-location="{{ location }}">
     <div class="cv-form-panel counter-settings-form__panel">
-        {% for sub_key, sub_value in detection.items() if sub_key != 'modules' %}
+        {% for sub_key, sub_value in detection.items() if sub_key != 'extensions' %}
             {{ forms.generate_form_fields(sub_key, sub_value, 'detections-' ~ location ~ '-') }}
         {% endfor %}
-        {% set camera_module_cards = module_settings.camera_fields_by_id.get(location, []) if module_settings is defined and module_settings.camera_fields_by_id is defined else [] %}
-        {% if camera_module_cards %}
-            <section class="cv-camera-modules">
-                {% for module_card in camera_module_cards %}
-                    <section class="cv-camera-module-card" data-module-id="{{ module_card.module_id }}">
-                        <div class="cv-camera-module-card__header">
-                            <h3 class="cv-camera-module-card__title">{{ module_card.title }}</h3>
-                            <span class="cv-camera-module-card__badge">{{ trans('Module settings') }}</span>
+        {% set camera_extension_cards = extension_settings.camera_fields_by_id.get(location, []) if extension_settings is defined and extension_settings.camera_fields_by_id is defined else [] %}
+        {% if camera_extension_cards %}
+            <section class="cv-camera-extensions">
+                {% for extension_card in camera_extension_cards %}
+                    <section class="cv-camera-extension-card" data-extension-id="{{ extension_card.extension_id }}">
+                        <div class="cv-camera-extension-card__header">
+                            <h3 class="cv-camera-extension-card__title">{{ extension_card.title }}</h3>
+                            <span class="cv-camera-extension-card__badge">{{ trans('Extension settings') }}</span>
                         </div>
-                        <div class="cv-camera-module-card__body">
-                            {% set fields = module_card.fields %}
-                            {% include 'partials/module_settings_fields.html' %}
+                        <div class="cv-camera-extension-card__body">
+                            {% set fields = extension_card.fields %}
+                            {% include 'partials/extension_settings_fields.html' %}
                         </div>
                     </section>
                 {% endfor %}
             </section>
-        {% elif module_settings is defined and module_settings.camera_fields %}
+        {% elif extension_settings is defined and extension_settings.camera_fields %}
             <section class="cv-form-section cv-form-section--nested mt-3">
                 <div class="cv-form-section__header">
-                    <h6 class="cv-form-section__title mb-0">{{ trans('Module settings') }}</h6>
+                    <h6 class="cv-form-section__title mb-0">{{ trans('Extension settings') }}</h6>
                 </div>
                 <div class="cv-form-section__body">
-                    {% set fields = module_settings.camera_fields %}
-                    {% include 'partials/module_settings_fields.html' %}
+                    {% set fields = extension_settings.camera_fields %}
+                    {% include 'partials/extension_settings_fields.html' %}
                 </div>
             </section>
         {% endif %}

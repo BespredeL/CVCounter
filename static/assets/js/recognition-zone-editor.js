@@ -2,7 +2,7 @@
  * Computer Vision Counter (CVCounter) - License Plate Recognition Zone Editor
  *
  * Draws and edits a single normalized polygon that limits where the
- * license_plate module recognizes plates for one counter.
+ * license_plate extension recognizes plates for one counter.
  *
  * Developed by: Aleksandr Kireev
  * Website: https://bespredel.name
@@ -941,7 +941,7 @@
                 }
                 showToast(t("Recognition zone saved"), "success");
                 if (data.restarted) {
-                    showToast(t("Module restarted to apply the recognition zone"), "info");
+                    showToast(t("Extension restarted to apply the recognition zone"), "info");
                 } else if (data.restart_error) {
                     showToast(data.restart_error, "warning");
                 }

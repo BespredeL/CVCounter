@@ -18,8 +18,8 @@ if TYPE_CHECKING:
     from system.managers.config_manager import ConfigManager
     from system.managers.database_manager import DatabaseManager
     from system.managers.thread_manager import ThreadManager
-    from system.modules.events.socket_bridge import ModuleEventBridge
-    from system.modules.manager import ModuleManager
+    from system.extensions.events.socket_bridge import ExtensionEventBridge
+    from system.extensions.manager import ExtensionManager
 
 
 @dataclass
@@ -45,7 +45,7 @@ class AppRuntime:
         socketio (SocketIO): The Socket.IO server
         socketio_transports (list[str]): Engine.IO transports in use
         socketio_upgrade (bool): Whether Socket.IO upgrade is allowed
-        module_event_bridge (ModuleEventBridge): Forwards module events to Socket.IO
+        extension_event_bridge (ExtensionEventBridge): Forwards extension events to Socket.IO
     """
 
     config: ConfigManager
@@ -54,13 +54,13 @@ class AppRuntime:
     db_manager: DatabaseManager
     object_counters: dict[str, ObjectCounter] = field(default_factory=dict)
     thread_manager: ThreadManager | None = None
-    module_manager: ModuleManager | None = None
+    extension_manager: ExtensionManager | None = None
     lock: Lock = field(default_factory=Lock)
     users: dict[str, Any] = field(default_factory=dict)
     socketio: SocketIO | None = None
     socketio_transports: list[str] = field(default_factory=list)
     socketio_upgrade: bool = True
-    module_event_bridge: ModuleEventBridge | None = None
+    extension_event_bridge: ExtensionEventBridge | None = None
 
     def __getitem__(self, key: str) -> Any:
         """

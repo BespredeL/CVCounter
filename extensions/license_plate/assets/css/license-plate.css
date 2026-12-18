@@ -1,0 +1,15 @@
+/**
+ * License Plate Recognition extension styles.
+ *
+ * Developed by: Aleksandr Kireev
+ * Website: https://bespredel.name
+ */
+
+[data-extension-field^="license_plate."] {
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+[data-extension-field^="license_plate."][data-autofilled="true"] {
+    border-color: var(--bs-success);
+    box-shadow: 0 0 0 .15rem rgba(var(--bs-success-rgb), .12);
+}

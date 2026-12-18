@@ -54,8 +54,8 @@ class ObjectCounter:
             None
         """
 
-        # Optional module manager; frame publication is a no-op when no modules subscribe.
-        self.module_manager = kwargs.get('module_manager')
+        # Optional extension manager; frame publication is a no-op when no extensions subscribe.
+        self.extension_manager = kwargs.get('extension_manager')
 
         # Init synchronization lock
         self._lock: threading.RLock = threading.RLock()

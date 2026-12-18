@@ -37,7 +37,7 @@ def settings() -> str:
         available_models = []
 
     raw_config = config.read_config() or {}
-    clean_config = {k: v for k, v in raw_config.items() if k not in ('onboarding', 'modules')}
+    clean_config = {k: v for k, v in raw_config.items() if k not in ('onboarding', 'extensions')}
 
     return render_template(
         'settings.html',
@@ -45,7 +45,7 @@ def settings() -> str:
         available_models=available_models,
         allow_web_control=config.get('server.allow_web_control', True),
         install_id=get_telemetry().install_id,
-        module_settings=(context.get('module_manager').get_settings_ui(raw_config) if context.get('module_manager') else {"global_fields": {}, "tabs": [], "camera_fields": [], "camera_default_fields": [], "camera_fields_by_id": {}}),
+        extension_settings=(context.get('extension_manager').get_settings_ui(raw_config) if context.get('extension_manager') else {"global_fields": {}, "tabs": [], "camera_fields": [], "camera_default_fields": [], "camera_fields_by_id": {}}),
     )
 
 
@@ -107,11 +107,11 @@ def settings_save():
         return redirect(url_for('settings.settings'))
 
     refresh_app_context(context)
-    if context.get('module_manager'):
-        context['module_manager'].configure(config.read_config())
-        for module_id, sync_error in context['module_manager'].sync_enabled_modules().items():
+    if context.get('extension_manager'):
+        context['extension_manager'].configure(config.read_config())
+        for extension_id, sync_error in context['extension_manager'].sync_enabled_extensions().items():
             from system.utils.logger import Logger
-            Logger().warning(f"Module '{module_id}' lifecycle sync warning: {sync_error}")
+            Logger().warning(f"Extension '{extension_id}' lifecycle sync warning: {sync_error}")
 
     # Re-apply telemetry settings after save
     get_telemetry().configure(config, runtime_context=context)

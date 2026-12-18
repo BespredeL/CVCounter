@@ -106,9 +106,9 @@ class CounterLoop:
                     with counter._lock:
                         self.cached_frame = frame
 
-                    if counter.module_manager is not None:
+                    if counter.extension_manager is not None:
                         try:
-                            counter.module_manager.publish_frame(counter.location, frame, timestamp=time.time())
+                            counter.extension_manager.publish_frame(counter.location, frame, timestamp=time.time())
                         except Exception:
                             pass
 

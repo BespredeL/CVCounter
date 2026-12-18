@@ -57,18 +57,18 @@ def cleanup_app_resources(context: Optional[Dict[str, Any]] = None) -> None:
 
     logger.info("Cleaning up application resources for server shutdown/restart...")
 
-    module_event_bridge = context.get('module_event_bridge')
-    if module_event_bridge:
+    extension_event_bridge = context.get('extension_event_bridge')
+    if extension_event_bridge:
         try:
-            module_event_bridge.stop(timeout=1.0)
+            extension_event_bridge.stop(timeout=1.0)
         except Exception as e:
-            logger.error(f"Error stopping module event bridge: {e}")
+            logger.error(f"Error stopping extension event bridge: {e}")
 
     thread_manager = context.get('thread_manager')
     object_counters = context.get('object_counters')
     lock = context.get('lock')
     db_manager = context.get('db_manager')
-    module_manager = context.get('module_manager')
+    extension_manager = context.get('extension_manager')
 
     if thread_manager and object_counters and lock:
         try:
@@ -88,18 +88,18 @@ def cleanup_app_resources(context: Optional[Dict[str, Any]] = None) -> None:
         except Exception as e:
             logger.error(f"Error during thread shutdown: {e}")
 
-    # Stop extension module workers (including spawned processes) before the
+    # Stop extension workers (including spawned processes) before the
     # process exits. Otherwise os._exit() bypasses multiprocessing cleanup and
     # orphaned workers keep the console window open on Windows.
-    if module_manager:
+    if extension_manager:
         try:
-            logger.info("Stopping extension modules...")
-            module_results = module_manager.shutdown(timeout=5.0)
-            for module_id, stopped in module_results.items():
+            logger.info("Stopping extensions...")
+            extension_results = extension_manager.shutdown(timeout=5.0)
+            for extension_id, stopped in extension_results.items():
                 if not stopped:
-                    logger.warning(f"Module '{module_id}' did not stop cleanly")
+                    logger.warning(f"Extension '{extension_id}' did not stop cleanly")
         except Exception as e:
-            logger.error(f"Error during module shutdown: {e}")
+            logger.error(f"Error during extension shutdown: {e}")
 
     if db_manager:
         try:
@@ -124,7 +124,7 @@ def terminate_child_processes(timeout: float = 1.5) -> None:
     Terminate any multiprocessing child processes that are still alive.
 
     ``os._exit()`` skips Python's atexit and multiprocessing finalizers, so
-    orphaned module workers can outlive the server. On Windows those workers
+    orphaned extension workers can outlive the server. On Windows those workers
     keep the inherited console window open after shutdown or restart.
 
     Args:
@@ -180,7 +180,7 @@ def execute_process_restart() -> None:
 
     logger.info(f"Executing server restart (Platform: {sys.platform}, Executable: {executable}, Script: {args[0]})")
 
-    # Make sure no module worker outlives the old process and keeps its console open.
+    # Make sure no extension worker outlives the old process and keeps its console open.
     terminate_child_processes()
 
     # Clean environment variables that can break a newly spawned process.

@@ -23,9 +23,9 @@ from system.managers.database_manager import DatabaseManager
 from system.core.object_counter import ObjectCounter
 from system.managers.thread_manager import ThreadManager
 from system.runtime import AppRuntime
-from system.modules.events.socket_bridge import ModuleEventBridge
-from system.modules.manager import ModuleManager
-from system.modules.registry import ModuleRegistry
+from system.extensions.events.socket_bridge import ExtensionEventBridge
+from system.extensions.manager import ExtensionManager
+from system.extensions.registry import ExtensionRegistry
 from system.utils.dates import format_date, is_date
 from system.utils.i18n import load_translations, trans as translate
 from system.utils.paths import resolve_sqlite_uri
@@ -161,46 +161,46 @@ def create_app(config_path: str = "config/config.json", test_config: dict = None
     # Init objects
     _object_counters: dict[str, ObjectCounter] = {}
     _thread_manager: ThreadManager = ThreadManager()
-    _module_registry = ModuleRegistry([os.path.join(_config.project_root, 'modules')])
-    _module_manager = ModuleManager(_module_registry, _config.read_config())
+    _extension_registry = ExtensionRegistry([os.path.join(_config.project_root, 'extensions')])
+    _extension_manager = ExtensionManager(_extension_registry, _config.read_config())
     try:
-        _module_manager.discover()
-        for discovery_error in _module_registry.discovery_errors:
+        _extension_manager.discover()
+        for discovery_error in _extension_registry.discovery_errors:
             from system.utils.logger import Logger
-            Logger().warning(f"Module skipped during discovery: {discovery_error}")
-        for module_id, settings_error in _module_manager.settings_registry.settings_errors.items():
+            Logger().warning(f"Extension skipped during discovery: {discovery_error}")
+        for extension_id, settings_error in _extension_manager.settings_registry.settings_errors.items():
             from system.utils.logger import Logger
-            Logger().warning(f"Module '{module_id}' settings schema rejected: {settings_error}")
-        _module_config = _config.read_config()
-        _enabled_module_ids = {
-            module_id
-            for module_id, module_config in _module_config.get("modules", {}).items()
-            if isinstance(module_config, dict) and module_config.get("enabled") is True
+            Logger().warning(f"Extension '{extension_id}' settings schema rejected: {settings_error}")
+        _extension_config = _config.read_config()
+        _enabled_extension_ids = {
+            extension_id
+            for extension_id, extension_config in _extension_config.get("extensions", {}).items()
+            if isinstance(extension_config, dict) and extension_config.get("enabled") is True
         }
-        for settings_error in _module_manager.validate_settings(
-                _module_config, module_ids=_enabled_module_ids
+        for settings_error in _extension_manager.validate_settings(
+                _extension_config, extension_ids=_enabled_extension_ids
         ):
             from system.utils.logger import Logger
-            Logger().warning(f"Module configuration warning: {settings_error}")
+            Logger().warning(f"Extension configuration warning: {settings_error}")
         if should_run_startup_system_check():
-            for module_id, start_error in _module_manager.start_enabled_modules().items():
+            for extension_id, start_error in _extension_manager.start_enabled_extensions().items():
                 from system.utils.logger import Logger
-                Logger().warning(f"Module '{module_id}' auto-start failed: {start_error}")
+                Logger().warning(f"Extension '{extension_id}' auto-start failed: {start_error}")
     except Exception as e:
         # Extension discovery must never prevent the core counter from starting.
         from system.utils.logger import Logger
-        Logger().warning(f"Module discovery failed: {e}")
+        Logger().warning(f"Extension discovery failed: {e}")
 
-    # Module-owned templates are loaded under an isolated namespace:
-    # module_ui/<module_id>/<relative-template>. Core templates always remain
+    # Extension-owned templates are loaded under an isolated namespace:
+    # extension_ui/<extension_id>/<relative-template>. Core templates always remain
     # the fallback and cannot be shadowed by an extension.
-    module_template_loaders = {
-        module_id: FileSystemLoader(template_dir)
-        for module_id, template_dir in _module_manager.template_directories().items()
+    extension_template_loaders = {
+        extension_id: FileSystemLoader(template_dir)
+        for extension_id, template_dir in _extension_manager.template_directories().items()
     }
-    if module_template_loaders:
+    if extension_template_loaders:
         _app.jinja_loader = ChoiceLoader([
-            PrefixLoader({"module_ui": PrefixLoader(module_template_loaders, delimiter="/")}, delimiter="/"),
+            PrefixLoader({"extension_ui": PrefixLoader(extension_template_loaders, delimiter="/")}, delimiter="/"),
             _app.jinja_loader,
         ])
 
@@ -214,7 +214,7 @@ def create_app(config_path: str = "config/config.json", test_config: dict = None
         db_manager=_db_manager,
         object_counters=_object_counters,
         thread_manager=_thread_manager,
-        module_manager=_module_manager,
+        extension_manager=_extension_manager,
         lock=_lock,
         users=users,
         socketio=_socketio,
@@ -240,7 +240,7 @@ def create_app(config_path: str = "config/config.json", test_config: dict = None
     setup_auth(app_context, app=_app)
 
     # Register blueprints
-    register_blueprints(_app, _module_manager)
+    register_blueprints(_app, _extension_manager)
 
     # Register error handlers
     register_error_handlers(_app, app_context)
@@ -248,9 +248,9 @@ def create_app(config_path: str = "config/config.json", test_config: dict = None
     # Register signal handlers
     register_signal_handlers(app_context)
 
-    # Forward module worker events to Socket.IO clients in real time.
-    app_context.module_event_bridge = ModuleEventBridge(_module_manager, _socketio)
-    app_context.module_event_bridge.start()
+    # Forward extension worker events to Socket.IO clients in real time.
+    app_context.extension_event_bridge = ExtensionEventBridge(_extension_manager, _socketio)
+    app_context.extension_event_bridge.start()
 
     return _app, _socketio, app_context
 
@@ -381,9 +381,9 @@ def register_template_helpers(app: Flask, context: dict):
 
         return dict(
             config=config,
-            translations=load_translations(lang or 'ru', module_dirs=context['module_manager'].translation_dirs()),
-            module_assets=context['module_manager'].frontend_assets() if context.get('module_manager') else [],
-            module_ui_components=context['module_manager'].ui_components() if context.get('module_manager') else {},
+            translations=load_translations(lang or 'ru', extension_dirs=context['extension_manager'].translation_dirs()),
+            extension_assets=context['extension_manager'].frontend_assets() if context.get('extension_manager') else [],
+            extension_ui_components=context['extension_manager'].ui_components() if context.get('extension_manager') else {},
             socketio_transports=context.get('socketio_transports', ['polling', 'websocket']),
             socketio_upgrade=context.get('socketio_upgrade', True),
             auth_enabled=auth_enabled(),
@@ -392,13 +392,13 @@ def register_template_helpers(app: Flask, context: dict):
         )
 
 
-def register_blueprints(app: Flask, module_manager: ModuleManager | None = None):
+def register_blueprints(app: Flask, extension_manager: ExtensionManager | None = None):
     """
     Register all application blueprints.
 
     Args:
         app (Flask): Flask application instance
-        module_manager (ModuleManager, optional): Module manager for extension routes
+        extension_manager (ExtensionManager, optional): Extension manager for extension routes
 
     Returns:
         None
@@ -409,11 +409,11 @@ def register_blueprints(app: Flask, module_manager: ModuleManager | None = None)
     app.register_blueprint(settings_bp)
     app.register_blueprint(datasets_bp)
     app.register_blueprint(api_v1_bp)
-    if module_manager is not None:
-        route_errors = module_manager.register_blueprints(app)
-        for module_id, error in route_errors.items():
+    if extension_manager is not None:
+        route_errors = extension_manager.register_blueprints(app)
+        for extension_id, error in route_errors.items():
             from system.utils.logger import Logger
-            Logger().warning(f"Module '{module_id}' routes skipped: {error}")
+            Logger().warning(f"Extension '{extension_id}' routes skipped: {error}")
 
 
 def register_error_handlers(app: Flask, context: dict):
@@ -588,7 +588,7 @@ def register_signal_handlers(context: dict):
     object_counters = context['object_counters']
     lock = context['lock']
     db_manager = context['db_manager']
-    module_manager = context.get('module_manager')
+    extension_manager = context.get('extension_manager')
 
     def shutdown_handler(signum=None, frame=None):
         """
@@ -603,12 +603,12 @@ def register_signal_handlers(context: dict):
 
         logger.info("Received shutdown signal. Starting shutdown...")
 
-        module_event_bridge = context.get('module_event_bridge')
-        if module_event_bridge:
+        extension_event_bridge = context.get('extension_event_bridge')
+        if extension_event_bridge:
             try:
-                module_event_bridge.stop(timeout=1.0)
+                extension_event_bridge.stop(timeout=1.0)
             except Exception as e:
-                logger.error(f"Error stopping module event bridge: {e}")
+                logger.error(f"Error stopping extension event bridge: {e}")
 
         # Stop all threads and object counters
         try:
@@ -635,14 +635,14 @@ def register_signal_handlers(context: dict):
 
         # Stop extension workers before closing shared application resources.
         try:
-            if module_manager:
-                logger.info("Stopping extension modules...")
-                module_results = module_manager.shutdown(timeout=5.0)
-                for module_id, stopped in module_results.items():
+            if extension_manager:
+                logger.info("Stopping extensions...")
+                extension_results = extension_manager.shutdown(timeout=5.0)
+                for extension_id, stopped in extension_results.items():
                     if not stopped:
-                        logger.warning(f"Module '{module_id}' did not stop cleanly")
+                        logger.warning(f"Extension '{extension_id}' did not stop cleanly")
         except Exception as e:
-            logger.error(f"Error during module shutdown: {e}")
+            logger.error(f"Error during extension shutdown: {e}")
 
         # Close database connections
         try:

@@ -41,16 +41,16 @@
     </script>
     <!-- START: Head block -->
     {% block head_assets %}{% endblock %}
-    {% for asset in module_assets|default([]) if asset.type == 'css' %}
-        <link rel="stylesheet" href="{{ url_for('counters.module_asset', module_id=asset.module_id, asset_path=asset.path) }}">
+    {% for asset in extension_assets|default([]) if asset.type == 'css' %}
+        <link rel="stylesheet" href="{{ url_for('counters.extension_asset', extension_id=asset.extension_id, asset_path=asset.path) }}">
     {% endfor %}
-    {% for component in module_ui_components.get('head', []) %}
+    {% for component in extension_ui_components.get('head', []) %}
         {% include component.template ignore missing %}
     {% endfor %}
     <!-- END: Head block -->
 </head>
 <body class="d-flex flex-column h-100 app-body {% block body_class %}{% endblock %}">
-{% for component in module_ui_components.get('body_start', []) %}
+{% for component in extension_ui_components.get('body_start', []) %}
     {% include component.template ignore missing %}
 {% endfor %}
 <div class="container-fluid app-shell {% block shell_class %}{% endblock %}">
@@ -96,13 +96,13 @@
     </noscript>
     <!-- END: NoScript block -->
 
-    {% for component in module_ui_components.get('before_content', []) %}
+    {% for component in extension_ui_components.get('before_content', []) %}
         {% include component.template ignore missing %}
     {% endfor %}
     <!-- START: Content block -->
     {% block content %}{% endblock %}
     <!-- END: Content block -->
-    {% for component in module_ui_components.get('after_content', []) %}
+    {% for component in extension_ui_components.get('after_content', []) %}
         {% include component.template ignore missing %}
     {% endfor %}
 </div>
@@ -326,12 +326,12 @@
 <!-- END: Toast content -->
 
 <!-- START: Footer block -->
-{% for asset in module_assets|default([]) if asset.type == 'js' %}
-    <script src="{{ url_for('counters.module_asset', module_id=asset.module_id, asset_path=asset.path) }}" defer></script>
+{% for asset in extension_assets|default([]) if asset.type == 'js' %}
+    <script src="{{ url_for('counters.extension_asset', extension_id=asset.extension_id, asset_path=asset.path) }}" defer></script>
 {% endfor %}
 {% block footer_assets %}{% endblock %}
 <!-- END: Footer block -->
-{% for component in module_ui_components.get('body_end', []) %}
+{% for component in extension_ui_components.get('body_end', []) %}
     {% include component.template ignore missing %}
 {% endfor %}
 </body>

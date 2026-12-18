@@ -60,9 +60,9 @@ class ConfigValidator:
         self._validate_api(config.get('api', {}))
         self._validate_detection_default(config.get('detection_default', {}), config_path)
         self._validate_detections(config.get('detections', {}), config_path)
-        modules = config.get('modules', {})
-        if not isinstance(modules, dict):
-            self.errors.append("'modules' must be an object")
+        extensions = config.get('extensions', {})
+        if not isinstance(extensions, dict):
+            self.errors.append("'extensions' must be an object")
 
         is_valid = len(self.errors) == 0
         return is_valid, self.errors, self.warnings
