@@ -339,13 +339,17 @@ All extension blueprints are mounted at startup under `/extensions/<id>` (for ex
 ## Installation and operation
 
 1. Put the extension in extensions/<id>/; match folder name and manifest ID.
-2. Install optional dependencies in CVCounter's Python environment:
-   pip install -r extensions/<id>/requirements.txt
+2. Declare Python dependencies in the manifest: `"dependencies": {"python": "requirements.txt", "optional": true}`.
+   `optional: false` makes the installer install that file on every run. An enabled extension
+   (`extensions.<id>.enabled: true`) is installed even when the file is optional, because the worker starts with the
+   application. Other optional sets are offered by the installer, or installed with `--with-extensions`.
+   `pip install -r extensions/<id>/requirements.txt` remains the manual command.
 3. Restart CVCounter to refresh discovery and template loaders.
 4. Check `GET /api/v1/extensions`. Enable the extension. It starts on the next application start and when a counter
    starts. Use `POST /api/v1/extensions/{id}/start` when you need to launch it without either of those.
 
-The bundled license-plate extension (`extensions/license_plate/`) is the built-in reference implementation. Its dependencies are installed with:
+The bundled license-plate extension (`extensions/license_plate/`) is the built-in reference implementation. The installer
+installs its requirements when the extension is enabled. They can also be installed with
 `pip install -r extensions/license_plate/requirements.txt`.
 The CPU backend uses `fast-alpr[onnx]`; GPU use requires compatible ONNX Runtime GPU and `fast-alpr[onnx-gpu]`.
 

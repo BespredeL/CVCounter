@@ -575,129 +575,177 @@ def install_extension_dependencies(extension: dict) -> bool:
     return success
 
 
-def install_extensions_dependencies(install_all: bool = False) -> None:
+def extension_is_enabled(extension_id: str) -> bool:
     """
-    Offer installation of dependencies declared in extension manifests.
+    Return whether config enables an extension.
 
-    Failures do not affect Core installation.
+    An existing config/config.json wins. A fresh install uses config.example.json,
+    because that file is copied to config.json after dependency installation.
+    """
+    source = CONFIG_FILE if CONFIG_FILE.is_file() else CONFIG_EXAMPLE
+    if not source.is_file():
+        return False
+    try:
+        with source.open("r", encoding="utf-8") as file:
+            config = json.load(file)
+    except (OSError, json.JSONDecodeError, TypeError):
+        return False
+    extensions = config.get("extensions", {})
+    if not isinstance(extensions, dict):
+        return False
+    entry = extensions.get(extension_id, {})
+    if not isinstance(entry, dict):
+        return False
+    return entry.get("enabled") is True
+
+
+def extension_dependencies_required(extension: dict) -> bool:
+    """
+    A dependency set is required when the manifest says so, or the extension is enabled.
+
+    An enabled extension starts with the application, so its packages have to be present.
+    """
+    return not extension["optional"] or extension_is_enabled(extension["id"])
+
+
+def _prompt_optional_extensions(extensions: list[dict]) -> list[dict]:
+    """Ask which optional extension dependency sets to install."""
+    print()
+    pr("Install optional extension dependencies?", Colors.YELLOW, bold=True)
+    pr("  [A] Install all")
+    pr("  [S] Select extensions")
+    pr("  [N] Skip")
+    print()
+
+    try:
+        choice = input("Your choice [A/S/N]: ").strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        pr_info("Optional extension dependencies skipped.")
+        return []
+
+    if choice in ("", "n", "no"):
+        pr_info("Skipping optional extension dependencies.")
+        return []
+
+    if choice in ("a", "all", "y", "yes"):
+        return extensions
+
+    if choice not in ("s", "select"):
+        pr_warn("Unknown choice. Skipping optional extension dependencies.")
+        return []
+
+    print()
+    for index, extension in enumerate(extensions, start=1):
+        pr(f"  [{index}] {extension['name']}", Colors.CYAN)
+
+    try:
+        raw = input("Select numbers separated by commas: ").strip()
+        indexes = {
+            int(item.strip())
+            for item in raw.split(",")
+            if item.strip()
+        }
+        if any(index < 1 or index > len(extensions) for index in indexes):
+            raise ValueError("Selection contains an invalid number.")
+    except (ValueError, EOFError, KeyboardInterrupt) as exc:
+        pr_warn(f"Invalid selection: {exc}")
+        return []
+
+    return [
+        extension
+        for index, extension in enumerate(extensions, start=1)
+        if index in indexes
+    ]
+
+
+def install_extensions_dependencies(install_all: bool = False) -> bool:
+    """
+    Install extension dependencies that the installation needs.
+
+    Required manifests and enabled extensions are installed automatically.
+    Other extensions are installed with --with-extensions or after a prompt.
+    A failure of a required set makes the installer fail. An optional failure does not.
     """
     extensions = discover_extension_dependencies()
 
     if not extensions:
         pr_info("No extension dependencies declared.")
-        return
+        return True
+
+    required = [extension for extension in extensions if extension_dependencies_required(extension)]
+    optional = [extension for extension in extensions if extension not in required]
 
     print()
     pr("============================================================", Colors.CYAN, bold=True)
     pr("          EXTENSION DEPENDENCIES", Colors.CYAN, bold=True)
     pr("============================================================", Colors.CYAN, bold=True)
 
-    pr_info(f"Found {len(extensions)} extension(s) with Python dependencies:")
-
-    for index, extension in enumerate(extensions, start=1):
-        version = (
-            f" v{extension['version']}"
-            if extension["version"]
-            else ""
-        )
-
-        pr(f"  {index}. {extension['name']}{version}", Colors.BOLD)
-
+    for extension in extensions:
+        version = f" v{extension['version']}" if extension["version"] else ""
+        if extension in required and not extension["optional"]:
+            state = "required"
+        elif extension in required:
+            state = "enabled"
+        else:
+            state = "optional"
+        pr(f"  {extension['name']}{version} [{state}]", Colors.BOLD)
         if extension["description"]:
             pr(f"     {extension['description']}", Colors.BLUE)
-
         pr(f"     Requirements: {extension['requirements'].name}", Colors.BLUE)
 
+    required_ok = True
+    results = []
+
+    for extension in required:
+        print()
+        success = install_extension_dependencies(extension)
+        results.append((extension, success, True))
+        required_ok = required_ok and success
+
     if install_all:
-        selected = extensions
+        selected = optional
+    elif not optional:
+        selected = []
     elif not sys.stdin or not sys.stdin.isatty():
         pr_info(
-            "Non-interactive mode. Skipping extension dependencies. "
+            "Non-interactive mode. Skipping optional extension dependencies. "
             "Use --with-extensions to install them."
         )
-        return
+        selected = []
     else:
-        print()
-        pr("Install extension dependencies?", Colors.YELLOW, bold=True)
-        pr("  [A] Install all")
-        pr("  [S] Select extensions")
-        pr("  [N] Skip")
-        print()
-
-        try:
-            choice = input("Your choice [A/S/N]: ").strip().lower()
-        except (EOFError, KeyboardInterrupt):
-            print()
-            pr_info("Extension dependencies skipped.")
-            return
-
-        if choice in ("", "n", "no"):
-            pr_info("Skipping extension dependencies.")
-            return
-
-        if choice in ("a", "all", "y", "yes"):
-            selected = extensions
-
-        elif choice in ("s", "select"):
-            print()
-
-            for index, extension in enumerate(extensions, start=1):
-                pr(f"  [{index}] {extension['name']}", Colors.CYAN)
-
-            try:
-                raw = input("Select numbers separated by commas: ").strip()
-                indexes = {
-                    int(item.strip())
-                    for item in raw.split(",")
-                    if item.strip()
-                }
-
-                if any(index < 1 or index > len(extensions) for index in indexes):
-                    raise ValueError("Selection contains an invalid number.")
-
-            except (ValueError, EOFError, KeyboardInterrupt) as exc:
-                pr_warn(f"Invalid selection: {exc}")
-                return
-
-            selected = [
-                extension
-                for index, extension in enumerate(extensions, start=1)
-                if index in indexes
-            ]
-
-        else:
-            pr_warn("Unknown choice. Skipping extension dependencies.")
-            return
-
-    if not selected:
-        pr_info("No extensions selected.")
-        return
-
-    results = []
+        selected = _prompt_optional_extensions(optional)
 
     for extension in selected:
         print()
         success = install_extension_dependencies(extension)
-        results.append((extension, success))
+        results.append((extension, success, False))
+
+    if not results:
+        return True
 
     print()
     pr("============================================================", Colors.CYAN, bold=True)
     pr("          EXTENSION INSTALLATION SUMMARY", Colors.CYAN, bold=True)
     pr("============================================================", Colors.CYAN, bold=True)
 
-    for extension, success in results:
+    optional_failed = 0
+    for extension, success, is_required in results:
         if success:
             pr_ok(f"{extension['name']}: installed")
+        elif is_required:
+            pr_err(f"{extension['name']}: required dependencies failed")
         else:
             pr_warn(f"{extension['name']}: failed")
+            optional_failed += 1
 
-    failed = sum(not success for _, success in results)
-
-    if failed:
+    if optional_failed:
         pr_warn(
-            f"{failed} extension(s) failed. "
+            f"{optional_failed} optional extension(s) failed. "
             "CVCounter Core installation will continue."
         )
+
+    return required_ok
 
 
 def install_ultralytics() -> bool:
@@ -956,7 +1004,7 @@ def main():
     parser.add_argument(
         "--with-extensions",
         action="store_true",
-        help="Install dependencies for all extensions without prompting",
+        help="Also install optional extension dependencies without prompting",
     )
     parser.add_argument(
         "--provider",
@@ -1053,9 +1101,7 @@ def main():
     elif require_ultralytics:
         ultralytics_ok = False
 
-    # Install optional extension dependencies.
-    # Extension failures must not break Core installation.
-    install_extensions_dependencies(
+    extensions_ok = install_extensions_dependencies(
         install_all=args.with_extensions
     )
 
@@ -1071,7 +1117,7 @@ def main():
         require_inference=require_inference,
         require_openvino=require_openvino,
     )
-    success = success and pytorch_ok and ultralytics_ok and inference_ok and core_ok
+    success = success and pytorch_ok and ultralytics_ok and inference_ok and core_ok and extensions_ok
     sys.exit(0 if success else 1)
 
 

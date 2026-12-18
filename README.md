@@ -124,6 +124,7 @@ CPU), creates a virtual environment, installs the required packages, and prepare
 > - `--with-ultralytics` — additionally install PyTorch and Ultralytics for `.pt` models and training
 > - `--provider <name>` — select a built-in provider; repeat for multiple providers: `onnxruntime`, `openvino`,
     `pytorch`, `ultralytics`
+> - `--with-extensions` — also install optional extension dependencies without a prompt
 > - `--reinstall` — Force reinstallation of packages
 > - `--no-color` — Disable colored console output
 
@@ -275,8 +276,10 @@ starts the worker immediately, and turning it off stops it. CVCounter also start
 application starts, and again when a counter starts. **System Information** (`/system_info`) shows status and lets an
 administrator start, stop, or restart a worker after confirmation. The same actions are available through the REST API.
 
-The repository includes a license-plate extension at `extensions/license_plate/`. Its Python packages are not part of
-the core install:
+The repository includes a license-plate extension at `extensions/license_plate/`. Its packages stay out of the core
+requirements file. The installer installs `extensions/license_plate/requirements.txt` when the extension is enabled in
+config, or when the manifest marks those dependencies as required. `--with-extensions` installs every extension
+dependency set. The same file can still be installed directly:
 
 ```bash
 pip install -r extensions/license_plate/requirements.txt
