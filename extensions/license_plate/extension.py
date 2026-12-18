@@ -117,6 +117,7 @@ class LicensePlateExtension:
             "detector_model": self.context.config.get("detector_model"),
             "ocr_model": self.context.config.get("ocr_model"),
         })
+
         while not stop_event.is_set():
             try:
                 packet = self.context.frames.get(timeout=0.25)
@@ -214,9 +215,7 @@ class LicensePlateExtension:
             if crop_right <= crop_left or crop_bottom <= crop_top:
                 return 0
             if crop_left != 0 or crop_top != 0 or crop_right != width or crop_bottom != height:
-                detection_frame = np.ascontiguousarray(
-                    frame[crop_top:crop_bottom, crop_left:crop_right]
-                )
+                detection_frame = np.ascontiguousarray(frame[crop_top:crop_bottom, crop_left:crop_right])
 
         for result in self.backend.detect(detection_frame):
             x1, y1, x2, y2 = result["bbox"]

@@ -233,7 +233,8 @@ An extension can declare fields that are filled by a matching event:
           "label": "Vehicle plate",
           "type": "text",
           "event": "plate_recognized",
-          "source": "plate"
+          "source": "plate",
+          "template": "components/vehicle_plate_field.html"
         }]
       }
     }
@@ -241,6 +242,10 @@ An extension can declare fields that are filled by a matching event:
 When the worker emits an event with type plate_recognized, camera_id gate_1, and a plate property, the core exposes
 extension.plate_recognized to that camera's counter. source selects the payload property. The core filters by camera ID and
 declared event. This is an autofill aid; the operator can edit the value before saving.
+
+An optional `template` property (a relative `.html` path under the extension's `templates/` directory) renders a custom
+control instead of the default text input. The template is loaded from the isolated `extension_ui/<id>/` namespace with the
+normal page context, including `field`. Unsafe or missing templates fall back to the default input.
 
 After a successful Save, Reset, or New batch request, the counter page dispatches `counter:saved`, `counter:reset`, or
 `counter:new-batch` DOM events on `document` so extension scripts can reset their field state.

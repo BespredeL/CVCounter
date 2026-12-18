@@ -267,8 +267,37 @@ class ExtensionManager:
                     "label": label, "type": "text",
                     "event": event if event.startswith("extension.") else f"extension.{event}",
                     "source": source, "camera_id": str(camera_id),
+                    "template": self._counter_field_template(descriptor, field.get("template")),
                 })
         return result
+
+    @staticmethod
+    def _counter_field_template(descriptor: ExtensionDescriptor, template: Any) -> str | None:
+        """
+        Resolve a safe extension-owned counter field template.
+
+        Args:
+            descriptor: The extension descriptor.
+            template: The template path declared by the extension.
+
+        Returns:
+            The isolated template name, or None when the template is missing or unsafe.
+        """
+        if not isinstance(template, str) or not template.endswith(".html") or "\\" in template:
+            return None
+        parts = template.split("/")
+        if template.startswith("/") or any(part in {"", ".", ".."} for part in parts):
+            return None
+        template_root = descriptor.templates_dir
+        if not template_root:
+            return None
+        real_root = os.path.realpath(template_root)
+        template_path = os.path.realpath(os.path.join(real_root, template))
+        if os.path.commonpath([real_root, template_path]) != real_root:
+            return None
+        if not os.path.isfile(template_path):
+            return None
+        return f"extension_ui/{descriptor.manifest.id}/{template}"
 
     def validate_settings(self, config: Mapping[str, Any], *, extension_ids: set[str] | None = None) -> list[str]:
         """

@@ -234,7 +234,8 @@ context.camera_settings[camera_id] содержит настройки каме�
           "label": "Vehicle plate",
           "type": "text",
           "event": "plate_recognized",
-          "source": "plate"
+          "source": "plate",
+          "template": "components/vehicle_plate_field.html"
         }]
       }
     }
@@ -242,6 +243,11 @@ context.camera_settings[camera_id] содержит настройки каме�
 Когда worker отправляет событие с type plate_recognized, camera_id gate_1 и свойством plate, ядро передаёт
 extension.plate_recognized счётчику этой камеры. source выбирает свойство payload. Ядро проверяет ID камеры и объявленное
 событие. Это предварительное заполнение: оператор может изменить значение перед сохранением.
+
+Необязательное свойство `template` (относительный путь к `.html` в каталоге `templates/` расширения) выводит собственный
+элемент управления вместо стандартного текстового поля. Шаблон подключается из изолированного пространства
+`extension_ui/<id>/` с обычным контекстом страницы, включая `field`. Небезопасные или отсутствующие шаблоны заменяются
+стандартным полем ввода.
 
 После успешных запросов Save, Reset или New batch страница счётчика отправляет на `document` DOM-события
 `counter:saved`, `counter:reset` и `counter:new-batch`, чтобы скрипты расширений могли сбросить состояние полей.

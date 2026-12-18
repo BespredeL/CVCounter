@@ -24,5 +24,6 @@
     "Regular expression applied to the full normalized plate (uppercase letters and digits only), e.g. [A-Z]\\d{3}[A-Z]{2}\\d{2,3}. Leave empty to disable validation.": "Регулярное выражение, применяемое ко всему нормализованному номеру (только заглавные буквы и цифры), например [A-Z]\\d{3}[A-Z]{2}\\d{2,3}. Оставьте пустым, чтобы отключить валидацию.",
     "Regular expression applied to the full normalized plate on this camera. Leave empty to use the extension-wide pattern.": "Регулярное выражение, применяемое ко всему нормализованному номеру на этой камере. Оставьте пустым, чтобы использовать общий шаблон расширения.",
     "Lock plate field": "Заблокировать поле номера",
-    "Unlock plate field": "Разблокировать поле номера"
+    "Unlock plate field": "Разблокировать поле номера",
+    "Enable extension for this camera": "Включить расширение для этой камеры"
 }

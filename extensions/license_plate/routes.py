@@ -50,6 +50,7 @@ def status():
         for camera_id, cam_cfg in camera_settings.items()
         if cam_cfg.get("enabled", False)
     )
+
     return jsonify({
         "id": "license_plate",
         "enabled": manager.is_enabled("license_plate"),
@@ -144,6 +145,7 @@ def zone_data(location: str):
         zone = parse_normalized_zone(raw_zone)
     except ZoneValidationError:
         zone = []
+
     return jsonify({
         "location": location,
         "recognition_zone": zone,

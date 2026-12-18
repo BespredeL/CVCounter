@@ -195,7 +195,8 @@
                 "label": "Vehicle plate number",
                 "type": "text",
                 "event": "license_plate_recognized",
-                "source": "plate"
+                "source": "plate",
+                "template": "components/vehicle_plate_field.html"
             }
         ]
     },

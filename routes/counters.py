@@ -69,6 +69,7 @@ def _append_extension_counter_fields(custom_fields: list, extension_manager: Any
             "name": declaration["name"], "label": declaration["label"],
             "type": "text", "value": "", "extension_id": declaration["extension_id"],
             "extension_event": declaration["event"], "extension_source": declaration["source"],
+            "extension_template": declaration.get("template"),
         })
         existing.add(declaration["name"])
     return custom_fields

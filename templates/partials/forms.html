@@ -149,7 +149,7 @@
                                     {% for extension_card in camera_extension_cards %}
                                         <section class="cv-camera-extension-card" data-extension-id="{{ extension_card.extension_id }}">
                                             <div class="cv-camera-extension-card__header">
-                                                <h3 class="cv-camera-extension-card__title">{{ extension_card.title }}</h3>
+                                                <h3 class="cv-camera-extension-card__title">{{ trans(extension_card.title) }}</h3>
                                                 <span class="cv-camera-extension-card__badge">{{ trans('Extension settings') }}</span>
                                             </div>
                                             <div class="cv-camera-extension-card__body">

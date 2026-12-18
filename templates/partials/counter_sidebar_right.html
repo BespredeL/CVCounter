@@ -210,31 +210,15 @@
                     {% if field.label or field.name %}
                         <label for="{{ field.name }}" class="form-label user-select-none">{{ translations.get('extension.' ~ field.extension_id ~ '.' ~ field.label, trans(field.label or field.name)) if field.extension_id else trans(field.label or field.name) }}</label>
                     {% endif %}
-                    {% if field.type in ['text', 'number', 'date', 'datetime-local'] %}
-                        {% if field.extension_id == 'license_plate' %}
-                            <div class="input-group license-plate-field" data-extension-locked="false">
-                                <input type="{{ field.type }}" value="{{ field.value|e }}" name="{{ field.name }}" id="{{ field.name }}"
-                                       class="form-control custom_field" data-extension-field="{{ field.extension_id }}.{{ field.name }}" data-extension-event="{{ field.extension_event }}" data-extension-source="{{ field.extension_source }}" data-extension-locked="false">
-                                <button type="button" class="btn btn-outline-secondary license-plate-lock-btn"
-                                        data-license-plate-lock
-                                        aria-pressed="false"
-                                        aria-label="{{ translations.get('extension.license_plate.Lock plate field', 'Lock plate field') }}"
-                                        title="{{ translations.get('extension.license_plate.Lock plate field', 'Lock plate field') }}"
-                                        data-label-lock="{{ translations.get('extension.license_plate.Lock plate field', 'Lock plate field') }}"
-                                        data-label-unlock="{{ translations.get('extension.license_plate.Unlock plate field', 'Unlock plate field') }}">
-                                    <svg class="license-plate-lock-icon license-plate-lock-icon--unlocked" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
-                                        <path d="M11 1a2 2 0 0 0-2 2v4a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h5V3a3 3 0 0 1 6 0v4a.5.5 0 0 1-1 0V3a2 2 0 0 0-2-2M3 8a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1z"/>
-                                    </svg>
-                                    <svg class="license-plate-lock-icon license-plate-lock-icon--locked" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
-                                        <path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2m3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2M5 8h6a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1"/>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div class="license-plate-recent" data-license-plate-recent hidden></div>
-                        {% else %}
-                            <input type="{{ field.type }}" value="{{ field.value|e }}" name="{{ field.name }}" id="{{ field.name }}"
-                                   class="form-control custom_field" {% if field.extension_id %}data-extension-field="{{ field.extension_id }}.{{ field.name }}" data-extension-event="{{ field.extension_event }}" data-extension-source="{{ field.extension_source }}"{% endif %}>
-                        {% endif %}
+                    {% if field.extension_template %}
+                        {% include field.extension_template %}
+                    {% elif field.type in ['text', 'number', 'date', 'datetime-local'] %}
+                        <input type="{{ field.type }}" value="{{ field.value|e }}" name="{{ field.name }}"
+                               id="{{ field.name }}"
+                               class="form-control custom_field"
+                               {% if field.extension_id %}data-extension-field="{{ field.extension_id }}.{{ field.name }}"
+                               data-extension-event="{{ field.extension_event }}"
+                               data-extension-source="{{ field.extension_source }}"{% endif %}>
                     {% elif field.type == 'textarea' %}
                         <textarea name="{{ field.name }}" id="{{ field.name }}"
                                   class="form-control custom_field">{{ field.value|e }}</textarea>
