@@ -634,6 +634,7 @@
     "Exporting model...": "Выполняется экспорт модели...",
     "Exports": "Экспорт в форматы",
     "Extension restarted to apply the recognition zone": "Расширение перезапущено для применения зоны распознавания",
+    "Extension restarted to apply the zone": "Расширение перезапущено, чтобы применить зону",
     "Extension settings": "Настройки расширения",
     "Extensions": "Расширения",
     "Extract frames from videos in storage/saved_recordings.": "Извлечение кадров из сохраненных видеозаписей (storage/saved_recordings).",

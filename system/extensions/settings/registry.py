@@ -233,6 +233,12 @@ class ExtensionSettingsRegistry:
                     raise ValueError(f"Extension '{extension_id}' field '{key}' {bound} must be numeric")
                 field[bound] = val
 
+        editor_endpoint = item.get("editor_endpoint")
+        if editor_endpoint is not None:
+            if field_type != "zone" or not isinstance(editor_endpoint, str) or not editor_endpoint.strip():
+                raise ValueError(f"Extension '{extension_id}' field '{key}' editor_endpoint must be an endpoint name")
+            field["editor_endpoint"] = editor_endpoint.strip()[:120]
+
         if any(bound in field for bound in ("min", "max", "step")) and field_type not in {"number", "integer", "range"}:
             raise ValueError(f"Extension '{extension_id}' field '{key}' numeric bounds require a numeric type")
         if field.get("min", float("-inf")) > field.get("max", float("inf")):
@@ -290,6 +296,25 @@ class ExtensionSettingsRegistry:
         if camera_id is not None:
             result["camera_id"] = camera_id
         return result
+
+    def camera_zone_field(self, extension_id: str, field_key: str) -> dict[str, Any] | None:
+        """
+        Return a camera-scoped zone field declared by an extension.
+
+        Args:
+            extension_id: Extension identifier.
+            field_key: Settings field key.
+
+        Returns:
+            The normalized field, or None when the extension has no such zone.
+        """
+        declaration = self._extensions.get(extension_id)
+        if not declaration:
+            return None
+        for field in declaration["fields"]:
+            if field["key"] == field_key and field["type"] == "zone" and field["scope"] == "camera":
+                return field
+        return None
 
     def ui_data(
             self,

@@ -8,6 +8,6 @@ from flask import Blueprint
 
 settings_bp = Blueprint('settings', __name__)
 
-from . import api_keys, cameras, extensions, logs, models, onboarding, pages, runtimes, server, telemetry
+from . import api_keys, cameras, extensions, logs, models, onboarding, pages, runtimes, server, telemetry, zone_editor
 
 __all__ = ['settings_bp']

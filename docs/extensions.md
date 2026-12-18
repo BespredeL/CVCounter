@@ -178,8 +178,12 @@ If `frames.max_fps` is omitted, the broker falls back to extension setting `proc
 ## Settings schema
 
 Declare settings_schema.tabs, settings_schema.fields, and optionally settings_schema.counter_fields. Supported field
-types: text, textarea, number, integer, range, checkbox, select, and zone. A `zone` value is a normalized polygon
-(the license-plate extension uses it as a recognition area). Invalid geometry is rejected.
+types: text, textarea, number, integer, range, checkbox, select, and zone. A `zone` value is one normalized polygon
+with coordinates from 0 to 1. An empty value means the whole frame. A camera-scoped zone opens the shared zone
+editor from the camera settings; the extension does not ship its own canvas, snapshot route, or geometry helpers.
+Read the stored polygon with `system.utils.recognition_zone`. Saving the zone restarts a running extension so the
+worker picks up the new polygon. Set `editor_endpoint` only when that shared editor has to be replaced. Invalid
+geometry is rejected.
 
 Scopes and storage:
 

@@ -43,8 +43,13 @@
                             </span>
                         {% endif %}
                     </div>
-                    {% if field.extension_id == 'license_plate' and field.camera_id %}
-                        <a href="{{ url_for('extension_license_plate.zone_editor', location=field.camera_id) }}"
+                    {% if field.camera_id and field.scope == 'camera' %}
+                        {% if field.editor_endpoint %}
+                            {% set zone_editor_url = url_for(field.editor_endpoint, location=field.camera_id) %}
+                        {% else %}
+                            {% set zone_editor_url = url_for('settings.extension_zone_editor', extension_id=field.extension_id, field_key=field.key, location=field.camera_id) %}
+                        {% endif %}
+                        <a href="{{ zone_editor_url }}"
                            class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1"
                            target="_blank" rel="noopener">
                             <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor"

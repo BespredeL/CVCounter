@@ -4,7 +4,7 @@
 # Developed by: Aleksandr Kireev
 # Website: https://bespredel.name
 
-"""Helpers for normalized recognition-zone polygons (0..1 coordinates)."""
+"""Helpers for extension zone fields: one normalized polygon in 0..1 coordinates."""
 from __future__ import annotations
 
 import json
@@ -143,9 +143,8 @@ def normalized_zone_to_crop_box(
     """
     Convert a normalized zone polygon to a pixel crop box.
 
-    The box is the smallest integer rectangle that contains the whole polygon,
-    so only the marked region is passed to the detector. The polygon itself is
-    still used to reject detections whose center falls outside the zone.
+    The box is the smallest integer rectangle that contains the whole polygon.
+    The polygon itself is still used to reject points that fall outside the zone.
 
     Args:
         zone: Normalized polygon points.

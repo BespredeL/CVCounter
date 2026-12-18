@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ translations.get('extension.' ~ extension_id ~ '.' ~ field.label, trans(field.label)) }} - {{ title }}{% endblock %}
+
+{% block head_assets %}
+    <link href="{{ url_for('static', filename='assets/css/modules/zone-editor.css') }}" rel="stylesheet">
+{% endblock %}
+
+{% block header %}
+    {% with page_title=translations.get('extension.' ~ extension_id ~ '.' ~ field.label, trans(field.label)), page_subtitle=title %}
+        {% include 'partials/page_header.html' %}
+    {% endwith %}
+{% endblock %}
+
+{% block breadcrumb %}
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">{{ trans('Home') }}</a></li>
+            <li class="breadcrumb-item">
+                <a href="{{ url_for('counters.counter_video', location=location) }}">{{ title }}</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">
+                {{ translations.get('extension.' ~ extension_id ~ '.' ~ field.label, trans(field.label)) }}
+            </li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% block content %}
+    <div class="page-content counting-area-page"
+         id="zone-app"
+         data-zone-editor="normalized"
+         data-prefix="zn"
+         data-payload-key="points"
+         data-saved-toast="Saved"
+         data-location="{{ location }}"
+         data-data-url="{{ url_for('settings.extension_zone_data', extension_id=extension_id, field_key=field.key, location=location) }}"
+         data-snapshot-url="{{ url_for('settings.extension_zone_snapshot', extension_id=extension_id, field_key=field.key, location=location) }}"
+         data-save-url="{{ url_for('settings.extension_zone_save', extension_id=extension_id, field_key=field.key, location=location) }}"
+         data-video-url="{{ url_for('counters.counter_video', location=location) }}">
+
+        <div class="ca-command-bar cv-card p-2 p-md-3 mb-3 shadow-sm">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <a href="{{ url_for('counters.counter_video', location=location) }}"
+                       class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1"
+                       title="{{ trans('Back to counter') }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor"
+                             class="bi bi-arrow-left" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd"
+                                  d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"/>
+                        </svg>
+                        <span class="d-none d-sm-inline">{{ trans('Back to counter') }}</span>
+                    </a>
+                    <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle d-none d-md-inline-block"
+                          id="zn-frame-res-badge">
+                        --- &times; ---
+                    </span>
+                </div>
+
+                {% with prefix='zn' %}
+                    {% include 'partials/zone_editor_tools.html' %}
+                {% endwith %}
+
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-info d-inline-flex align-items-center gap-1"
+                            id="zn-btn-refresh" title="{{ trans('Refresh frame') }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor"
+                             class="bi bi-camera" viewBox="0 0 16 16">
+                            <path d="M15 12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h1.172a3 3 0 0 0 2.12-.879l.83-.828A1 1 0 0 1 7.829 3h.342a1 1 0 0 1 .707.293l.828.828A3 3 0 0 0 11.828 5H13a1 1 0 0 1 1 1v6zM2 4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1.172a2 2 0 0 1-1.414-.586l-.828-.828A2 2 0 0 0 9.172 2H6.828a2 2 0 0 0-1.414.586l-.828.828A2 2 0 0 1 3.172 4H2z"/>
+                            <path d="M8 11a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5zm0 1a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 6.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0z"/>
+                        </svg>
+                        <span class="d-none d-xl-inline">{{ trans('Refresh frame') }}</span>
+                    </button>
+                    <button type="button"
+                            class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 shadow-sm"
+                            id="zn-btn-save" title="Ctrl+S">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor"
+                             class="bi bi-check2-circle" viewBox="0 0 16 16">
+                            <path d="M2.5 8a5.5 5.5 0 0 1 8.25-4.764.5.5 0 0 0 .5-.866A6.5 6.5 0 1 0 14.5 8a.5.5 0 0 0-1 0 5.5 5.5 0 1 1-11 0z"/>
+                            <path d="M15.354 3.354a.5.5 0 0 0-.708-.708L8 9.293 5.354 6.646a.5.5 0 1 0-.708.708l3 3a.5.5 0 0 0 .708 0l7-7z"/>
+                        </svg>
+                        <span>{{ trans('Save') }}</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 ca-workspace">
+            <div class="col-12 col-lg-8 col-xl-9">
+                {% with prefix='zn', show_fullscreen=False %}
+                    {% include 'partials/zone_editor_stage.html' %}
+                {% endwith %}
+            </div>
+
+            <div class="col-12 col-lg-4 col-xl-3">
+                <div class="d-flex flex-column gap-3">
+                    <div class="cv-card p-3 shadow-sm ca-sidebar-card">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h6 class="fw-semibold mb-0">{{ translations.get('extension.' ~ extension_id ~ '.' ~ field.label, trans(field.label)) }}</h6>
+                            <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle"
+                                  id="zn-zone-state-badge">
+                                {{ trans('Entire frame') }}
+                            </span>
+                        </div>
+                        {% if field.help %}
+                            <p class="small text-body-secondary mb-3">
+                                {{ translations.get('extension.' ~ extension_id ~ '.' ~ field.help, trans(field.help)) }}
+                            </p>
+                        {% endif %}
+                        <p class="small text-body-secondary mb-3">
+                            {{ trans('Drag vertices to adjust the zone. Click an edge to add a point. Double-click a vertex to remove it.') }}
+                        </p>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-secondary w-100 d-inline-flex align-items-center justify-content-center gap-1"
+                                        id="zn-btn-rect-preset" title="{{ trans('Rectangle') }}">
+                                    <span>{{ trans('Rectangle') }}</span>
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-secondary w-100 d-inline-flex align-items-center justify-content-center gap-1"
+                                        id="zn-btn-center-preset" title="{{ trans('Center box') }}">
+                                    <span>{{ trans('Center box') }}</span>
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-secondary w-100 d-inline-flex align-items-center justify-content-center gap-1"
+                                        id="zn-btn-full-preset" title="{{ trans('Full frame') }}">
+                                    <span>{{ trans('Full frame') }}</span>
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger w-100 d-inline-flex align-items-center justify-content-center gap-1"
+                                        id="zn-btn-clear" title="{{ trans('Clear zone') }}">
+                                    <span>{{ trans('Clear zone') }}</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="border-top pt-3">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span class="text-body-secondary">{{ trans('Points') }}</span>
+                                <span class="font-monospace" id="zn-points-count">0</span>
+                            </div>
+                            <div class="d-flex justify-content-between small">
+                                <span class="text-body-secondary">{{ trans('Zone area') }}</span>
+                                <span class="font-monospace" id="zn-area-value">0%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="cv-card p-3 shadow-sm ca-sidebar-card">
+                        <h6 class="fw-semibold mb-2 small text-body-secondary text-uppercase tracking-wider">
+                            {{ trans('Shortcuts & gestures') }}
+                        </h6>
+                        <ul class="list-unstyled small mb-0 d-flex flex-column gap-1 text-body-secondary">
+                            <li class="d-flex justify-content-between align-items-center">
+                                <span>{{ trans('Select & Edit') }}</span>
+                                <kbd>V</kbd>
+                            </li>
+                            <li class="d-flex justify-content-between align-items-center">
+                                <span>{{ trans('Draw polygon') }}</span>
+                                <kbd>P</kbd>
+                            </li>
+                            <li class="d-flex justify-content-between align-items-center">
+                                <span>{{ trans('Draw rectangle') }}</span>
+                                <kbd>R</kbd>
+                            </li>
+                            <li class="d-flex justify-content-between align-items-center">
+                                <span>{{ trans('Undo') }} / {{ trans('Redo') }}</span>
+                                <span><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd></span>
+                            </li>
+                            <li class="d-flex justify-content-between align-items-center">
+                                <span>{{ trans('Move entire zone') }}</span>
+                                <span><kbd>Alt + {{ trans('LMB') }}</kbd></span>
+                            </li>
+                            <li class="d-flex justify-content-between align-items-center">
+                                <span>{{ trans('Wheel to zoom, Space+drag to pan') }}</span>
+                                <span><kbd>Space</kbd></span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block footer_assets %}
+    <script src="{{ url_for('static', filename='assets/js/zone-canvas.js') }}"></script>
+{% endblock %}

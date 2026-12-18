@@ -1,0 +1,60 @@
+<div class="counting-area-stage cv-card position-relative p-0 overflow-hidden shadow-sm">
+    <div class="counting-area-canvas-wrap" id="{{ prefix }}-canvas-wrap">
+        <div class="ca-hud ca-hud-top-left" id="{{ prefix }}-hud-mode">
+            <span class="ca-hud-pill badge bg-dark bg-opacity-75 text-light border border-secondary-subtle">
+                <span class="ca-hud-icon me-1" id="{{ prefix }}-hud-mode-icon">🖱️</span>
+                <span class="ca-hud-text" id="{{ prefix }}-hud-mode-text">{{ trans('Select & Edit') }}</span>
+            </span>
+            <span class="ca-hud-hint text-light-emphasis small d-none d-sm-inline" id="{{ prefix }}-hud-hint-text">
+                {{ trans('Edit mode hint') }}
+            </span>
+        </div>
+
+        <div class="ca-hud ca-hud-top-right btn-group btn-group-sm bg-dark bg-opacity-75 p-1 rounded-3 border border-secondary-subtle">
+            <button type="button" class="btn btn-dark btn-sm text-light border-0" id="{{ prefix }}-zoom-out" title="− · {{ trans('Zoom out') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-dash" viewBox="0 0 16 16">
+                    <path d="M4 8a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7A.5.5 0 0 1 4 8z"/>
+                </svg>
+            </button>
+            <button type="button" class="btn btn-dark btn-sm text-light border-0 fw-medium font-monospace" id="{{ prefix }}-zoom-label" title="100% · {{ trans('Reset zoom') }}">
+                100%
+            </button>
+            <button type="button" class="btn btn-dark btn-sm text-light border-0" id="{{ prefix }}-zoom-in" title="+ · {{ trans('Zoom in') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-plus" viewBox="0 0 16 16">
+                    <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+                </svg>
+            </button>
+            <button type="button" class="btn btn-dark btn-sm text-light border-0" id="{{ prefix }}-zoom-fit" title="F · {{ trans('Fit to view') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-aspect-ratio" viewBox="0 0 16 16">
+                    <path d="M0 3.5A1.5 1.5 0 0 1 1.5 2h13A1.5 1.5 0 0 1 16 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 12.5v-9zM1.5 3a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 .5.5h13a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-13z"/>
+                    <path d="M2 4.5a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1H3v2.5a.5.5 0 0 1-1 0v-3zm12 7a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1 0-1H13V8.5a.5.5 0 0 1 1 0v3z"/>
+                </svg>
+            </button>
+            {% if show_fullscreen %}
+            <button type="button" class="btn btn-dark btn-sm text-light border-0" id="{{ prefix }}-fullscreen" title="{{ trans('Fullscreen') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-arrows-fullscreen" viewBox="0 0 16 16">
+                    <path fill-rule="evenodd" d="M5.828 10.172a.5.5 0 0 0-.707 0l-4.096 4.096V11.5a.5.5 0 0 0-1 0v3.975a.5.5 0 0 0 .5.5H4.5a.5.5 0 0 0 0-1H1.732l4.096-4.096a.5.5 0 0 0 0-.707zm4.344 0a.5.5 0 0 1 .707 0l4.096 4.096V11.5a.5.5 0 1 1 1 0v3.975a.5.5 0 0 1-.5.5H11.5a.5.5 0 0 1 0-1h2.768l-4.096-4.096a.5.5 0 0 1 0-.707zm0-4.344a.5.5 0 0 0 .707 0l4.096-4.096V4.5a.5.5 0 1 0 1 0V.525a.5.5 0 0 0-.5-.5H11.5a.5.5 0 0 0 0 1h2.768l-4.096 4.096a.5.5 0 0 0 0 .707zm-4.344 0a.5.5 0 0 1-.707 0L1.031 1.732V4.5a.5.5 0 0 1-1 0V.525a.5.5 0 0 1 .5-.5H4.5a.5.5 0 0 1 0 1H1.732l4.096 4.096a.5.5 0 0 1 0 .707z"/>
+                </svg>
+            </button>
+            {% endif %}
+        </div>
+
+        <div class="ca-viewport" id="{{ prefix }}-viewport">
+            <img id="{{ prefix }}-frame" class="counting-area-frame" alt="" hidden>
+            <canvas id="{{ prefix }}-canvas" class="counting-area-canvas"></canvas>
+        </div>
+
+        <div class="ca-hud ca-hud-bottom-left font-monospace small bg-dark bg-opacity-75 text-light px-2 py-1 rounded-2 border border-secondary-subtle">
+            <span id="{{ prefix }}-cursor-coords">X: --- &nbsp; Y: ---</span>
+        </div>
+
+        <div class="ca-hud ca-hud-bottom-right small bg-dark bg-opacity-75 text-light px-2 py-1 rounded-2 border border-secondary-subtle" id="{{ prefix }}-zone-stats-hud">
+            <span id="{{ prefix }}-status">{{ trans('Loading video frame...') }}</span>
+        </div>
+
+        <div class="counting-area-loading" id="{{ prefix }}-loading">
+            <div class="spinner-border text-primary" role="status"></div>
+            <span class="ms-2 fw-medium">{{ trans('Loading video frame...') }}</span>
+        </div>
+    </div>
+</div>
