@@ -10,6 +10,7 @@ Automatically detects available hardware (NVIDIA GPU, AMD GPU, Intel GPU/CPU)
 and installs all required dependencies for maximum hardware acceleration.
 """
 
+import json
 import os
 import sys
 import platform
@@ -17,7 +18,6 @@ import subprocess
 import shutil
 import argparse
 from pathlib import Path
-
 from system.utils.hardware import detect_hardware_profile, resolve_pytorch_builds
 import system.utils.ultralytics_home
 
@@ -443,6 +443,263 @@ def install_core_dependencies() -> bool:
     )
 
 
+# --------------------------------------------------------------------------------
+# Extension dependencies
+# --------------------------------------------------------------------------------
+
+EXTENSIONS_DIR = ROOT_DIR / "extensions"
+
+
+def discover_extension_dependencies() -> list[dict]:
+    """
+    Discover extensions declaring Python dependencies in manifest.json.
+
+    Dependency paths are relative to the extension directory.
+    Paths escaping the extension directory are rejected.
+    """
+    extensions = []
+
+    if not EXTENSIONS_DIR.is_dir():
+        return extensions
+
+    for extension_dir in sorted(EXTENSIONS_DIR.iterdir()):
+        if not extension_dir.is_dir() or extension_dir.name.startswith("_"):
+            continue
+
+        manifest_path = extension_dir / "manifest.json"
+
+        if not manifest_path.is_file():
+            continue
+
+        try:
+            with manifest_path.open("r", encoding="utf-8") as file:
+                manifest = json.load(file)
+
+            extension_id = manifest.get("id")
+
+            if extension_id != extension_dir.name:
+                pr_warn(
+                    f"Extension '{extension_dir.name}': "
+                    "manifest ID does not match directory name. Skipping."
+                )
+                continue
+
+            dependencies = manifest.get("dependencies", {})
+
+            if not isinstance(dependencies, dict):
+                pr_warn(f"Invalid dependencies declaration in {manifest_path}")
+                continue
+
+            requirements = dependencies.get("python")
+
+            # No Python dependencies declared.
+            if not requirements:
+                continue
+
+            if not isinstance(requirements, str):
+                pr_warn(
+                    f"Invalid Python dependencies declaration "
+                    f"for '{extension_id}'. Expected a relative path."
+                )
+                continue
+
+            # Prevent paths escaping the extension directory.
+            extension_root = extension_dir.resolve()
+            requirements_path = (extension_dir / requirements).resolve()
+
+            if not requirements_path.is_relative_to(extension_root):
+                pr_warn(
+                    f"Unsafe requirements path for '{extension_id}'. Skipping."
+                )
+                continue
+
+            if not requirements_path.is_file():
+                pr_warn(
+                    f"Requirements file not found for '{extension_id}': "
+                    f"{requirements}"
+                )
+                continue
+
+            # Ignore empty files and comment-only requirements.
+            content = requirements_path.read_text(
+                encoding="utf-8"
+            ).strip()
+
+            if not any(
+                    line.strip() and not line.strip().startswith("#")
+                    for line in content.splitlines()
+            ):
+                continue
+
+            optional = dependencies.get("optional", True)
+
+            if not isinstance(optional, bool):
+                pr_warn(
+                    f"Invalid 'optional' value for '{extension_id}'. Skipping."
+                )
+                continue
+
+            extensions.append({
+                "id": extension_id,
+                "name": manifest.get("name", extension_id),
+                "version": manifest.get("version", ""),
+                "description": manifest.get("description", ""),
+                "requirements": requirements_path,
+                "optional": optional,
+            })
+
+        except (json.JSONDecodeError, OSError, TypeError) as exc:
+            pr_warn(
+                f"Cannot read extension '{extension_dir.name}': {exc}"
+            )
+
+    return extensions
+
+
+def install_extension_dependencies(extension: dict) -> bool:
+    """Install Python dependencies declared by an extension."""
+    requirements = extension["requirements"]
+
+    pr_info(f"Installing dependencies for {extension['name']}...")
+
+    success = run_pip(
+        ["install", "-r", str(requirements)],
+        f"Installing {extension['id']} requirements",
+    )
+
+    if success:
+        pr_ok(f"{extension['name']}: dependencies installed.")
+    else:
+        pr_warn(f"{extension['name']}: dependency installation failed.")
+
+    return success
+
+
+def install_extensions_dependencies(install_all: bool = False) -> None:
+    """
+    Offer installation of dependencies declared in extension manifests.
+
+    Failures do not affect Core installation.
+    """
+    extensions = discover_extension_dependencies()
+
+    if not extensions:
+        pr_info("No extension dependencies declared.")
+        return
+
+    print()
+    pr("============================================================", Colors.CYAN, bold=True)
+    pr("          EXTENSION DEPENDENCIES", Colors.CYAN, bold=True)
+    pr("============================================================", Colors.CYAN, bold=True)
+
+    pr_info(f"Found {len(extensions)} extension(s) with Python dependencies:")
+
+    for index, extension in enumerate(extensions, start=1):
+        version = (
+            f" v{extension['version']}"
+            if extension["version"]
+            else ""
+        )
+
+        pr(f"  {index}. {extension['name']}{version}", Colors.BOLD)
+
+        if extension["description"]:
+            pr(f"     {extension['description']}", Colors.BLUE)
+
+        pr(f"     Requirements: {extension['requirements'].name}", Colors.BLUE)
+
+    if install_all:
+        selected = extensions
+    elif not sys.stdin or not sys.stdin.isatty():
+        pr_info(
+            "Non-interactive mode. Skipping extension dependencies. "
+            "Use --with-extensions to install them."
+        )
+        return
+    else:
+        print()
+        pr("Install extension dependencies?", Colors.YELLOW, bold=True)
+        pr("  [A] Install all")
+        pr("  [S] Select extensions")
+        pr("  [N] Skip")
+        print()
+
+        try:
+            choice = input("Your choice [A/S/N]: ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            pr_info("Extension dependencies skipped.")
+            return
+
+        if choice in ("", "n", "no"):
+            pr_info("Skipping extension dependencies.")
+            return
+
+        if choice in ("a", "all", "y", "yes"):
+            selected = extensions
+
+        elif choice in ("s", "select"):
+            print()
+
+            for index, extension in enumerate(extensions, start=1):
+                pr(f"  [{index}] {extension['name']}", Colors.CYAN)
+
+            try:
+                raw = input("Select numbers separated by commas: ").strip()
+                indexes = {
+                    int(item.strip())
+                    for item in raw.split(",")
+                    if item.strip()
+                }
+
+                if any(index < 1 or index > len(extensions) for index in indexes):
+                    raise ValueError("Selection contains an invalid number.")
+
+            except (ValueError, EOFError, KeyboardInterrupt) as exc:
+                pr_warn(f"Invalid selection: {exc}")
+                return
+
+            selected = [
+                extension
+                for index, extension in enumerate(extensions, start=1)
+                if index in indexes
+            ]
+
+        else:
+            pr_warn("Unknown choice. Skipping extension dependencies.")
+            return
+
+    if not selected:
+        pr_info("No extensions selected.")
+        return
+
+    results = []
+
+    for extension in selected:
+        print()
+        success = install_extension_dependencies(extension)
+        results.append((extension, success))
+
+    print()
+    pr("============================================================", Colors.CYAN, bold=True)
+    pr("          EXTENSION INSTALLATION SUMMARY", Colors.CYAN, bold=True)
+    pr("============================================================", Colors.CYAN, bold=True)
+
+    for extension, success in results:
+        if success:
+            pr_ok(f"{extension['name']}: installed")
+        else:
+            pr_warn(f"{extension['name']}: failed")
+
+    failed = sum(not success for _, success in results)
+
+    if failed:
+        pr_warn(
+            f"{failed} extension(s) failed. "
+            "CVCounter Core installation will continue."
+        )
+
+
 def install_ultralytics() -> bool:
     """Install Ultralytics YOLO for detection, annotation, and training."""
     if not REQUIREMENTS_ULTRALYTICS.exists():
@@ -697,6 +954,11 @@ def main():
         help="Install optional PyTorch and Ultralytics support for .pt models/training",
     )
     parser.add_argument(
+        "--with-extensions",
+        action="store_true",
+        help="Install dependencies for all extensions without prompting",
+    )
+    parser.add_argument(
         "--provider",
         action="append",
         choices=("onnxruntime", "openvino", "opencv", "pytorch", "ultralytics"),
@@ -778,18 +1040,24 @@ def main():
             "Skipping optional ONNX Runtime/OpenVINO installation "
             "(use --with-inference or --provider onnxruntime/openvino)"
         )
-    if require_openvino and not (
-            args.with_inference and hw["profile"] == "intel_openvino"
-    ):
+
+    if require_openvino and not (args.with_inference and hw["profile"] == "intel_openvino"):
         inference_ok = install_openvino() and inference_ok
     if "opencv" in selected_providers:
         pr_info("OpenCV DNN is included with Core; no additional provider package is needed.")
     core_ok = install_core_dependencies()
+
     ultralytics_ok = True
     if require_ultralytics and pytorch_ok:
         ultralytics_ok = install_ultralytics()
     elif require_ultralytics:
         ultralytics_ok = False
+
+    # Install optional extension dependencies.
+    # Extension failures must not break Core installation.
+    install_extensions_dependencies(
+        install_all=args.with_extensions
+    )
 
     # Step 6: Setup configuration and storage directories
     pr_step(6, 6, "Configuring project settings and storage directories")

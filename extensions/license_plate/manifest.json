@@ -14,6 +14,10 @@
     "frame_delivery": "latest",
     "description": "Recognizes vehicle registration plates from frames supplied by CVCounter.",
     "author": "Aleksandr Kireev",
+    "dependencies": {
+        "python": "requirements.txt",
+        "optional": true
+    },
     "settings_schema": {
         "tabs": [
             {
