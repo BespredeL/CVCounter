@@ -27,6 +27,25 @@ class _Subscription:
     dropped: int = 0
 
 
+def _queue_has_room(target: Any) -> bool:
+    """
+    Return whether a subscriber queue can take another frame without removing one.
+
+    Args:
+        target: Thread or process queue created for an extension.
+
+    Returns:
+        False when the queue reports that it is full.
+    """
+    full = getattr(target, "full", None)
+    if not callable(full):
+        return True
+    try:
+        return not full()
+    except (NotImplementedError, OSError, ValueError):
+        return True
+
+
 class FrameBroker:
     """
     Fan out frame snapshots asynchronously through bounded extension queues.
@@ -199,6 +218,9 @@ class FrameBroker:
                             continue
                         if subscription.max_fps and now - subscription.last_sent < 1.0 / subscription.max_fps:
                             continue
+                        if not _queue_has_room(subscription.frames):
+                            subscription.dropped += 1
+                            continue
                         subscription.last_sent = now
                         eligible.append(subscription)
                     if eligible:
@@ -223,16 +245,12 @@ class FrameBroker:
                     metadata=metadata,
                 )
                 for subscription in eligible:
-                    target = subscription.frames
-                    if subscription.policy is FrameDeliveryPolicy.LATEST:
-                        while True:
-                            try:
-                                target.get_nowait()
-                                subscription.dropped += 1
-                            except (queue.Empty, EOFError, OSError, ValueError):
-                                break
+                    # A latest-frame queue already holds one unread snapshot. Taking it
+                    # back here would unpickle that frame inside the web process and
+                    # stall video and the interface. Leave it for the worker and drop
+                    # the newer copy until the queue has room.
                     try:
-                        target.put_nowait(packet)
+                        subscription.frames.put_nowait(packet)
                         subscription.delivered += 1
                     except (queue.Full, OSError, ValueError):
                         subscription.dropped += 1

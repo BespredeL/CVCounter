@@ -124,7 +124,10 @@ class MjpegBroadcaster:
 
     def maybe_encode(self, frame: np.ndarray) -> None:
         """
-        Encode MJPEG only when the stream interval has elapsed.
+        Offer a preview frame to the encoder.
+
+        A configured video_fps caps how often frames are queued. With no cap the
+        preview follows every frame the counter already chose to process.
 
         Args:
             frame (numpy.ndarray): The frame to process.
@@ -133,7 +136,7 @@ class MjpegBroadcaster:
             None
         """
         now = time.monotonic()
-        if now - self._last_encode_time < self.encode_interval():
+        if self.settings.video_fps > 0 and now - self._last_encode_time < self.encode_interval():
             return
 
         self._ensure_encode_worker()
