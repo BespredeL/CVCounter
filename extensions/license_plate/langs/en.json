@@ -19,5 +19,10 @@
     "Recognize plates on this camera": "Recognize plates on this camera",
     "Vehicle plate number": "Vehicle plate number",
     "Recognition zone": "Recognition zone",
-    "Area where license plates are recognized. Leave empty to use the entire frame.": "Area where license plates are recognized. Leave empty to use the entire frame."
+    "Area where license plates are recognized. Leave empty to use the entire frame.": "Area where license plates are recognized. Leave empty to use the entire frame.",
+    "Plate validation pattern": "Plate validation pattern",
+    "Regular expression applied to the full normalized plate (uppercase letters and digits only), e.g. [A-Z]\\d{3}[A-Z]{2}\\d{2,3}. Leave empty to disable validation.": "Regular expression applied to the full normalized plate (uppercase letters and digits only), e.g. [A-Z]\\d{3}[A-Z]{2}\\d{2,3}. Leave empty to disable validation.",
+    "Regular expression applied to the full normalized plate on this camera. Leave empty to use the extension-wide pattern.": "Regular expression applied to the full normalized plate on this camera. Leave empty to use the extension-wide pattern.",
+    "Lock plate field": "Lock plate field",
+    "Unlock plate field": "Unlock plate field"
 }

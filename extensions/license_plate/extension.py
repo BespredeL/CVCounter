@@ -6,7 +6,9 @@
 """Process-isolated FastALPR extension for CVCounter."""
 from __future__ import annotations
 
+import logging
 import queue
+import re
 import time
 from collections.abc import Callable
 from typing import Any
@@ -22,6 +24,8 @@ from system.utils.recognition_zone import (
     parse_normalized_zone,
     point_in_polygon,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def normalize_plate_text(value: str) -> str:
@@ -61,6 +65,8 @@ class LicensePlateExtension:
         self._processed_frames: dict[str, int] = {}
         self._process_fps = 1.0
         self._last_detection_at: dict[str, float] = {}
+        self._plate_validation_pattern = ""
+        self._pattern_cache: dict[str, re.Pattern[str] | None] = {}
 
     def initialize(self, context: ExtensionContext) -> None:
         """
@@ -78,6 +84,8 @@ class LicensePlateExtension:
         self._min_ocr_confidence = min(1.0, max(0.0, float(settings.get("min_ocr_confidence", 0.25))))
         self._detect_every_n_frames = max(1, min(30, int(settings.get("detect_every_n_frames", 1))))
         self._process_fps = max(1.0, min(30.0, float(settings.get("process_fps", 1))))
+        self._plate_validation_pattern = str(settings.get("plate_validation_pattern") or "").strip()
+        self._pattern_cache.clear()
 
         if self.backend is None:
             self.backend = FastALPRBackend(
@@ -124,6 +132,29 @@ class LicensePlateExtension:
                     "error": f"{type(exc).__name__}: {exc}",
                 })
 
+    def _compiled_pattern(self, pattern: str) -> re.Pattern[str] | None:
+        """
+        Compile a plate validation pattern, caching the result.
+
+        An empty or invalid pattern disables validation.
+
+        Args:
+            pattern: The raw pattern string.
+
+        Returns:
+            The compiled regex, or None when validation is disabled.
+        """
+        pattern = str(pattern or "").strip()
+        if not pattern:
+            return None
+        if pattern not in self._pattern_cache:
+            try:
+                self._pattern_cache[pattern] = re.compile(pattern)
+            except re.error as exc:
+                logger.warning("Invalid plate validation pattern %r: %s", pattern, exc)
+                self._pattern_cache[pattern] = None
+        return self._pattern_cache[pattern]
+
     def process_packet(self, packet: FramePacket, emit: Callable[[dict[str, Any]], None]) -> int:
         """
         Process a packet of frames.
@@ -157,6 +188,8 @@ class LicensePlateExtension:
 
         height, width = frame.shape[:2]
         min_width = max(1, int(camera_settings.get("min_plate_width", 80)))
+        camera_pattern = str(camera_settings.get("plate_validation_pattern") or "").strip()
+        validation_regex = self._compiled_pattern(camera_pattern or self._plate_validation_pattern)
         try:
             normalized_zone = parse_normalized_zone(camera_settings.get("recognition_zone"))
         except ZoneValidationError:
@@ -203,6 +236,8 @@ class LicensePlateExtension:
             ocr_confidence = float(result.get("ocr_confidence", 0.0))
             detector_confidence = float(result.get("detector_confidence", 0.0))
             if len(plate) < 4 or ocr_confidence < self._min_ocr_confidence:
+                continue
+            if validation_regex is not None and validation_regex.fullmatch(plate) is None:
                 continue
 
             now = self._clock()

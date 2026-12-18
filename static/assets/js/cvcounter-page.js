@@ -155,6 +155,7 @@ const CounterPage = {
             })
             .then((data) => {
                 this.applyCounts(data);
+                document.dispatchEvent(new CustomEvent("counter:saved"));
             })
             .catch((err) => {
                 console.error("saveCount failed:", err);
@@ -185,6 +186,7 @@ const CounterPage = {
                         el.selectedIndex = 0;
                     }
                 });
+                document.dispatchEvent(new CustomEvent("counter:reset"));
             })
             .catch((err) => {
                 console.error("resetCount failed:", err);
@@ -215,6 +217,7 @@ const CounterPage = {
             })
             .then((data) => {
                 this.applyCounts(data);
+                document.dispatchEvent(new CustomEvent("counter:new-batch"));
             })
             .catch((err) => {
                 console.error("resetCountCurrent failed:", err);

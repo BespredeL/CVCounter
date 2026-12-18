@@ -111,6 +111,15 @@
                 "help": "Maximum source frames sampled per second by the ANPR worker. Lower values reduce CPU/GPU usage."
             },
             {
+                "key": "plate_validation_pattern",
+                "label": "Plate validation pattern",
+                "type": "text",
+                "scope": "extension",
+                "tab": "license_plates",
+                "default": "",
+                "help": "Regular expression applied to the full normalized plate (uppercase letters and digits only), e.g. [A-Z]\\d{3}[A-Z]{2}\\d{2,3}. Leave empty to disable validation."
+            },
+            {
                 "key": "enabled",
                 "label": "Recognize plates on this camera",
                 "type": "checkbox",
@@ -127,6 +136,15 @@
                 "default": 80,
                 "min": 16,
                 "max": 2000
+            },
+            {
+                "key": "plate_validation_pattern",
+                "label": "Plate validation pattern",
+                "type": "text",
+                "scope": "camera",
+                "tab": "camera",
+                "default": "",
+                "help": "Regular expression applied to the full normalized plate on this camera. Leave empty to use the extension-wide pattern."
             },
             {
                 "key": "recognition_zone",

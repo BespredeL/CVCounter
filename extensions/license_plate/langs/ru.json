@@ -19,5 +19,10 @@
     "Recognize plates on this camera": "Распознавать номера на этой камере",
     "Vehicle plate number": "Номер автомобиля",
     "Recognition zone": "Зона распознавания",
-    "Area where license plates are recognized. Leave empty to use the entire frame.": "Область, в которой распознаются номерные знаки. Оставьте пустой, чтобы использовать весь кадр."
+    "Area where license plates are recognized. Leave empty to use the entire frame.": "Область, в которой распознаются номерные знаки. Оставьте пустой, чтобы использовать весь кадр.",
+    "Plate validation pattern": "Шаблон валидации номера",
+    "Regular expression applied to the full normalized plate (uppercase letters and digits only), e.g. [A-Z]\\d{3}[A-Z]{2}\\d{2,3}. Leave empty to disable validation.": "Регулярное выражение, применяемое ко всему нормализованному номеру (только заглавные буквы и цифры), например [A-Z]\\d{3}[A-Z]{2}\\d{2,3}. Оставьте пустым, чтобы отключить валидацию.",
+    "Regular expression applied to the full normalized plate on this camera. Leave empty to use the extension-wide pattern.": "Регулярное выражение, применяемое ко всему нормализованному номеру на этой камере. Оставьте пустым, чтобы использовать общий шаблон расширения.",
+    "Lock plate field": "Заблокировать поле номера",
+    "Unlock plate field": "Разблокировать поле номера"
 }

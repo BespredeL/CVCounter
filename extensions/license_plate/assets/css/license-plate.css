@@ -9,7 +9,31 @@
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
+
 [data-extension-field^="license_plate."][data-autofilled="true"] {
     border-color: var(--bs-success);
     box-shadow: 0 0 0 .15rem rgba(var(--bs-success-rgb), .12);
+}
+
+.license-plate-lock-btn {
+    min-width: 2.5rem;
+}
+
+.license-plate-lock-icon {
+    display: none;
+}
+
+.license-plate-field[data-extension-locked="true"] .license-plate-lock-icon--locked,
+.license-plate-field:not([data-extension-locked="true"]) .license-plate-lock-icon--unlocked {
+    display: inline-block;
+}
+
+.license-plate-field[data-extension-locked="true"] .license-plate-lock-btn {
+    background-color: var(--bs-danger);
+    border-color: var(--bs-danger);
+    color: var(--bs-body-color);
+}
+
+.license-plate-field[data-extension-locked="true"] [data-extension-field^="license_plate."] {
+    background-color: var(--bs-secondary-bg);
 }

@@ -242,6 +242,9 @@ When the worker emits an event with type plate_recognized, camera_id gate_1, and
 extension.plate_recognized to that camera's counter. source selects the payload property. The core filters by camera ID and
 declared event. This is an autofill aid; the operator can edit the value before saving.
 
+After a successful Save, Reset, or New batch request, the counter page dispatches `counter:saved`, `counter:reset`, or
+`counter:new-batch` DOM events on `document` so extension scripts can reset their field state.
+
 ## Events
 
 Worker emit events must be JSON-compatible dictionaries. The type becomes the suffix of the core event name:
