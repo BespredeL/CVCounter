@@ -51,11 +51,14 @@ Take a look at CVCounter in action and explore its main features in this video.
   configures the environment.
 - 🛠️ **Runtime Management:** Hardware acceleration diagnostics and one-click installation of missing inference libraries
   directly from the UI.
+- 🧩 **Extensions:** Optional trusted Python workers that consume frames from the existing camera pipeline, emit events,
+  add settings and counter-form fields, and ship their own UI. Enabled extensions start with the application. The
+  bundled license-plate extension is the reference implementation. Read more: [`docs/extensions.md`](docs/extensions.md).
 - 🔌 **REST API v1:** Full programmatic interface for integrations with CRM, ERP, Telegram bots, and external systems (
-  API key authentication, access roles, counter controls, report queries, and camera snapshots). Read more: [
-  `docs/api.md`](docs/api.md).
-- 🔐 **Web Interface:** User authentication, visual zone editor, dynamic batch form fields, event logs, and real-time
-  system diagnostics.
+  API key authentication, access roles, counter controls, report queries, camera snapshots, and extension lifecycle).
+  Read more: [`docs/api.md`](docs/api.md).
+- 🔐 **Web Interface:** User authentication, visual zone editor, dynamic batch form fields, event logs, extension
+  settings, and real-time system diagnostics.
 
 > [!TIP]
 > **Anonymous Telemetry:**  
@@ -70,7 +73,7 @@ Take a look at CVCounter in action and explore its main features in this video.
 
 - 🏭 **Manufacturing & Logistics:** Counting products on conveyor belts, monitoring crates and pallets.
 - 🏬 **Retail & Malls:** Customer counting, queue monitoring, and foot-traffic analytics.
-- 🚗 **Traffic & Parking:** Vehicle counting and flow analysis.
+- 🚗 **Traffic & Parking:** Vehicle counting, flow analysis, and license-plate recognition through an extension.
 - 🛡️ **Security & Surveillance:** Perimeter crossing and restricted area monitoring.
 
 ---
@@ -91,6 +94,8 @@ flowchart LR
 3. **Tracking:** Persistent ID assignment across frames to prevent double-counting.
 4. **Zone Monitoring:** Triggering counts when an object enters any defined polygonal zone.
 5. **Reporting & Persistence:** Live counter updates, per-class breakdown, and database persistence.
+6. **Extensions:** Enabled extensions receive copies of those frames, run their own worker, and can fill counter fields
+   from events (for example a recognized plate). Counting does not wait on the extension.
 
 ---
 
@@ -214,20 +219,21 @@ docker compose -f docker-compose.core.yml up --build
 
 The web interface is optimized for operators on desktop screens and tablets:
 
-1. **Primary Counter View (`/counters/<label>`)** — Live video stream with overlaid detection boxes, counting zones,
+1. **Primary Counter View (`/counter/<location>`)** — Live video stream with overlaid detection boxes, counting zones,
    real-time counters, defect/correction inputs, and batch controls.
-2. **Text-Only View (`/counters/<label>/text`)** — Lightweight screen displaying only counters to conserve bandwidth and
+2. **Text-Only View (`/counter/<location>/text`)** — Lightweight screen displaying only counters to conserve bandwidth and
    reduce client load.
-3. **Multi-Camera Grid (`/counters/multi/text`)** — Unified summary view for monitoring all counters on a single screen.
+3. **Multi-Camera Grid (`/counter_multi/text`)** — Unified summary view for monitoring all counters on a single screen.
 4. **Datasets (`/datasets`)** — Frame capture, dataset annotation (boxes/polygons), and YOLO model training directly
    from your browser.
 5. **Reports (`/reports`)** — Searchable count history, recorded event clips and snapshots, with A4 print and export
    options.
+6. **System Information (`/system_info`)** — Runtime diagnostics, including the status of discovered extensions.
 
 > [!TIP]
 > **Operator Kiosk Mode:**  
 > To prevent operators from closing the browser or navigating away:  
-> `google-chrome --kiosk --start-fullscreen http://localhost:8080/counters/ExampleCam`
+> `google-chrome --kiosk --start-fullscreen http://localhost:8080/counter/ExampleCam`
 
 > **Performance Reference:**  
 > On a modest setup (AMD Ryzen 5 3600, NVIDIA GTX 1050 Ti 4GB), the system smoothly handles 5–6 concurrent live video
@@ -255,6 +261,29 @@ python train.py train --config my-dataset --provider ultralytics --epochs 100 --
 python train.py train --config my-dataset --provider torchvision --epochs 20
 python train.py export --config my-dataset --export onnx
 ```
+
+---
+
+## 🧩 Extensions
+
+Extensions are optional components that run beside the counting pipeline. The core keeps the camera connection. An
+extension reads frame copies from an internal broker, emits JSON events, and can add settings, counter-form fields, CSS,
+JavaScript, and its own HTTP routes under `/extensions/<id>`.
+
+Enable an extension with `extensions.<id>.enabled: true` in `config/config.json` or from the settings UI. CVCounter
+starts enabled extensions when the application starts, and again when a counter starts. Stop, start, and restart are
+also available through the REST API. Runtime status is on **System Information** (`/system_info`).
+
+The repository includes a license-plate extension at `extensions/license_plate/`. Its Python packages are not part of
+the core install:
+
+```bash
+pip install -r extensions/license_plate/requirements.txt
+```
+
+The CPU backend uses `fast-alpr[onnx]`. GPU inference needs a compatible ONNX Runtime GPU build and `fast-alpr[onnx-gpu]`.
+
+Development and operations guide: [`docs/extensions.md`](docs/extensions.md).
 
 ---
 
@@ -383,6 +412,8 @@ Sample configuration structure:
 
 - Project Website: [https://cvcounter.createdby.ru](https://cvcounter.createdby.ru)
 - Documentation (Wiki EN): [docs/wiki.md](docs/wiki.md)
+- Extensions: [docs/extensions.md](docs/extensions.md)
+- REST API v1: [docs/api.md](docs/api.md)
 - Multi-Architecture Platform Guide: [docs/multi_architecture_guide.md](docs/multi_architecture_guide.md)
 - Telemetry API Docs: [docs/telemetry_api.md](docs/telemetry_api.md)
 - Inference

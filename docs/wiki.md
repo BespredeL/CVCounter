@@ -22,8 +22,9 @@ Welcome to the comprehensive technical documentation for **CVCounter**!
 8. [REST API Reference](#-rest-api-reference)
 9. [Authentication & Security](#-authentication--security)
 10. [Real-Time Events (Socket.IO)](#-real-time-events-socketio)
-11. [Frequently Asked Questions (FAQ)](#-frequently-asked-questions-faq)
-12. [Contributing & License](#-contributing--license)
+11. [Extensions](#-extensions)
+12. [Frequently Asked Questions (FAQ)](#-frequently-asked-questions-faq)
+13. [Contributing & License](#-contributing--license)
 
 ---
 
@@ -55,6 +56,8 @@ installations: operators interact with the system via standard web browsers acro
   CUDA, AMD DirectML, Intel Arc / OpenVINO).
 - 🛠️ **AI Runtimes Center:** In-app inspection and automated installation of missing inference libraries (CUDA,
   TensorRT, OpenVINO).
+- 🧩 **Extensions:** Optional trusted workers that consume frames from the existing pipeline, emit events, and add
+  settings or counter fields. Enabled extensions start with the application. Guide: [`extensions.md`](extensions.md).
 - 🔐 **Security:** Session authentication, administrative protection for settings and datasets, and scrypt password
   hashing.
 
@@ -99,9 +102,9 @@ CVCounter/
 │   ├── main.py                 # Dashboard, authentication (/login, /logout), help
 │   ├── counters.py             # Counter screens, MJPEG streaming, polygon editor
 │   ├── reports.py              # Reports viewer, saved media playback, A4 PDF print
-│   ├── datasets.py             # Frame capture, annotation, training, and autolabeling
-│   ├── settings/               # Modular settings package (cameras, models, runtimes, logs, API keys)
-│   └── api/                    # REST API v1 (/api/v1/counters, /api/v1/reports, /api/v1/system)
+│   ├── datasets/               # Frame capture, annotation, training, and autolabeling
+│   ├── settings/               # Modular settings package (cameras, models, runtimes, logs, API keys, extension status)
+│   └── api/                    # REST API v1 (counters, reports, system, extensions)
 ├── system/                     # Core Application Layer
 │   ├── app_factory.py          # Application Factory (Flask app & Socket.IO initialization)
 │   ├── runtime.py              # AppRuntime (singleton registry & runtime state container)
@@ -113,7 +116,9 @@ CVCounter/
 │   ├── services/               # Service layer: counter state, event dispatching, count store
 │   ├── datasets/               # Dataset service, sequence leakage validation, YOLO/COCO converters
 │   ├── training/               # TrainingEngine, provider registry (Ultralytics, torchvision), export
+│   ├── extensions/             # Extension manager, frame broker, event bus, settings schema
 │   └── utils/                  # I18n, telemetry, validators, logger, hardware GPU inspection
+├── extensions/                 # Installed extensions (bundled: license_plate)
 ├── static/                     # Static UI assets (CSS, JS, fonts, icons)
 ├── templates/                  # Jinja2 HTML templates
 └── storage/                    # Persistent storage (logs, snapshots, recordings, datasets)
@@ -126,9 +131,9 @@ CVCounter/
 | `main`     | `routes/main.py`     | `/`                         | Dashboard, authentication (`/login`, `/logout`), help (`/page/help`) |
 | `counters` | `routes/counters.py` | `/`                         | Counter screens, MJPEG video, zone editor, batch recording           |
 | `reports`  | `routes/reports.py`  | `/reports`                  | Session histories, captured media viewer, printable A4 layouts       |
-| `datasets` | `routes/datasets.py` | `/datasets`                 | Data preparation, image annotation, model training (*auth*)          |
-| `settings` | `routes/settings/`   | `/settings`, `/system_info` | Camera configuration, AI runtimes, log terminal, models (*auth*)     |
-| `api_v1`   | `routes/api/v1/`     | `/api/v1`                   | Programmatic REST API v1: counter metrics, reports, system health    |
+| `datasets` | `routes/datasets/`   | `/datasets`                 | Data preparation, image annotation, model training (*auth*)          |
+| `settings` | `routes/settings/`   | `/settings`, `/system_info` | Camera configuration, AI runtimes, logs, models, extension status (*auth*) |
+| `api_v1`   | `routes/api/v1/`     | `/api/v1`                   | Programmatic REST API v1: counters, reports, system health, extensions |
 
 ---
 
@@ -500,6 +505,19 @@ Cameras configured under `detections` inherit missing values from `detection_def
 | `recording.path`             | Base directory for recorded video clips (camera subfolder created automatically)  | `"storage/saved_recordings"`                                                                           |
 | `recording.idle_timeout`     | Idle seconds without detections before closing video clip                         | `30`                                                                                                   |
 
+### 9. `extensions.<id>` — Optional extensions
+
+Created when an extension is enabled. See [`extensions.md`](extensions.md).
+
+| Key            | Description                                                                                          |
+|----------------|------------------------------------------------------------------------------------------------------|
+| `enabled`      | When `true`, the worker starts with the application and again when a counter starts                 |
+| `settings`     | Global values declared by `settings_schema` (`scope: extension`)                                     |
+| `frames`       | Broker options: `queue_size` (1–64), `max_fps` (0–120), optional `cameras` list                      |
+
+Per-camera values live at `detections.<location>.extensions.<id>`. Defaults that cameras inherit live at
+`detection_default.extensions.<id>`.
+
 ---
 
 ## 🖥️ Web Interface & Operation Modes
@@ -691,7 +709,7 @@ declare.
 | `POST` | `/settings/api/restart`                      | Restart the web server process                           |
 | `POST` | `/settings/api/shutdown`                     | Shut down the web server process                         |
 
-### Datasets (`routes/datasets.py` — Authentication Required)
+### Datasets (`routes/datasets/` — Authentication Required)
 
 | Method        | URL                                        | Description                                                       |
 |---------------|--------------------------------------------|-------------------------------------------------------------------|
@@ -730,6 +748,16 @@ declare.
 | `DELETE` | `/api/v1/reports/<id>`                 | Delete report record from database                               |
 | `GET`    | `/api/v1/system/health`                | Service health check endpoint                                    |
 | `GET`    | `/api/v1/system/info`                  | System diagnostic details (version, OS, GPU, available runtimes) |
+| `GET`    | `/api/v1/extensions`                   | Discovered extensions and runtime state (`read`)                 |
+| `GET`    | `/api/v1/extensions/<id>`              | One extension, schema error, and frame stats (`read`)            |
+| `GET`    | `/api/v1/extensions/events`            | Recent extension events (`after_id`, `limit` 1–500)              |
+| `GET`    | `/api/v1/extensions/frames/stats`      | Frame delivery and drop counters (`read`)                        |
+| `POST`   | `/api/v1/extensions/<id>/enable`       | Persist enabled state; does not start by itself (`admin`)        |
+| `POST`   | `/api/v1/extensions/<id>/disable`      | Stop and persist disabled state (`admin`)                        |
+| `POST`   | `/api/v1/extensions/<id>/start`        | Start an enabled extension (`admin`, `202`)                      |
+| `POST`   | `/api/v1/extensions/<id>/stop`         | Cooperative stop (`admin`, optional `timeout` 0–60)              |
+| `POST`   | `/api/v1/extensions/<id>/restart`      | Stop and start an enabled extension (`admin`, `202`)             |
+| `GET`    | `/settings/api/extensions/status`      | Session status for the System Information page (no lifecycle)    |
 
 ---
 
@@ -755,6 +783,22 @@ Browser clients receive instant updates via WebSocket/Socket.IO connections:
 | `{location}_count`        | `{total, current, defect, correct, pending_*, by_class: [...]}` | Live count values and class breakdown |
 | `{location}_notification` | `{type: "success"                                               | "warning"                             |"error", message: "..."}` | Operator notifications (saved batch, camera alert) |
 | `counter_status_event`    | `{data: {status: "started"                                      | "paused"                              |"stopped"|"error", location: "..."}}` | Camera stream lifecycle state change |
+| `extension_event`         | Event-bus record (`id`, `name`, `payload`, `source_extension`)  | Extension events pushed to the browser, including counter-field autofill |
+
+---
+
+## 🧩 Extensions
+
+Optional components under `extensions/<id>/`. The core owns the camera. An extension reads frame copies, emits JSON
+events, and can add settings, counter-form fields, static assets, templates, and routes under `/extensions/<id>`.
+
+- Enable with `extensions.<id>.enabled: true`. Startup and counter start launch enabled workers. `POST /start` launches
+  one immediately.
+- Declared settings appear in the settings UI. Status is on `/system_info`.
+- The bundled reference is `extensions/license_plate/` (install `extensions/license_plate/requirements.txt` separately).
+- Python extensions are trusted code, not a sandbox.
+
+Full contract: [`extensions.md`](extensions.md).
 
 ---
 

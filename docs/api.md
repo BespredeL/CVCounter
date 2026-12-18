@@ -25,9 +25,9 @@ API keys can have one of three hierarchical roles:
 
 | Role    | Hierarchy | Allowed Operations                                                                                                 |
 |---------|-----------|--------------------------------------------------------------------------------------------------------------------|
-| `read`  | Level 1   | Read counter metrics, inspect active locations, download JPEG camera snapshots, query reports, view system health. |
+| `read`  | Level 1   | Read counter metrics, inspect locations, download JPEG snapshots, query reports, view system health, and read extension state. |
 | `write` | Level 2   | All `read` capabilities + control counter states (`start`, `stop`, `pause`, `reset`, `save` counts).               |
-| `admin` | Level 3   | All `write` capabilities + delete saved reports and manage API keys.                                               |
+| `admin` | Level 3   | All `write` capabilities + delete saved reports and control extensions (enable, disable, start, stop, restart). API keys are managed in the web settings, not through this API. |
 
 API keys can be generated, viewed (masked), and revoked at any time via the **Settings -> API** panel in the web
 interface, or directly in `config/config.json`.
@@ -85,7 +85,7 @@ Common error codes:
 **Example Request:**
 
 ```bash
-curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/system/health
+curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1:8080/api/v1/system/health
 ```
 
 **Example Response:**
@@ -115,7 +115,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/system/health
 **Example Request:**
 
 ```bash
-curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/system/info
+curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1:8080/api/v1/system/info
 ```
 
 ---
@@ -133,7 +133,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/system/info
 **Example Request:**
 
 ```bash
-curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters
+curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1:8080/api/v1/counters
 ```
 
 **Example Response:**
@@ -181,7 +181,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters
 **Example Request:**
 
 ```bash
-curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters/cam_entrance
+curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1:8080/api/v1/counters/cam_entrance
 ```
 
 ---
@@ -196,7 +196,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters/cam_entrance
 **Example Request:**
 
 ```bash
-curl -X POST -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters/cam_entrance/start
+curl -X POST -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1:8080/api/v1/counters/cam_entrance/start
 ```
 
 ---
@@ -219,7 +219,7 @@ curl -X POST \
   -H "X-API-Key: YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"action": "pause"}' \
-  http://127.0.0.1/api/v1/counters/cam_entrance/pause
+  http://127.0.0.1:8080/api/v1/counters/cam_entrance/pause
 ```
 
 ---
@@ -234,7 +234,7 @@ curl -X POST \
 **Example Request:**
 
 ```bash
-curl -X POST -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters/cam_entrance/reset
+curl -X POST -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1:8080/api/v1/counters/cam_entrance/reset
 ```
 
 ---
@@ -262,7 +262,7 @@ curl -X POST \
   -H "X-API-Key: YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"defect_count": 1, "correct_count": 0}' \
-  http://127.0.0.1/api/v1/counters/cam_entrance/batch/new
+  http://127.0.0.1:8080/api/v1/counters/cam_entrance/batch/new
 ```
 
 **Example Response:**
@@ -311,7 +311,7 @@ curl -X POST \
   -H "X-API-Key: YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"defect_count": 2, "custom_fields": {"operator": "Alex"}}' \
-  http://127.0.0.1/api/v1/counters/cam_entrance/save
+  http://127.0.0.1:8080/api/v1/counters/cam_entrance/save
 ```
 
 ---
@@ -326,7 +326,7 @@ curl -X POST \
 **Example Request:**
 
 ```bash
-curl -X POST -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters/cam_entrance/stop
+curl -X POST -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1:8080/api/v1/counters/cam_entrance/stop
 ```
 
 ---
@@ -346,7 +346,7 @@ curl -X POST -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/counters/cam_e
 
 ```bash
 curl -H "X-API-Key: YOUR_API_KEY" \
-  http://127.0.0.1/api/v1/counters/cam_entrance/snapshot?annotated=true \
+  http://127.0.0.1:8080/api/v1/counters/cam_entrance/snapshot?annotated=true \
   --output snapshot.jpg
 ```
 
@@ -368,7 +368,7 @@ curl -H "X-API-Key: YOUR_API_KEY" \
 **Example Request:**
 
 ```bash
-curl -H "X-API-Key: YOUR_API_KEY" "http://127.0.0.1/api/v1/reports?limit=10&location=cam_entrance"
+curl -H "X-API-Key: YOUR_API_KEY" "http://127.0.0.1:8080/api/v1/reports?limit=10&location=cam_entrance"
 ```
 
 **Example Response:**
@@ -418,7 +418,7 @@ curl -H "X-API-Key: YOUR_API_KEY" "http://127.0.0.1/api/v1/reports?limit=10&loca
 **Example Request:**
 
 ```bash
-curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/reports/15
+curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1:8080/api/v1/reports/15
 ```
 
 ---
@@ -433,5 +433,40 @@ curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/reports/15
 **Example Request:**
 
 ```bash
-curl -X DELETE -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1/api/v1/reports/15
+curl -X DELETE -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1:8080/api/v1/reports/15
 ```
+
+---
+
+### 3.4 Extensions (`/api/v1/extensions`)
+
+Extension lifecycle. `read` can inspect state and events. `admin` can change it. Enable persists
+`extensions.<id>.enabled` and does not start the worker by itself. Enabled extensions start when the application starts
+and when a counter starts. Start and restart return `202`. Stop and restart accept optional JSON `{"timeout": 5}` with
+`timeout` from 0 to 60 seconds. If disable cannot stop the worker in time, the response is `409` and the enabled flag
+stays unchanged.
+
+The default server port is `8080`.
+
+| Method | Path                                | Role  | Purpose                                              |
+|--------|-------------------------------------|-------|------------------------------------------------------|
+| `GET`  | `/api/v1/extensions`                | read  | Discovered extensions and runtime state              |
+| `GET`  | `/api/v1/extensions/{id}`           | read  | Metadata, settings-schema error, frame stats         |
+| `GET`  | `/api/v1/extensions/events`         | read  | Recent events. `after_id` ≥ 0, `limit` 1–500 (default 100) |
+| `GET`  | `/api/v1/extensions/frames/stats`   | read  | Frame delivery and drop counters                     |
+| `POST` | `/api/v1/extensions/{id}/enable`    | admin | Persist enabled state                                |
+| `POST` | `/api/v1/extensions/{id}/disable`   | admin | Stop and persist disabled state                      |
+| `POST` | `/api/v1/extensions/{id}/start`     | admin | Start an enabled extension                           |
+| `POST` | `/api/v1/extensions/{id}/stop`      | admin | Cooperative stop                                     |
+| `POST` | `/api/v1/extensions/{id}/restart`   | admin | Stop and start an enabled extension                  |
+
+**Example Request:**
+
+```bash
+curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1:8080/api/v1/extensions
+curl -X POST -H "X-API-Key: YOUR_ADMIN_KEY" http://127.0.0.1:8080/api/v1/extensions/license_plate/enable
+curl -X POST -H "X-API-Key: YOUR_ADMIN_KEY" http://127.0.0.1:8080/api/v1/extensions/license_plate/start
+```
+
+Development guide: [`extensions.md`](extensions.md). The session-only status used by System Information is
+`GET /settings/api/extensions/status` and is not part of this API.

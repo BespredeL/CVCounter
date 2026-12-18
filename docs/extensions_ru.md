@@ -16,15 +16,20 @@ sandbox-плагинами. Режим process помогает изолиров
 Жизненный цикл:
 
 1. **Discovery** — чтение и проверка манифеста; Python-точка входа не импортируется.
-2. **Enable** — сохранение extensions.<id>.enabled = true; worker не запускается.
-3. **Start** — явный запуск включённого расширения.
+2. **Enable** — сохранение `extensions.<id>.enabled = true`. Сам запрос включения worker не запускает.
+3. **Start** — запуск включённого расширения. CVCounter делает это автоматически для каждого включённого расширения при
+   старте процесса приложения (родительский процесс перезагрузчика Werkzeug пропускается) и повторно при запуске
+   счётчика. `POST /start` — явный запуск.
 4. **Runtime** — получение кадров и/или отправка событий.
-5. **Stop** — запрос кооперативной остановки.
-6. **Disable** — остановка worker и сохранение отключённого состояния. Настройки сохраняются.
+5. **Stop** — кооперативная остановка; расширение остаётся включённым.
+6. **Disable** — остановка worker и сохранение отключённого состояния. Если worker не остановился за таймаут (по
+   умолчанию 5 секунд), запрос возвращает `409`, а флаг включения не меняется. Настройки в обоих случаях сохраняются.
 
-Автоматического запуска расширений при старте приложения нет. Локальные расширения обнаруживаются по extensions/<id>
-/manifest.json. Реестр также поддерживает установленные Python-дистрибутивы с entry point в группе cvcounter.extensions и
-файлом cvcounter_extension.json; для разработки рекомендуется локальная структура в репозитории.
+Локальные расширения обнаруживаются по `extensions/<id>/manifest.json`. Реестр также поддерживает установленные
+Python-дистрибутивы с entry point в группе `cvcounter.extensions` и файлом `cvcounter_extension.json`; для разработки
+рекомендуется локальная структура в репозитории. Поля схемы рисуются на странице настроек. **Сведения о системе**
+(`/system_info`) показывают состояние через сессионный `GET /settings/api/extensions/status`: этот запрос не запускает и
+не останавливает worker.
 
 ## Структура расширения
 
@@ -173,7 +178,8 @@ BGR-массив frame (только для чтения), frame_type (сейч�
 ## Схема настроек
 
 Объявляйте settings_schema.tabs, settings_schema.fields и при необходимости settings_schema.counter_fields.
-Поддерживаемые типы: text, textarea, number, integer, range, checkbox, select.
+Поддерживаемые типы: text, textarea, number, integer, range, checkbox, select и zone. Значение `zone` — нормализованный
+полигон (расширение номеров использует его как зону распознавания). Некорректная геометрия отклоняется.
 
 Области действия и хранение:
 
@@ -335,15 +341,17 @@ Blueprint расширения монтируется при запуске пр
 1. Поместите расширение в extensions/<id>/; имя каталога и ID в манифесте должны совпадать.
 2. Установите зависимости в Python-окружение CVCounter: pip install -r extensions/<id>/requirements.txt.
 3. Перезапустите CVCounter для обновления обнаружения и загрузчиков шаблонов.
-4. Проверьте GET /api/v1/extensions, включите расширение и явно запустите его.
+4. Проверьте `GET /api/v1/extensions` и включите расширение. Оно запустится при следующем старте приложения и при запуске
+   счётчика. `POST /api/v1/extensions/{id}/start` нужен, если запустить его нужно сразу, без этих событий.
 
 Эталонной реализацией служит встроенное расширение распознавания номеров (`extensions/license_plate/`). Его зависимости устанавливаются командой:
 `pip install -r extensions/license_plate/requirements.txt`.
 CPU-backend использует `fast-alpr[onnx]`; GPU требует совместимые ONNX Runtime GPU и `fast-alpr[onnx-gpu]`.
 
-Enable сохраняет разрешение; Start запускает; Stop оставляет расширение включённым; Disable останавливает и сохраняет
-отключённое состояние. Настройки сохраняются. Изменения Python-кода, зависимостей, манифеста или шаблонов требуют
-перезапуска приложения. Изменения настроек работающего worker обычно требуют Stop/Start для пересоздания контекста.
+Enable сохраняет разрешение. Включённое расширение запускается при старте приложения и при запуске счётчика; Start
+запускает его сразу. Stop оставляет расширение включённым. Disable останавливает его и сохраняет отключённое состояние,
+если остановка не превысила таймаут. Настройки сохраняются. Изменения Python-кода, зависимостей, манифеста или шаблонов
+требуют перезапуска приложения. Изменения настроек работающего worker обычно требуют Stop/Start для пересоздания контекста.
 
 ## REST API
 
@@ -363,13 +371,13 @@ Enable сохраняет разрешение; Start запускает; Stop �
 
 Примеры:
 
-    curl -H "X-API-Key: YOUR_READ_OR_ADMIN_KEY" http://127.0.0.1:5000/api/v1/extensions
-    curl -X POST -H "X-API-Key: YOUR_ADMIN_KEY" http://127.0.0.1:5000/api/v1/extensions/example/enable
-    curl -X POST -H "X-API-Key: YOUR_ADMIN_KEY" http://127.0.0.1:5000/api/v1/extensions/example/start
-    curl -X POST -H "X-API-Key: YOUR_ADMIN_KEY" http://127.0.0.1:5000/api/v1/extensions/example/stop
-    curl -X POST -H "X-API-Key: YOUR_ADMIN_KEY" http://127.0.0.1:5000/api/v1/extensions/example/disable
-    curl -H "X-API-Key: YOUR_READ_OR_ADMIN_KEY" "http://127.0.0.1:5000/api/v1/extensions/events?after_id=0&limit=100"
-    curl -H "X-API-Key: YOUR_READ_OR_ADMIN_KEY" http://127.0.0.1:5000/api/v1/extensions/frames/stats
+    curl -H "X-API-Key: YOUR_READ_OR_ADMIN_KEY" http://127.0.0.1:8080/api/v1/extensions
+    curl -X POST -H "X-API-Key: YOUR_ADMIN_KEY" http://127.0.0.1:8080/api/v1/extensions/example/enable
+    curl -X POST -H "X-API-Key: YOUR_ADMIN_KEY" http://127.0.0.1:8080/api/v1/extensions/example/start
+    curl -X POST -H "X-API-Key: YOUR_ADMIN_KEY" http://127.0.0.1:8080/api/v1/extensions/example/stop
+    curl -X POST -H "X-API-Key: YOUR_ADMIN_KEY" http://127.0.0.1:8080/api/v1/extensions/example/disable
+    curl -H "X-API-Key: YOUR_READ_OR_ADMIN_KEY" "http://127.0.0.1:8080/api/v1/extensions/events?after_id=0&limit=100"
+    curl -H "X-API-Key: YOUR_READ_OR_ADMIN_KEY" http://127.0.0.1:8080/api/v1/extensions/frames/stats
 
 Для событий используются after_id (неотрицательное целое) и limit (1–500, по умолчанию 100). Stop/Restart принимают
 необязательное JSON {"timeout":5}; время ожидания — от 0 до 60 секунд.
@@ -382,7 +390,7 @@ Enable сохраняет разрешение; Start запускает; Stop �
 |------------------------|-------------------------------------------------------------------------------------------|
 | Расширение не найдено      | JSON манифеста, совпадение каталога и ID, версию API, логи обнаружения, дублирующиеся ID. |
 | Не включается          | Схему настроек и типы значений конфигурации.                                              |
-| Включён, но остановлен | Запустите явно; проверьте состояние и события worker.                                     |
+| Включён, но остановлен | Убедитесь, что старт прошёл в рабочем процессе, затем запустите явно или запустите счётчик; проверьте состояние и события worker. |
 | Worker завершается     | Точку входа, импорты, зависимости, traceback.                                             |
 | Нет кадров             | Frame-capability, состояние worker, активность камеры, allow-list и включение для камеры. |
 | UI не отображается     | Включение расширения, декларацию, placement, путь, перезапуск приложения.                     |

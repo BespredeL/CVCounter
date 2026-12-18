@@ -16,15 +16,19 @@ helps isolate failures and blocking workloads but does not restrict OS permissio
 Lifecycle:
 
 1. **Discovery** reads and validates manifests; it does not import the Python entry point.
-2. **Enable** persists extensions.<id>.enabled = true; it does not start the worker.
-3. **Start** explicitly launches an enabled extension.
+2. **Enable** persists `extensions.<id>.enabled = true`. The enable request itself does not start the worker.
+3. **Start** launches an enabled extension. CVCounter does this automatically for every enabled extension when the
+   application process starts (the Werkzeug reloader parent is skipped) and again when a counter starts. `POST /start`
+   is the explicit control.
 4. **Runtime** consumes frames and/or emits events.
-5. **Stop** requests cooperative shutdown.
-6. **Disable** stops the worker and persists the disabled state. Settings are retained.
+5. **Stop** requests cooperative shutdown and leaves the extension enabled.
+6. **Disable** stops the worker and persists the disabled state. If the worker does not stop within the timeout (5
+   seconds by default), the request returns `409` and the enabled flag is left unchanged. Settings are retained either way.
 
-Extensions are not automatically started at application startup. Local extensions are discovered from extensions/<id>
-/manifest.json. Installed distributions can also register an entry point in group cvcounter.extensions and ship
-cvcounter_extension.json; local extensions are the recommended development path.
+Local extensions are discovered from `extensions/<id>/manifest.json`. Installed distributions can also register an entry
+point in group `cvcounter.extensions` and ship `cvcounter_extension.json`; local extensions are the recommended
+development path. The settings UI renders declared fields. **System Information** (`/system_info`) shows runtime status
+through the session endpoint `GET /settings/api/extensions/status`, which does not start or stop workers.
 
 ## Extension layout
 
@@ -172,7 +176,8 @@ If `frames.max_fps` is omitted, the broker falls back to extension setting `proc
 ## Settings schema
 
 Declare settings_schema.tabs, settings_schema.fields, and optionally settings_schema.counter_fields. Supported field
-types: text, textarea, number, integer, range, checkbox, select.
+types: text, textarea, number, integer, range, checkbox, select, and zone. A `zone` value is a normalized polygon
+(the license-plate extension uses it as a recognition area). Invalid geometry is rejected.
 
 Scopes and storage:
 
@@ -331,15 +336,17 @@ All extension blueprints are mounted at startup under `/extensions/<id>` (for ex
 2. Install optional dependencies in CVCounter's Python environment:
    pip install -r extensions/<id>/requirements.txt
 3. Restart CVCounter to refresh discovery and template loaders.
-4. Check GET /api/v1/extensions, enable the extension, then explicitly start it.
+4. Check `GET /api/v1/extensions`. Enable the extension. It starts on the next application start and when a counter
+   starts. Use `POST /api/v1/extensions/{id}/start` when you need to launch it without either of those.
 
 The bundled license-plate extension (`extensions/license_plate/`) is the built-in reference implementation. Its dependencies are installed with:
 `pip install -r extensions/license_plate/requirements.txt`.
 The CPU backend uses `fast-alpr[onnx]`; GPU use requires compatible ONNX Runtime GPU and `fast-alpr[onnx-gpu]`.
 
-Enable persists permission; Start launches; Stop leaves enabled; Disable stops and persists disabled state. Settings are
-retained. Changes to Python code, dependencies, manifest, or templates require app restart. Changes to a running
-worker's settings generally require stop/start to rebuild its context.
+Enable persists permission. An enabled extension is started by application startup and by counter startup; Start
+launches it immediately. Stop leaves it enabled. Disable stops it and persists the disabled state, unless stop times
+out. Settings are retained. Changes to Python code, dependencies, manifest, or templates require an application restart.
+Changes to a running worker's settings generally require stop/start to rebuild its context.
 
 ## REST API
 
@@ -360,13 +367,13 @@ actions.
 
 Examples:
 
-    curl -H "X-API-Key: YOUR_READ_OR_ADMIN_KEY" http://127.0.0.1:5000/api/v1/extensions
-    curl -X POST -H "X-API-Key: YOUR_ADMIN_KEY" http://127.0.0.1:5000/api/v1/extensions/example/enable
-    curl -X POST -H "X-API-Key: YOUR_ADMIN_KEY" http://127.0.0.1:5000/api/v1/extensions/example/start
-    curl -X POST -H "X-API-Key: YOUR_ADMIN_KEY" http://127.0.0.1:5000/api/v1/extensions/example/stop
-    curl -X POST -H "X-API-Key: YOUR_ADMIN_KEY" http://127.0.0.1:5000/api/v1/extensions/example/disable
-    curl -H "X-API-Key: YOUR_READ_OR_ADMIN_KEY" "http://127.0.0.1:5000/api/v1/extensions/events?after_id=0&limit=100"
-    curl -H "X-API-Key: YOUR_READ_OR_ADMIN_KEY" http://127.0.0.1:5000/api/v1/extensions/frames/stats
+    curl -H "X-API-Key: YOUR_READ_OR_ADMIN_KEY" http://127.0.0.1:8080/api/v1/extensions
+    curl -X POST -H "X-API-Key: YOUR_ADMIN_KEY" http://127.0.0.1:8080/api/v1/extensions/example/enable
+    curl -X POST -H "X-API-Key: YOUR_ADMIN_KEY" http://127.0.0.1:8080/api/v1/extensions/example/start
+    curl -X POST -H "X-API-Key: YOUR_ADMIN_KEY" http://127.0.0.1:8080/api/v1/extensions/example/stop
+    curl -X POST -H "X-API-Key: YOUR_ADMIN_KEY" http://127.0.0.1:8080/api/v1/extensions/example/disable
+    curl -H "X-API-Key: YOUR_READ_OR_ADMIN_KEY" "http://127.0.0.1:8080/api/v1/extensions/events?after_id=0&limit=100"
+    curl -H "X-API-Key: YOUR_READ_OR_ADMIN_KEY" http://127.0.0.1:8080/api/v1/extensions/frames/stats
 
 Events accepts `after_id` (non-negative integer) and `limit` (1–500, default 100). Stop/restart accept optional JSON `{"timeout": 5}`; timeout is 0–60 seconds.
 
@@ -378,7 +385,7 @@ Before release, test manifest validation, entry-point imports, optional dependen
 |---------------------|-----------------------------------------------------------------------------------------------------|
 | Not listed          | Manifest JSON, folder/ID match, API version, discovery logs, duplicate IDs.                         |
 | Cannot enable       | Settings schema and config value types.                                                             |
-| Enabled but stopped | Start explicitly; inspect status and worker events.                                                 |
+| Enabled but stopped | Confirm startup ran in the worker process, then start explicitly or start a counter; inspect status and worker events. |
 | Worker exits        | Entry point, imports, dependencies, traceback.                                                      |
 | No frames           | Frame capability, running state, active camera stream, camera allow-list and camera enable setting. |
 | UI missing          | Extension enabled, manifest declaration, placement, exact path, app restart.                           |
