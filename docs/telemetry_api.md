@@ -1,4 +1,11 @@
-# CVCounter Telemetry API
+# 📡 CVCounter Telemetry API
+
+[![Website](https://img.shields.io/badge/website-cvcounter.createdby.ru-4dabf7.svg)](https://cvcounter.createdby.ru)
+[![Telemetry](https://img.shields.io/badge/Telemetry-Schema_v1-458a7b.svg)](telemetry_api_ru.md)
+[![Language](https://img.shields.io/badge/language-EN-blue.svg)](telemetry_api_ru.md)
+[![License](https://img.shields.io/badge/license-AGPL--3.0-458a7b.svg)](../LICENSE)
+
+[🇬🇧 English version](telemetry_api.md) · [🇷🇺 Русская версия](telemetry_api_ru.md)
 
 Client module in CVCounter sends pseudonymized diagnostics to your HTTP endpoint: camera labels travel as stable
 aliases, not as the names you typed in settings. No third-party analytics SDKs are used.
@@ -9,7 +16,21 @@ Automatic sending is **on** by default (`telemetry.enabled: true`). You can disa
 `config.json`. Manual send and JSON download are always available on `/system_info` (session login required when `users`
 is configured).
 
-## Request
+## 📚 Table of Contents
+
+- [📨 Request](#-request)
+- [📦 Batch payload schema](#-batch-payload-schema)
+- [🔁 Idempotency](#-idempotency)
+- [📬 Expected responses](#-expected-responses)
+- [🛡️ Privacy](#️-privacy-client-guarantees)
+- [🔏 HMAC verification](#-hmac-verification-server-example)
+- [🗄️ Storage recommendations](#️-storage-recommendations-your-site)
+- [⚙️ Client config](#️-client-config-configjson)
+- [📖 Related documentation](#-related-documentation)
+
+---
+
+## 📨 Request
 
 - **Method:** `POST`
 - **URL:** value of `telemetry.endpoint`
@@ -24,7 +45,7 @@ is configured).
     - `X-CVCounter-Signature: sha256={hex}` - only when `telemetry.hmac_secret` is non-empty (HMAC-SHA256 of the raw
       body)
 
-## Batch payload schema
+## 📦 Batch payload schema
 
 ```json
 {
@@ -81,7 +102,7 @@ is configured).
 records the endpoint kept rejecting). `meta.dropped_window` is the same counter reset to `0` after the endpoint accepts
 a batch, so a receiver can tell "this install is losing data now" from "it lost data at some point".
 
-### Event names (client)
+### 🧾 Event names (client)
 
 | Name                      | Type  | When                                                                       |
 |---------------------------|-------|----------------------------------------------------------------------------|
@@ -104,7 +125,7 @@ a batch, so a receiver can tell "this install is losing data now" from "it lost 
 | `logged_error`            | error | Unhandled logger.error message                                             |
 | `client_javascript_error` | error | Unhandled frontend browser exception or rejection                          |
 
-## Idempotency
+## 🔁 Idempotency
 
 Delivery is **at-least-once**. The client mirrors its in-memory buffer to `queue.jsonl` every 5 minutes (and at process
 exit), so a batch can be acknowledged, then resent after a restart or a crash between the acknowledgment and the file
@@ -118,7 +139,7 @@ Deduplicate on the receiving side:
 3. Counters, not last-write-wins: telemetry events are facts about a moment, and a resend of the same `events[].id`
    should not advance any aggregate twice.
 
-## Expected responses
+## 📬 Expected responses
 
 | Status                              | Client behavior                                                                                                                                                                                                                               |
 |-------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -138,7 +159,7 @@ last 200 records: time, mode, HTTP status, event count, payload size, latency, n
 on the System info page, so a receiver outage is visible on the box. Telemetry maintains an in-memory ring buffer of
 recent events for manual export even when auto-reporting is disabled. Telemetry never raises into the detection loop.
 
-## Privacy (client guarantees)
+## 🛡️ Privacy (client guarantees)
 
 Never sent:
 
@@ -157,7 +178,7 @@ on the box in `storage/telemetry/locations.json`; the queue file, the in-memory 
 download from `/system_info` keep the readable label, so an operator can always tell which alias is which
 camera. Anyone with both the payload and that file can reverse it.
 
-## HMAC verification (server example)
+## 🔏 HMAC verification (server example)
 
 ```python
 import hashlib
@@ -172,14 +193,14 @@ def verify_signature(body: bytes, secret: str, header_value: str) -> bool:
     return hmac.compare_digest(expected, provided)
 ```
 
-## Storage recommendations (your site)
+## 🗄️ Storage recommendations (your site)
 
 - Key installations by `install_id` (opaque UUID from the client).
 - Group errors by `error.type` + hash of `error.message`.
 - Keep raw stacks short-lived; prefer aggregates for dashboards.
 - Reject oversized bodies (`413`).
 
-## Client config (`config.json`)
+## ⚙️ Client config (`config.json`)
 
 ```json
 "telemetry": {
@@ -206,3 +227,12 @@ validator and fall back to the defaults above:
 `error_dedup_sec` 1-86400, `timeout_sec` 1-60.
 `max_queue_size` is applied when the worker starts, so changing it needs an application restart (the log says so if a
 running worker ignores the new value).
+
+
+---
+
+## 📖 Related documentation
+
+- [REST API v1](api.md) · [Русская версия](api_ru.md)
+- [Documentation home](README.md)
+- [CVCounter repository](https://github.com/BespredeL/CVCounter)

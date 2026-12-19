@@ -1,399 +1,155 @@
-# CVCounter Multi-Architecture Object Detection Platform Guide
+# CVCounter Multi-Architecture Platform
 
-This document describes the multi-architecture Object Detection platform in CVCounter, providing comprehensive guides
-for inference, training, dataset management, and integrating diverse model families.
+[![Website](https://img.shields.io/badge/website-cvcounter.createdby.ru-4dabf7.svg)](https://cvcounter.createdby.ru)
+[![Author](https://img.shields.io/badge/author-bespredel.name-8a2be2.svg)](https://bespredel.name)
+[![Documentation](https://img.shields.io/badge/documentation-Multi--Architecture-458a7b.svg)](multi_architecture_guide_ru.md)
+[![Language](https://img.shields.io/badge/language-EN-blue.svg)](multi_architecture_guide_ru.md)
+[![License](https://img.shields.io/badge/license-AGPL--3.0-458a7b.svg)](../LICENSE)
 
----
+[🇬🇧 English version](multi_architecture_guide.md) · [🇷🇺 Русская версия](multi_architecture_guide_ru.md)
 
-## 1. Detection Engine Architecture
+## 📚 Table of Contents
 
-CVCounter is decoupled from any single neural network library. The system is structured around an extensible Detection
-Engine:
-
-```
-                  ┌────────────────────────┐
-                  │      CVCounter Core    │
-                  │ (ObjectCounter / Loop) │
-                  └───────────┬────────────┘
-                              │
-                    Unified `IDetector` API
-              (predict, get_model_info, configure)
-                              │
-         ┌────────────────────┼────────────────────┐
-         │                    │                    │
-┌────────▼────────┐  ┌────────▼────────┐  ┌────────▼────────┐
-│ Ultralytics YOLO│  │     RF-DETR     │  │      D-FINE     │ ... (RTMDet, ONNX)
-│     Adapter     │  │     Adapter     │  │     Adapter     │
-└────────┬────────┘  └────────┬────────┘  └────────┬────────┘
-         │                    │                    │
-         └────────────────────┼────────────────────┘
-                              │
-                     Inference Backends
-          (PyTorch CUDA/CPU, ONNX Runtime, TensorRT)
-```
-
-### Core Contracts
-
-- **`IDetector` (`system.detection.interface.IDetector`)**:
-    - `load_model(weights: str | Path, **kwargs) -> None` / `load(...)`: Loads model checkpoint, initializes backend
-      resources, and sets target device.
-    - `unload() -> None` / `close()`: Releases GPU memory, cleans buffers, and resets loaded state.
-    - `detect(image: np.ndarray, **kwargs) -> DetectionFrameResult` / `predict(...)`: Executes inference forward pass
-      and returns standardized detection results.
-    - `model_info() -> ModelInfo` / `get_model_info()`: Returns model architecture, variant, input size, active
-      provider, and backend metadata.
-    - `get_classes() -> dict[int, str]`: Returns mapping of class IDs to human-readable labels.
-    - `configure(**kwargs) -> None`: Dynamically updates runtime parameters (confidence thresholds, IoU, etc.).
-    - `warmup(input_size=None) -> None`: Pre-warms backend with dummy tensor to eliminate cold-start latency.
-    - `is_loaded() -> bool`: Returns `True` when model weights are resident in memory.
-
-- **`Detection` (`system.detection.result.Detection`)**:
-    - Fields: `class_id: int`, `class_name: str`, `confidence: float`, `x1: float`, `y1: float`, `x2: float`,
-      `y2: float`.
-    - Coordinates are in pixel space matching original image dimensions and clamped: `0 <= x1 <= x2 <= width`,
-      `0 <= y1 <= y2 <= height`.
-    - Properties: `.width`, `.height`, `.area`, `.center` `(cx, cy)`, `.to_xyxy() -> [x1, y1, x2, y2]`.
-
-- **`DetectionFrameResult` (`system.detection.result.DetectionFrameResult`)**:
-    - `detections: list[Detection]`: List of individual detected objects in the frame.
-    - Metadata: `model_name`, `model_version`, `inference_backend`, `inference_time` (seconds), `image_width`,
-      `image_height`.
-    - Properties: `.boxes_xyxy -> np.ndarray((N, 4))`, `.confidences -> np.ndarray((N,))`,
-      `.classes -> np.ndarray((N,))`, `.inference_time_ms -> float`, `.is_empty -> bool`.
-    - Methods:
-        - `.to_tracker_array() -> np.ndarray((N, 6))`: Returns matrix of `[x1, y1, x2, y2, score, class_id]` directly
-          consumed by the ByteTrack tracker.
-        - `.to_legacy() -> tuple[np.ndarray, np.ndarray, np.ndarray]`: Returns `(boxes_xyxy, confidences, classes)` for
-          legacy consumer compatibility.
-        - `.filter_by_confidence(min_conf: float) -> DetectionFrameResult`: Returns filtered copy.
-        - `.filter_by_classes(allowed_classes: Sequence[int | str]) -> DetectionFrameResult`: Returns class-filtered
-          copy.
-        - `.suppress_duplicates(iou_thresh: float) -> DetectionFrameResult`: Performs class-aware NMS deduplication.
-        - `.clip_to_image(width, height) -> DetectionFrameResult`: Clamps all bounding boxes to image boundaries.
+- [1. Three independent components](#1-three-independent-components)
+- [2. Quick start: inference](#2-quick-start-inference)
+- [3. Quick start: training](#3-quick-start-training)
+- [4. Practical guides](#4-practical-guides)
+- [5. Choosing an architecture and backend](#5-choosing-an-architecture-and-backend)
+- [6. Component documentation](#6-component-documentation)
+- [7. Hardware acceleration and dependencies](#7-hardware-acceleration-and-dependencies)
+- [8. Source code and troubleshooting](#8-source-code-and-troubleshooting)
 
 ---
 
-## 2. Supported Model Architectures
 
-| Architecture         | Model Variants                                             | Default Backend                | Licensing             | Format                    |
-|:---------------------|:-----------------------------------------------------------|:-------------------------------|:----------------------|:--------------------------|
-| **Ultralytics YOLO** | YOLOv8 (n/s/m/l/x), YOLO11 (n/s/m/l/x), YOLO26 (n/s/m/l/x) | PyTorch / TensorRT / ONNX      | AGPL-3.0 / Enterprise | `.pt`, `.engine`, `.onnx` |
-| **Roboflow RF-DETR** | Nano, Small, Medium, Large                                 | PyTorch / ONNX Runtime         | Apache-2.0 (Core)     | `.pth`, `.onnx`           |
-| **Peterande D-FINE** | Nano, Small, Medium, Large, XLarge                         | PyTorch / ONNX Runtime         | Apache-2.0            | `.pth`, `.onnx`           |
-| **OpenMMLab RTMDet** | Tiny, Small, Medium, Large, Extra-Large                    | PyTorch (MMDet) / ONNX Runtime | Apache-2.0            | `.pth`, `.onnx`           |
-| **Generic ONNX**     | Any exported model with YOLO or DETR head                  | ONNX Runtime (CPU/CUDA)        | MIT / Permissive      | `.onnx`                   |
 
----
+CVCounter uses separate components for inference, training, and dataset operations. This allows different model families and runtime backends to be integrated without coupling the application to a single ML library.
 
-## 3. Dependency Installation Profiles
+This is the getting-started page: it explains the overall design and provides a short path to run inference or training. Detailed contracts and limitations live in dedicated references.
 
-To prevent version conflicts, dependencies are organized into modular installation profiles:
+## 🧠 1. Three independent components
 
-```bash
-# 1. Base Core CVCounter (Zero AGPL, Web app, Database, Tracking):
-pip install -r requirements.txt
+| Component | Responsibility | Source |
+|---|---|---|
+| Detection Engine | Load models and run inference on frames | `system/detection/` |
+| Training Engine | Train and fine-tune models through training providers | `system/training/` |
+| Dataset Engine | Validate, split, and convert datasets | `system/datasets/` |
 
-# 2. Ultralytics YOLO models (.pt) and training:
-pip install -r requirements-ultralytics.txt
+Important: an inference adapter does not imply that training or export is available for that architecture. Each engine has its own registry and capability matrix.
 
-# 3. Roboflow RF-DETR models (Apache-2.0):
-pip install -r requirements-rfdetr.txt
+## 🚀 2. Quick start: inference
 
-# 4. Peterande D-FINE models (Apache-2.0):
-pip install -r requirements-dfine.txt
-
-# 5. OpenMMLab RTMDet models (Apache-2.0):
-pip install -r requirements-rtmdet.txt
-# (For MMDeploy / MMDetection: pip install openmim && mim install mmengine "mmcv>=2.0.0" mmdet)
-
-# 6. ONNX Runtime acceleration:
-pip install -r requirements-onnxruntime.txt
-
-# 7. NVIDIA TensorRT acceleration:
-pip install -r requirements-tensorrt.txt
-```
-
----
-
-## 4. CPU Inference
-
-Every architecture supports CPU inference without requiring an NVIDIA GPU:
+Example using an Ultralytics model:
 
 ```python
-from system.detection.registry import load_detector
 import cv2
+from system.detection.registry import load_detector
 
-# Load YOLO on CPU
-detector = load_detector("ultralytics", "weights/yolo26n.pt", device="cpu", confidence=0.4)
+detector = load_detector(
+    "ultralytics",
+    "config/ultralytics/models/yolo11n.pt",
+    device="cpu",
+    confidence=0.4,
+)
 
 frame = cv2.imread("sample.jpg")
-result = detector.predict(frame)
+if frame is None:
+    raise RuntimeError("Could not read the image")
 
-print(f"Detected {len(result)} objects in {result.inference_time_ms:.1f} ms on CPU")
-detector.unload()
+try:
+    result = detector.predict(frame)
+    for detection in result:
+        print(
+            detection.class_name,
+            detection.confidence,
+            detection.to_xyxy(),
+        )
+finally:
+    detector.unload()
 ```
 
----
+The weights path must exist, and dependencies for the selected adapter must be installed. For CUDA, pass a value such as `device="cuda:0"` when a compatible PyTorch/ONNX Runtime build is installed.
 
-## 5. NVIDIA GPU Inference (CUDA)
+## 🚀 3. Quick start: training
 
-When an NVIDIA GPU is available, pass `device="cuda"` or `device="cuda:0"`:
-
-```python
-import torch
-from system.detection.registry import load_detector
-
-if torch.cuda.is_available():
-    name = torch.cuda.get_device_name(0)
-    vram_mb = torch.cuda.get_device_properties(0).total_memory // (1024 * 1024)
-    print(f"Running on {name} ({vram_mb} MB VRAM)")
-
-# Load model on CUDA
-detector = load_detector("ultralytics", "weights/yolo26n.pt", device="cuda:0", confidence=0.45)
-result = detector.predict(frame)
-print(f"CUDA inference latency: {result.inference_time_ms:.1f} ms")
-detector.unload()
-```
-
----
-
-## 6. Pretrained Weights Loading
-
-### RF-DETR
-
-```python
-from system.detection.registry import load_detector
-
-# Automatically downloads/initializes pre-trained RF-DETR checkpoint
-detector = load_detector("rf_detr", "models/rf_detr/rf_detr_small.pth", model_variant="small", device="cuda:0")
-```
-
-### D-FINE
-
-```python
-# Loads pre-trained D-FINE checkpoint (.pth)
-detector = load_detector("d_fine", "models/dfine/dfine_s_coco.pth", model_variant="small", device="cuda:0")
-```
-
-### RTMDet
-
-```python
-# Loads RTMDet checkpoint with configuration
-detector = load_detector(
-    "rtmdet",
-    "models/rtmdet/rtmdet_tiny_8xb32-300e_coco.pth",
-    config_path="config/models/rtmdet/rtmdet_tiny_8xb32-300e_coco.py",
-    device="cuda:0",
-)
-```
-
----
-
-## 7. Training on Custom Datasets
-
-The independent `TrainingEngine` (`system.training.engine.TrainingEngine`) trains models asynchronously in isolated
-threads, reporting metrics and checkpoints:
-
-```python
-from system.training.engine import TrainingEngine
-
-engine = TrainingEngine()
-
-job = engine.start_training(
-    architecture="rf_detr",
-    dataset_name="custom_dataset",
-    dataset_root="storage/datasets/custom_dataset",
-    classes=("target_a", "target_b"),
-    epochs=50,
-    batch_size=8,
-    img_size=640,
-    learning_rate=1e-4,
-    device="cuda:0",
-)
-
-print(f"Job {job.job_id} launched. Current state: {job.state}")
-```
-
-Or via CLI:
+Check available providers first:
 
 ```bash
-python train.py train --config road-map --provider rf_detr --epochs 50 --export onnx
-python train.py train --config road-map --provider d_fine --epochs 40 --export onnx
+python train.py providers
+python train.py list --provider ultralytics
 ```
+
+Example: train Ultralytics on a YOLO dataset:
+
+```bash
+python train.py train \
+  --config road-map \
+  --provider ultralytics \
+  --dataset-format yolo \
+  --epochs 100 \
+  --imgsz 640 \
+  --batch 8 \
+  --device 0 \
+  --export onnx
+```
+
+`--config` is the YAML config name in the provider's configuration directory, not an arbitrary file path. For COCO, the CLI expects train and val annotation files under `storage/datasets/<dataset_name>/coco/annotations/`.
+
+## 🧪 4. Practical guides
+
+| Task | Guide |
+|---|---|
+| Follow the complete workflow from your own video to a working model | [Practical training: from video to inference](ml-platform/practical-training.md) |
+| Implement a custom inference adapter or training provider | [Custom architecture integration](ml-platform/custom-architecture.md) |
+
+Inference adapters can be registered through register_detector(). Training providers are currently declared in a static registry; third-party registration without changing core is not supported yet.
+
+## 🏛️ 5. Choosing an architecture and backend
+
+- Choose an architecture based on the model family and checkpoint format.
+- Choose a backend based on installed libraries and available hardware.
+- Check actual dependency status in CVCounter: having a GPU does not mean the required runtime is available.
+- For custom ONNX models, define preprocessing, input/output contracts, and decoder in a sidecar manifest.
+- Do not confuse ONNX Runtime Execution Providers (CUDA, OpenVINO, DirectML, TensorRT) with model architectures.
+
+Detailed format, compatibility, and limitation tables are available in the references below.
+
+## 🧠 6. Component documentation
+
+| Task | Guide |
+|---|---|
+| Choose an architecture, load a model, understand DetectionResult, implement an adapter, or configure ONNX | [Detection Engine](ml-platform/detection.md) |
+| Inspect training providers, prepare inputs, train, fine-tune, and export | [Training Engine](ml-platform/training.md) |
+| Prepare YOLO/COCO, validate quality, split sequences, and convert datasets | [Dataset Engine](ml-platform/datasets.md) |
+
+## ⚙️ 7. Hardware acceleration and dependencies
+
+The project supports PyTorch CPU/CUDA, ONNX Runtime, and optional runtime packages for acceleration. The available combination depends on the OS, GPU, drivers, and installed provider.
+
+Install dependencies into the same Python environment used by CVCounter. For optional runtimes, use the relevant requirements files and/or the AI Runtimes section in System Information. Some installations require an application restart.
+
+Installing a package does not guarantee that an execution provider is available. Check the actual list with `onnxruntime.get_available_providers()` and the application's diagnostics.
+
+## 🔎 8. Source code and troubleshooting
+
+- Inference adapter registry: `system/detection/registry.py`
+- Detector contract: `system/detection/interface.py`
+- Result format: `system/detection/result.py`
+- Training provider registry: `system/training/registry.py`
+- Training CLI: `train.py`
+- Dataset validation and conversion: `system/datasets/`
+
+Start troubleshooting by checking provider availability, missing dependencies, weight format, and dataset compatibility with the selected training provider.
 
 ---
 
-## 8. Fine-Tuning
+[Русская документация](multi_architecture_guide_ru.md) · [Detection Engine](ml-platform/detection.md) · [Training Engine](ml-platform/training.md) · [Dataset Engine](ml-platform/datasets.md)
 
-To fine-tune existing weights on your domain-specific dataset:
-
-```python
-job = engine.start_training(
-    architecture="d_fine",
-    dataset_name="factory_cam",
-    dataset_root="storage/datasets/factory_cam",
-    classes=("part_ok", "part_defect"),
-    pretrained_weights="models/dfine/dfine_s_coco.pth",
-    epochs=25,
-    batch_size=8,
-    learning_rate=5e-5,
-    device="cuda:0",
-)
-```
 
 ---
 
-## 9. Resuming Interrupted Training
+## 📚 Related documentation
 
-To resume training from the latest checkpoint (`last.pth`):
-
-```python
-job = engine.start_training(
-    architecture="d_fine",
-    dataset_name="factory_cam",
-    dataset_root="storage/datasets/factory_cam",
-    classes=("part_ok", "part_defect"),
-    pretrained_weights="storage/runs/d_fine/factory_cam/weights/last.pth",
-    epochs=50,
-    device="cuda:0",
-)
-```
-
----
-
-## 10. Dataset Management & Validation
-
-CVCounter supports both **YOLO TXT** and **COCO JSON** datasets.
-
-### Validation & Sequence Leakage Detection
-
-```python
-from system.datasets import DatasetValidator
-
-validator = DatasetValidator(check_images_loadable=True)
-report = validator.validate("storage/datasets/traffic_data")
-
-print(f"Valid: {report.is_valid}")
-print(f"Total Images: {report.total_images}, Total Annotations: {report.total_annotations}")
-print(f"Data Leakage Detected: {report.leakage_detected}")
-if report.leakage_detected:
-    for leak in report.leakage_details:
-        print(f"  [!] {leak}")
-```
-
-### Dataset Format Conversion
-
-```python
-from system.datasets import DatasetConverter
-
-# Convert YOLO dataset to COCO format (non-destructive)
-DatasetConverter.yolo_to_coco(
-    yolo_root="storage/datasets/my_yolo_ds",
-    output_dir="storage/datasets/my_coco_ds",
-    classes=["person", "car"],
-    copy_images=False,
-)
-```
-
----
-
-## 11. ONNX Model Export
-
-Export trained PyTorch checkpoints to deployable ONNX models:
-
-```python
-from system.detection.registry import load_detector
-
-detector = load_detector("rf_detr", "storage/runs/rf_detr/my_run/weights/best.pth")
-onnx_path = detector.export_onnx("models/rf_detr_exported.onnx", input_size=(640, 640))
-print(f"Exported ONNX model saved to: {onnx_path}")
-```
-
----
-
-## 12. Inference via ONNX Runtime
-
-Run any exported `.onnx` model with ONNX Runtime:
-
-```python
-from system.detection.registry import load_detector
-
-# Runs via ONNX Runtime CPU or CUDA
-detector = load_detector("onnx", "config/ultralytics/models/yolov8n.onnx", device="cuda:0")
-result = detector.predict(frame)
-print(f"ONNX Runtime detections: {len(result)}")
-detector.unload()
-```
-
----
-
-## 13. NVIDIA TensorRT Inference
-
-For high-throughput industrial deployments:
-
-```python
-from system.detection.registry import load_detector, is_tensorrt_available
-
-if is_tensorrt_available():
-    detector = load_detector(
-        "ultralytics",
-        "config/ultralytics/models/yolo11n.engine",
-        device="cuda:0",
-    )
-    result = detector.predict(frame)
-```
-
----
-
-## 14. Model Metadata & Inspection
-
-Centralized extraction of model classes, input contracts, and metadata from ONNX, PyTorch `.pt`, and sidecar files:
-
-```python
-from system.detection.metadata import get_model_metadata, extract_model_classes, load_model_manifest
-
-# Extract full metadata from model weights
-meta = get_model_metadata("config/ultralytics/models/yolo11n.onnx")
-print("Format:", meta.get("format"))
-print("Input size:", meta.get("input_size"))
-print("Extracted classes count:", len(meta.get("classes", {})))
-
-# Extract class dictionary directly
-classes, source = extract_model_classes("config/ultralytics/models/yolo11n.onnx")
-print(f"Loaded {len(classes)} classes from {source}")
-
-# Load optional manifest sidecar if available
-manifest = load_model_manifest("config/ultralytics/models/yolo11n.manifest.json")
-if manifest:
-    print("Architecture:", manifest.architecture)
-    print("Decoder:", manifest.decoder)
-```
-
----
-
-## 15. Adding a New Object Detector
-
-To add an object detector architecture to CVCounter:
-
-1. Create adapter class in `system/detection/adapters/my_detector_adapter.py` inheriting `IDetector`.
-2. Implement required methods: `load`, `unload`, `predict`, `get_model_info`, `get_classes`, `configure`, `is_loaded`.
-3. In `predict()`, return a `DetectionFrameResult` containing normalized `Detection` objects.
-4. Register the adapter in `system/detection/registry.py`:
-   ```python
-   register_detector("my_detector", lambda **kwargs: MyDetectorAdapter(**kwargs))
-   ```
-5. Done! The detector immediately works with `ObjectCounter`, `CounterLoop`, and `train.py`.
-
----
-
-## 16. Troubleshooting & FAQ
-
-- **`CUDA out of memory`**: Reduce `batch_size` during training or `input_size` during inference. Use
-  `detector.unload()` to clear VRAM.
-- **`Missing dependencies for architecture`**: Check which profile is needed and install the corresponding
-  `requirements-<arch>.txt`.
-- **`BBox out of bounds warnings`**: Verify your dataset with `DatasetValidator`. Coordinates in YOLO must be in
-  `[0.0, 1.0]`.
-- **`Data leakage warning`**: Ensure video frames from the same camera/recording are grouped together in either train or
-  val, not split across both. Use `DatasetSplitter.split_items()`.
-
+- [Detection Engine](ml-platform/detection.md), [Training Engine](ml-platform/training.md), and [Dataset Engine](ml-platform/datasets.md)
+- [Other language version](multi_architecture_guide_ru.md)
+- [CVCounter repository](https://github.com/BespredeL/CVCounter)

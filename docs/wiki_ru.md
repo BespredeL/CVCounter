@@ -4,7 +4,9 @@
 [![Author](https://img.shields.io/badge/author-bespredel.name-8a2be2.svg)](https://bespredel.name)
 [![Wiki RU](https://img.shields.io/badge/Wiki-RU-blue.svg)](wiki_ru.md)
 [![Wiki EN](https://img.shields.io/badge/Wiki-EN-blue.svg)](wiki.md)
-[![License](https://img.shields.io/badge/license-AGPL--3.0-458a7b.svg)](https://github.com/BespredeL/CVCounter/blob/master/LICENSE)
+[![License](https://img.shields.io/badge/license-AGPL--3.0-458a7b.svg)](../LICENSE)
+
+[🇷🇺 Русская версия](wiki_ru.md) · [🇬🇧 English version](wiki.md)
 
 Добро пожаловать в полную техническую документацию системы компьютерного зрения **CVCounter**!
 
@@ -56,7 +58,8 @@
 - 🛠️ **Управление рантаймами (AI Runtimes Center):** проверка статуса CUDA, TensorRT, OpenVINO и доустановка библиотек
   через веб-интерфейс.
 - 🧩 **Расширения:** необязательные доверенные worker, которые получают кадры из существующего конвейера, отправляют
-  события и добавляют настройки или поля счётчика. Включённые расширения запускаются вместе с приложением. Руководство: [
+  события и добавляют настройки или поля счётчика. Включённые расширения запускаются вместе с приложением.
+  Руководство: [
   `extensions_ru.md`](extensions_ru.md).
 - 🔐 **Безопасность:** авторизация администратора, защита настроек и датасетов, шифрование паролей scrypt.
 
@@ -169,6 +172,7 @@ python install.py --with-pytorch         # Только PyTorch provider
 python install.py --provider onnxruntime --provider openvino  # Несколько встроенных runtime
 python install.py --provider opencv       # OpenCV DNN уже входит в Core; пакет не нужен
 python install.py --reinstall            # Переустановка всех пакетов
+python install.py --with-extensions     # Установить зависимости включённых расширений
 python install.py --no-color             # Отключение ANSI-цветов
 ```
 
@@ -350,43 +354,70 @@ DirectML, CPU).
 
 ### Добавление собственного детектора
 
-1. Создайте класс-наследник `IDetector`:
-   ```python
-   import numpy as np
-   from system.detection import IDetector, DetectionFrameResult, Detection, register_detector
+Новый inference adapter реализует контракт `IDetector` и регистрируется через `register_detector()`.
 
-   class CustomDetector(IDetector):
-       def __init__(self, weights: str, **kwargs):
-           self.weights = weights
-           # Инициализация модели
+```python
+import numpy as np
 
-       def is_loaded(self) -> bool:
-           return True
+from system.detection.interface import IDetector, ModelInfo
+from system.detection.result import Detection, DetectionFrameResult
+from system.detection.registry import register_detector
 
-       def unload(self) -> None:
-           pass
 
-       def detect(self, frame: np.ndarray) -> DetectionFrameResult:
-           # Инференс и формирование результатов
-           h, w = frame.shape[:2]
-           detections = [
-               Detection(
-                   class_id=0, class_name="box", confidence=0.95,
-                   x1=100.0, y1=150.0, x2=200.0, y2=250.0
-               )
-           ]
-           return DetectionFrameResult(detections=detections, image_width=w, image_height=h)
+class CustomDetector(IDetector):
+    def __init__(self):
+        self.model = None
+        self.weights_path = None
 
-       def get_classes(self) -> dict[int, str]:
-           return {0: "box"}
+    def load_model(self, weights, **kwargs):
+        self.weights_path = str(weights)
+        self.model = load_your_model(weights, **kwargs)  # Замените своей загрузкой модели.
 
-       def close(self) -> None:
-           self.unload()
+    def is_loaded(self) -> bool:
+        return self.model is not None
 
-   # Регистрация фабрики детектора в реестре
-   register_detector("custom_detector", lambda **kwargs: CustomDetector(**kwargs))
-   ```
-2. Укажите `"model_type": "custom_detector"` в конфигурации камеры.
+    def unload(self) -> None:
+        self.model = None
+
+    def detect(self, frame: np.ndarray) -> DetectionFrameResult:
+        # Замените пример реальным инференсом и преобразованием результата модели.
+        h, w = frame.shape[:2]
+        detections = [
+            Detection(
+                class_id=0,
+                class_name="box",
+                confidence=0.95,
+                x1=100.0,
+                y1=150.0,
+                x2=200.0,
+                y2=250.0,
+            )
+        ]
+        return DetectionFrameResult(
+            detections=detections,
+            image_width=w,
+            image_height=h,
+        )
+
+    def model_info(self) -> ModelInfo:
+        return ModelInfo(
+            architecture="custom_detector",
+            model_name="Custom detector",
+            weights_path=self.weights_path,
+            is_loaded=self.is_loaded(),
+        )
+
+
+# Factory вызывается без аргументов; веса передаются в load_model().
+register_detector("custom_detector", CustomDetector)
+```
+
+После регистрации укажите `"model_type": "custom_detector"` в настройках камеры. Регистрация действует только в текущем
+Python-процессе: модуль с вызовом `register_detector()` должен быть импортирован до создания детектора. Само значение в
+конфигурации не загружает Python-модуль автоматически.
+
+Регистрация inference adapter добавляет только инференс. Она не подключает training provider и не добавляет обучение или
+экспорт в `train.py`; для этого существует отдельный реестр `system/training/registry.py`.
 
 ---
 
@@ -411,6 +442,9 @@ DirectML, CPU).
 | `button_save_capture`   | Отображение кнопки ручного сохранения кадра                           | `false`                        |
 | `collapsed_keyboard`    | Отображение экранной клавиатуры свёрнутой                             | `true`                         |
 
+Объект `general.onboarding` хранит состояние мастера первоначальной настройки и управляется приложением/установщиком;
+обычно его не требуется редактировать вручную.
+
 ### 2. `server` — Параметры веб-сервера
 
 | Параметр              | Описание                                                                | По умолчанию               |
@@ -431,6 +465,19 @@ DirectML, CPU).
 | Параметр        | Описание                                                         | По умолчанию |
 |-----------------|------------------------------------------------------------------|--------------|
 | `max_upload_mb` | Максимальный размер загружаемого ZIP-архива с изображениями (МБ) | `512`        |
+
+### API — Программный доступ
+
+Секция `api` управляет REST API v1:
+
+| Параметр  | Описание                                                                        | Значение в примере  |
+|-----------|---------------------------------------------------------------------------------|---------------------|
+| `enabled` | Включает или отключает API                                                      | `false`             |
+| `keys`    | Список API-ключей с полями `id`, `name`, `key`, `role`, `enabled`, `created_at` | Один примерный ключ |
+
+Роли ключей: `read` (чтение), `write` (чтение и управление счётчиками), `admin` (все операции, включая управление
+расширениями и удаление отчётов). API отключён по умолчанию. Перед включением создайте собственный ключ в **Настройки →
+API**; не используйте примерный ключ из `config.example.json` в рабочей среде.
 
 ### 4. `users` — Учётные записи
 
@@ -487,11 +534,11 @@ DirectML, CPU).
 | `start_total_count`          | Начальное значение общего счётчика                                          | `0`                                                                                                    |
 | `model_type`                 | Тип модели (`auto`, `ultralytics`, `onnx`, `rf_detr`, `d_fine`, `rtmdet`)   | `"auto"`                                                                                               |
 | `weights_path`               | Путь к файлу модели                                                         | `"config/ultralytics/models/yolo11n.onnx"`                                                             |
-| `confidence`                 | Минимальный порог уверенности детекции (0.0 – 1.0)                          | `0.6`                                                                                                  |
-| `iou`                        | Порог перекрытия Non-Maximum Suppression (IoU)                              | `0.7`                                                                                                  |
+| `confidence`                 | Минимальный порог уверенности детекции (0.0 – 1.0)                          | `0.5`                                                                                                  |
+| `iou`                        | Порог перекрытия Non-Maximum Suppression (IoU)                              | `0.6`                                                                                                  |
 | `device`                     | Устройство инференса (`0`, `"cpu"`, `"GPU"`, `"AUTO"`)                      | `0`                                                                                                    |
 | `vid_stride`                 | Шаг обработки кадров (1 — каждый кадр, 2 — каждый второй)                   | `1`                                                                                                    |
-| `video_show_scale`           | Масштаб видео при передаче в веб-интерфейс (%)                              | `70`                                                                                                   |
+| `video_show_scale`           | Масштаб видео при передаче в веб-интерфейс (%)                              | `80`                                                                                                   |
 | `video_show_quality`         | Качество JPEG-сжатия веб-видеопотока (1–100)                                | `50`                                                                                                   |
 | `video_fps`                  | Принудительный FPS видео (0 — авто)                                         | `0`                                                                                                    |
 | `video_reconnect_attempts`   | Макс. попыток переподключения к камере при сбое                             | `5`                                                                                                    |
@@ -508,11 +555,11 @@ DirectML, CPU).
 
 Появляется, когда расширение включают. Подробности: [`extensions_ru.md`](extensions_ru.md).
 
-| Ключ       | Описание                                                                                          |
-|------------|---------------------------------------------------------------------------------------------------|
-| `enabled`  | При `true` worker запускается вместе с приложением и повторно при запуске счётчика                |
-| `settings` | Глобальные значения из `settings_schema` (`scope: extension`)                                     |
-| `frames`   | Параметры брокера: `queue_size` (1–64), `max_fps` (0–120), необязательный список `cameras`        |
+| Ключ       | Описание                                                                                   |
+|------------|--------------------------------------------------------------------------------------------|
+| `enabled`  | При `true` worker запускается вместе с приложением и повторно при запуске счётчика         |
+| `settings` | Глобальные значения из `settings_schema` (`scope: extension`)                              |
+| `frames`   | Параметры брокера: `queue_size` (1–64), `max_fps` (0–120), необязательный список `cameras` |
 
 Значения конкретной камеры лежат в `detections.<location>.extensions.<id>`. Наследуемые значения по умолчанию — в
 `detection_default.extensions.<id>`.
@@ -601,37 +648,29 @@ DirectML, CPU).
 
 ### Провайдеры обучения
 
-Возможности обучения описаны декларативно: `BuiltinTrainingProvider`
-(`system/training/registry.py`) объявляет задачи, форматы датасетов, форматы экспорта и
-архитектуры, которые provider действительно поддерживает. Веб-интерфейс и API предлагают
-только заявленное, поэтому задача «обучить и выгрузить в формат, которого provider не
-делает» не возникает.
+Реестр `system/training/registry.py` содержит встроенные training providers. Их наличие в реестре не всегда означает,
+что обучение уже реализовано: ориентируйтесь на флаги возможностей и статус provider.
 
-| Provider      | Задачи                                  | Формат датасета               | Экспорт          | Установка зависимостей                     | Лицензия     |
-|---------------|-----------------------------------------|-------------------------------|------------------|--------------------------------------------|--------------|
-| `ultralytics` | `detect`, `segment`, `classify`, `pose` | `yolo` (`.txt` + `data.yaml`) | `onnx`, `engine` | `python install.py --provider ultralytics` | AGPL-3.0     |
-| `torchvision` | `detect`                                | `coco` (COCO JSON)            | *не реализован*  | `python install.py --provider pytorch`     | BSD-3-Clause |
+| Provider      | Задачи                                  | Форматы датасета | Экспорт          | Состояние                                                  |
+|---------------|-----------------------------------------|------------------|------------------|------------------------------------------------------------|
+| `ultralytics` | `detect`, `segment`, `classify`, `pose` | `yolo`           | `onnx`, `engine` | Обучение, fine-tuning, экспорт и validation поддерживаются |
+| `torchvision` | `detect`                                | `coco`           | —                | Обучение/Fine-tuning Faster R-CNN; экспорт не реализован   |
+| `rf_detr`     | `detect`                                | `coco`, `yolo`   | —                | Обучение и fine-tuning поддерживаются; экспорт не объявлен |
+| `d_fine`      | `detect`                                | `coco`, `yolo`   | —                | Провайдер зарегистрирован, обучение пока не реализовано    |
+| `rtmdet`      | `detect`                                | `coco`, `yolo`   | —                | Провайдер зарегистрирован, обучение пока не реализовано    |
 
-- Каждый provider хранит конфиги, базовые веса и прогоны в `config/<provider>/{cfg,models,runs}`;
-  Ultralytics сохраняет исторический макет `config/ultralytics/` с откатом на старые
-  `config/{cfg,models,runs}`.
-- Прогоны находятся без импорта фреймворка: `list_runs()` и `find_run_weights()` перебирают
-  `weights/best.pt`, `weights/model_final.pt`, `weights/best.pth` и `weights/model_final.pth`.
-- `torchvision` дообучает Faster R-CNN (`fasterrcnn_resnet50_fpn_v2`) по COCO-аннотациям,
-  но пока не выгружает развёртываемый файл модели. Вкладка обучения показывает предупреждение
-  об этом и не предлагает ни одного формата экспорта.
-- К шагу «применить веса к камере» допускаются только артефакты, которые читает реестр
-  детекции (`.pt` Ultralytics, `.onnx`, `.engine`); чекпойнты provider-ов без экспорта
-  остаются в списке прогонов `/datasets/api/training/runs` и в выпадающий список развёртывания
-  не попадают.
+- `d_fine` и `rtmdet` имеют `supports_training=false`. Их присутствие в реестре не означает доступность обучения.
+- `torchvision` обучает Faster R-CNN (`fasterrcnn_resnet50_fpn_v2`) по COCO-аннотациям, но не создаёт экспортируемый
+  артефакт для развёртывания.
+- Для `rf_detr` зависимости устанавливаются из `requirements-rfdetr.txt`.
+- Возможности provider и доступность его зависимостей проверяются отдельно. Используйте `python train.py providers`,
+  чтобы увидеть текущий статус.
+- Успешное обучение не гарантирует, что checkpoint можно применить к камере: формат результата должен поддерживаться
+  подсистемой детекции.
 
-Свой provider: наследуйте `BaseTrainingProvider` (`system/training/base.py`), реализуйте
-единственный обязательный метод `train()` и — по необходимости — `export()`, `prepare()`,
-`base_models()`, `supports_base_model()`, `download_base_model()`, после чего добавьте
-запись `BuiltinTrainingProvider(...)` в `_BUILTIN_TRAINING_PROVIDERS`. Реестр импортирует
-класс лениво и проверяет зависимости через `importlib.util.find_spec`, поэтому отсутствующий
-фреймворк не ломает приложение: статус provider становится `unavailable`, а интерфейс
-предлагает установить его командой из поля `install_provider`.
+Сторонний training provider пока нельзя подключить только вызовом регистрации из внешнего пакета. Для добавления
+provider необходимо реализовать `BaseTrainingProvider` и внести его декларацию в статический список
+`_BUILTIN_TRAINING_PROVIDERS` в ядре проекта.
 
 ### Форматы выгрузки датасета
 
@@ -737,31 +776,31 @@ python train.py export --config road-map --provider ultralytics --export engine
 
 ### Программный REST API v1 (пакет `routes/api/v1/` — префикс `/api/v1`)
 
-| Метод    | URL                                    | Описание                                                   |
-|----------|----------------------------------------|------------------------------------------------------------|
-| `GET`    | `/api/v1/counters`                     | Список всех настроенных счётчиков и их текущий статус      |
-| `GET`    | `/api/v1/counters/<location>`          | Текущие показатели и статус конкретного счётчика           |
-| `POST`   | `/api/v1/counters/<location>/start`    | Запуск подсчёта на счётчике                                |
-| `POST`   | `/api/v1/counters/<location>/pause`    | Приостановка подсчёта (пауза)                              |
-| `POST`   | `/api/v1/counters/<location>/stop`     | Остановка счётчика                                         |
-| `POST`   | `/api/v1/counters/<location>/reset`    | Сброс общего счётчика                                      |
-| `POST`   | `/api/v1/counters/<location>/save`     | Сохранение текущей партии и полей формы                    |
-| `GET`    | `/api/v1/counters/<location>/snapshot` | Получение текущего снимка кадра                            |
-| `GET`    | `/api/v1/reports`                      | Список сохранённых отчётов                                 |
-| `GET`    | `/api/v1/reports/<id>`                 | Детальная информация по конкретному отчёту                 |
-| `DELETE` | `/api/v1/reports/<id>`                 | Удаление отчёта из базы данных                             |
-| `GET`    | `/api/v1/system/health`                | Проверка жизнеспособности сервиса (healthcheck)            |
-| `GET`    | `/api/v1/system/info`                  | Системная информация (версия, ОС, GPU, доступные рантаймы) |
-| `GET`    | `/api/v1/extensions`                   | Обнаруженные расширения и их состояние (`read`)            |
-| `GET`    | `/api/v1/extensions/<id>`              | Одно расширение, ошибка схемы и статистика кадров (`read`) |
-| `GET`    | `/api/v1/extensions/events`            | Последние события (`after_id`, `limit` 1–500)              |
-| `GET`    | `/api/v1/extensions/frames/stats`      | Доставка и потери кадров (`read`)                          |
-| `POST`   | `/api/v1/extensions/<id>/enable`       | Сохранить включение и запустить worker (`admin`)           |
-| `POST`   | `/api/v1/extensions/<id>/disable`      | Остановить и сохранить отключение (`admin`)                |
-| `POST`   | `/api/v1/extensions/<id>/start`        | Запустить включённое расширение (`admin`, `202`)           |
+| Метод    | URL                                    | Описание                                                         |
+|----------|----------------------------------------|------------------------------------------------------------------|
+| `GET`    | `/api/v1/counters`                     | Список всех настроенных счётчиков и их текущий статус            |
+| `GET`    | `/api/v1/counters/<location>`          | Текущие показатели и статус конкретного счётчика                 |
+| `POST`   | `/api/v1/counters/<location>/start`    | Запуск подсчёта на счётчике                                      |
+| `POST`   | `/api/v1/counters/<location>/pause`    | Приостановка подсчёта (пауза)                                    |
+| `POST`   | `/api/v1/counters/<location>/stop`     | Остановка счётчика                                               |
+| `POST`   | `/api/v1/counters/<location>/reset`    | Сброс общего счётчика                                            |
+| `POST`   | `/api/v1/counters/<location>/save`     | Сохранение текущей партии и полей формы                          |
+| `GET`    | `/api/v1/counters/<location>/snapshot` | Получение текущего снимка кадра                                  |
+| `GET`    | `/api/v1/reports`                      | Список сохранённых отчётов                                       |
+| `GET`    | `/api/v1/reports/<id>`                 | Детальная информация по конкретному отчёту                       |
+| `DELETE` | `/api/v1/reports/<id>`                 | Удаление отчёта из базы данных                                   |
+| `GET`    | `/api/v1/system/health`                | Проверка жизнеспособности сервиса (healthcheck)                  |
+| `GET`    | `/api/v1/system/info`                  | Системная информация (версия, ОС, GPU, доступные рантаймы)       |
+| `GET`    | `/api/v1/extensions`                   | Обнаруженные расширения и их состояние (`read`)                  |
+| `GET`    | `/api/v1/extensions/<id>`              | Одно расширение, ошибка схемы и статистика кадров (`read`)       |
+| `GET`    | `/api/v1/extensions/events`            | Последние события (`after_id`, `limit` 1–500)                    |
+| `GET`    | `/api/v1/extensions/frames/stats`      | Доставка и потери кадров (`read`)                                |
+| `POST`   | `/api/v1/extensions/<id>/enable`       | Сохранить включение и запустить worker (`admin`)                 |
+| `POST`   | `/api/v1/extensions/<id>/disable`      | Остановить и сохранить отключение (`admin`)                      |
+| `POST`   | `/api/v1/extensions/<id>/start`        | Запустить включённое расширение (`admin`, `202`)                 |
 | `POST`   | `/api/v1/extensions/<id>/stop`         | Кооперативная остановка (`admin`, необязательный `timeout` 0–60) |
-| `POST`   | `/api/v1/extensions/<id>/restart`      | Остановить и запустить включённое расширение (`admin`, `202`) |
-| `GET`    | `/settings/api/extensions/status`      | Статус для страницы сведений о системе (без управления)    |
+| `POST`   | `/api/v1/extensions/<id>/restart`      | Остановить и запустить включённое расширение (`admin`, `202`)    |
+| `GET`    | `/settings/api/extensions/status`      | Статус для страницы сведений о системе (без управления)          |
 
 ---
 
@@ -782,11 +821,11 @@ python train.py export --config road-map --provider ultralytics --export engine
 
 Клиентские веб-страницы получают оперативные обновления через WebSocket/Socket.IO в реальном времени:
 
-| Имя события               | Данные (Payload)                                                | Описание                                                 |
-|---------------------------|-----------------------------------------------------------------|----------------------------------------------------------|
-| `{location}_count`        | `{total, current, defect, correct, pending_*, by_class: [...]}` | Передача новых значений счётчиков и раскладки по классам |
-| `{location}_notification` | `{type: "success"                                               | "warning"                                                |"error", message: "..."}` | Оповещения оператора о событиях (сохранение партии, ошибка) |
-| `counter_status_event`    | `{data: {status: "started"                                      | "paused"                                                 |"stopped"|"error", location: "..."}}` | Смена жизненного цикла потока камеры |
+| Имя события               | Данные (Payload)                                                  | Описание                                                                |
+|---------------------------|-------------------------------------------------------------------|-------------------------------------------------------------------------|
+| `{location}_count`        | `{total, current, defect, correct, pending_*, by_class: [...]}`   | Передача новых значений счётчиков и раскладки по классам                |
+| `{location}_notification` | `{type: "success"                                                 | "warning"                                                               |"error", message: "..."}` | Оповещения оператора о событиях (сохранение партии, ошибка) |
+| `counter_status_event`    | `{data: {status: "started"                                        | "paused"                                                                |"stopped"|"error", location: "..."}}` | Смена жизненного цикла потока камеры |
 | `extension_event`         | Запись шины событий (`id`, `name`, `payload`, `source_extension`) | События расширений в браузер, в том числе автозаполнение полей счётчика |
 
 ---
@@ -797,7 +836,8 @@ python train.py export --config road-map --provider ultralytics --export engine
 JSON-события и может добавлять настройки, поля формы счётчика, статические ресурсы, шаблоны и маршруты под
 `/extensions/<id>`.
 
-- Включение: `extensions.<id>.enabled: true`. Worker запускается сразу. Старт приложения и запуск счётчика тоже поднимают
+- Включение: `extensions.<id>.enabled: true`. Worker запускается сразу. Старт приложения и запуск счётчика тоже
+  поднимают
   включённые worker. `POST /start` запускает включённое, но остановленное расширение.
 - Объявленные настройки появляются в интерфейсе настроек. Состояние видно на `/system_info`.
 - Эталон в комплекте — `extensions/license_plate/` (зависимости ставятся отдельно из
@@ -853,9 +893,17 @@ google-chrome --kiosk --start-fullscreen http://localhost:8080/counter/Line1
 3. Зафиксируйте изменения (`git commit -m 'Add new feature'`).
 4. Отправьте ветку на GitHub (`git push origin feature/my-feature`) и откройте PR.
 
-Проект распространяется под свободной лицензией *
-*[GNU AGPLv3](https://github.com/BespredeL/CVCounter/blob/master/LICENSE)**.
+Проект распространяется под свободной лицензией **[GNU AGPLv3](../LICENSE)**.
 
 У каждого training provider-а свои условия: Ultralytics лицензирован под **AGPL-3.0**,
 PyTorch и torchvision — под **BSD-3-Clause**. Если установить только provider `pytorch`,
 Ultralytics не участвует в обучении вовсе.
+
+
+---
+
+## 📚 Дополнительная документация
+
+- [Оглавление документации](README_ru.md)
+- [Версия на другом языке](wiki.md)
+- [CVCounter repository](https://github.com/BespredeL/CVCounter)
