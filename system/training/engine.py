@@ -7,7 +7,6 @@ Manages multi-architecture model training, fine-tuning, checkpointing, and backg
 """
 
 from __future__ import annotations
-
 import logging
 import threading
 import time
@@ -15,7 +14,6 @@ from dataclasses import asdict, dataclass, field
 from enum import Enum
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
-
 from system.training.base import (
     BaseTrainingProvider,
     TrainingCancelledError,
@@ -24,8 +22,9 @@ from system.training.base import (
 )
 from system.training.registry import (
     check_training_compatibility,
+    get_provider_definition,
     load_provider,
-    resolve_training_provider,
+    resolve_provider_id,
 )
 
 logger = logging.getLogger("cvcounter.training.engine")
@@ -136,16 +135,19 @@ class TrainingEngine:
             pretrained_weights: Optional[str] = None,
             export_format: Optional[str] = None,
             options: Optional[dict[str, Any]] = None,
+            dataset_format: Optional[str] = None,
     ) -> TrainingJob:
         """
         Create and dispatch a training job in a background worker thread.
 
         Args:
-            architecture (str): The architecture to train.
+            architecture (str): The architecture or training provider to use.
             dataset_name (str): The name of the dataset.
             dataset_root (str | Path): The root of the dataset.
             classes (tuple[str, ...]): The classes to train.
-        
+            dataset_format (Optional[str]): Dataset format override. Defaults to the
+                first format declared by the resolved training provider.
+
         Returns:
             TrainingJob: The training job.
         """
@@ -162,8 +164,25 @@ class TrainingEngine:
             job_id = f"train_{int(time.time())}_{uuid.uuid4().hex[:6]}"
             dataset_root_path = Path(dataset_root)
 
-            # Determine dataset format
-            ds_fmt = "coco" if architecture in ("rf_detr", "d_fine") else "yolo"
+            # Resolve the canonical provider and its declared dataset formats.
+            requested_architecture = architecture.strip().lower()
+            provider_aliases = {
+                "fasterrcnn": "torchvision",
+                "retinanet": "torchvision",
+            }
+            provider_id = resolve_provider_id(
+                provider_aliases.get(requested_architecture, requested_architecture)
+            )
+            definition = get_provider_definition(provider_id)
+            ds_fmt = (dataset_format or definition.dataset_formats[0]).strip().lower()
+            compatibility = check_training_compatibility(
+                provider_id,
+                task="detect",
+                dataset_format=ds_fmt,
+                export_format=export_format,
+            )
+            if not compatibility["compatible"]:
+                raise ValueError("; ".join(compatibility["reasons"]))
 
             req_options = dict(options or {})
             req_options.update({
@@ -193,19 +212,19 @@ class TrainingEngine:
                     dataset_paths["val"] = str(ann_dir / "instances_val.json")
 
             request = TrainingRequest(
-                config_name=f"{architecture}_{dataset_name}",
+                config_name=f"{provider_id}_{dataset_name}",
                 dataset_name=dataset_name,
                 dataset_root=dataset_root_path,
                 dataset_format=ds_fmt,
                 dataset_paths=dataset_paths,
                 classes=classes,
                 task="detect",
-                base_model=pretrained_weights or f"{architecture}_base",
+                base_model=pretrained_weights or self._default_base_model(provider_id),
                 epochs=epochs,
                 img_size=img_size,
                 batch=batch_size,
                 device=device,
-                provider=architecture,
+                provider=provider_id,
                 export_format=export_format,
                 project_root=self.project_root,
                 options=req_options,
@@ -215,7 +234,7 @@ class TrainingEngine:
 
             job = TrainingJob(
                 job_id=job_id,
-                architecture=architecture,
+                architecture=provider_id,
                 request=request,
                 state=JobState.PREPARING,
                 cancel_event=cancel_evt,
@@ -358,6 +377,21 @@ class TrainingEngine:
                     torch.cuda.empty_cache()
             except Exception:
                 pass
+
+    @staticmethod
+    def _default_base_model(provider_id: str) -> str:
+        """
+        Return the provider's recommended checkpoint without hardcoding model names.
+
+        Args:
+            provider_id (str): The provider ID to resolve the default base model for.
+
+        Returns:
+            str: The default base model for the provider.
+        """
+        from system.managers.training_job_manager import TrainingJobManager
+
+        return TrainingJobManager.default_base_model(provider_id)
 
     def _resolve_provider(self, architecture: str) -> BaseTrainingProvider:
         """
