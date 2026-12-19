@@ -4,7 +4,9 @@
 [![Author](https://img.shields.io/badge/author-bespredel.name-8a2be2.svg)](https://bespredel.name)
 [![Wiki RU](https://img.shields.io/badge/Wiki-RU-blue.svg)](wiki_ru.md)
 [![Wiki EN](https://img.shields.io/badge/Wiki-EN-blue.svg)](wiki.md)
-[![License](https://img.shields.io/badge/license-AGPL--3.0-458a7b.svg)](https://github.com/BespredeL/CVCounter/blob/master/LICENSE)
+[![License](https://img.shields.io/badge/license-AGPL--3.0-458a7b.svg)](../LICENSE)
+
+[🇬🇧 English version](wiki.md) · [🇷🇺 Русская версия](wiki_ru.md)
 
 Welcome to the comprehensive technical documentation for **CVCounter**!
 
@@ -126,14 +128,14 @@ CVCounter/
 
 ### Core Blueprints:
 
-| Blueprint  | Module / Package     | URL Prefix                  | Purpose                                                              |
-|------------|----------------------|-----------------------------|----------------------------------------------------------------------|
-| `main`     | `routes/main.py`     | `/`                         | Dashboard, authentication (`/login`, `/logout`), help (`/page/help`) |
-| `counters` | `routes/counters.py` | `/`                         | Counter screens, MJPEG video, zone editor, batch recording           |
-| `reports`  | `routes/reports.py`  | `/reports`                  | Session histories, captured media viewer, printable A4 layouts       |
-| `datasets` | `routes/datasets/`   | `/datasets`                 | Data preparation, image annotation, model training (*auth*)          |
+| Blueprint  | Module / Package     | URL Prefix                  | Purpose                                                                    |
+|------------|----------------------|-----------------------------|----------------------------------------------------------------------------|
+| `main`     | `routes/main.py`     | `/`                         | Dashboard, authentication (`/login`, `/logout`), help (`/page/help`)       |
+| `counters` | `routes/counters.py` | `/`                         | Counter screens, MJPEG video, zone editor, batch recording                 |
+| `reports`  | `routes/reports.py`  | `/reports`                  | Session histories, captured media viewer, printable A4 layouts             |
+| `datasets` | `routes/datasets/`   | `/datasets`                 | Data preparation, image annotation, model training (*auth*)                |
 | `settings` | `routes/settings/`   | `/settings`, `/system_info` | Camera configuration, AI runtimes, logs, models, extension status (*auth*) |
-| `api_v1`   | `routes/api/v1/`     | `/api/v1`                   | Programmatic REST API v1: counters, reports, system health, extensions |
+| `api_v1`   | `routes/api/v1/`     | `/api/v1`                   | Programmatic REST API v1: counters, reports, system health, extensions     |
 
 ---
 
@@ -170,6 +172,7 @@ python install.py --with-pytorch         # PyTorch provider only
 python install.py --provider onnxruntime --provider openvino  # Select multiple built-in runtimes
 python install.py --provider opencv       # OpenCV DNN is included in Core; no extra package
 python install.py --reinstall            # Force package reinstallation
+python install.py --with-extensions     # Install dependencies for enabled bundled extensions
 python install.py --no-color             # Disable ANSI colored output
 ```
 
@@ -351,43 +354,70 @@ DETR/RF-DETR/D-FINE), and `rtmdet_outputs`. Canonical ONNX models are executed v
 
 ### Adding a Custom Detection Backend
 
-1. Subclass `IDetector`:
-   ```python
-   import numpy as np
-   from system.detection import IDetector, DetectionFrameResult, Detection, register_detector
+A custom inference adapter implements the `IDetector` contract and is registered through `register_detector()`.
 
-   class MyDetector(IDetector):
-       def __init__(self, weights: str, **kwargs):
-           self.weights = weights
-           # Initialize your detector model
+```python
+import numpy as np
 
-       def is_loaded(self) -> bool:
-           return True
+from system.detection.interface import IDetector, ModelInfo
+from system.detection.result import Detection, DetectionFrameResult
+from system.detection.registry import register_detector
 
-       def unload(self) -> None:
-           pass
 
-       def detect(self, frame: np.ndarray) -> DetectionFrameResult:
-           # Run inference and construct result
-           h, w = frame.shape[:2]
-           detections = [
-               Detection(
-                   class_id=0, class_name="box", confidence=0.95,
-                   x1=100.0, y1=150.0, x2=200.0, y2=250.0
-               )
-           ]
-           return DetectionFrameResult(detections=detections, image_width=w, image_height=h)
+class MyDetector(IDetector):
+    def __init__(self):
+        self.model = None
+        self.weights_path = None
 
-       def get_classes(self) -> dict[int, str]:
-           return {0: "box"}
+    def load_model(self, weights, **kwargs):
+        self.weights_path = str(weights)
+        self.model = load_your_model(weights, **kwargs)  # Replace with your model loader.
 
-       def close(self) -> None:
-           self.unload()
+    def is_loaded(self) -> bool:
+        return self.model is not None
 
-   # Register detector factory in the registry
-   register_detector("my_detector", lambda **kwargs: MyDetector(**kwargs))
-   ```
-2. Set `"model_type": "my_detector"` in camera settings.
+    def unload(self) -> None:
+        self.model = None
+
+    def detect(self, frame: np.ndarray) -> DetectionFrameResult:
+        # Replace this illustrative result with your actual inference output.
+        h, w = frame.shape[:2]
+        detections = [
+            Detection(
+                class_id=0,
+                class_name="box",
+                confidence=0.95,
+                x1=100.0,
+                y1=150.0,
+                x2=200.0,
+                y2=250.0,
+            )
+        ]
+        return DetectionFrameResult(
+            detections=detections,
+            image_width=w,
+            image_height=h,
+        )
+
+    def model_info(self) -> ModelInfo:
+        return ModelInfo(
+            architecture="my_detector",
+            model_name="Custom detector",
+            weights_path=self.weights_path,
+            is_loaded=self.is_loaded(),
+        )
+
+
+# The factory is called without arguments; weights are passed to load_model().
+register_detector("my_detector", MyDetector)
+```
+
+Then set `"model_type": "my_detector"` in the camera settings. Registration is process-local: the module containing
+`register_detector()` must be imported before the detector is created. Setting the configuration value does not
+automatically import a Python module.
+
+Registering an inference adapter adds inference only. It does not register a training provider or add training/export
+support to `train.py`; those use the separate `system/training/registry.py` registry.
 
 ---
 
@@ -432,6 +462,19 @@ The configuration file is divided into logical sections:
 | Key             | Description                                   | Default |
 |-----------------|-----------------------------------------------|---------|
 | `max_upload_mb` | Maximum file size for image/ZIP uploads in MB | `512`   |
+
+### API — Programmatic Access
+
+The `api` section controls REST API v1:
+
+| Key       | Description                                                                       | Example value   |
+|-----------|-----------------------------------------------------------------------------------|-----------------|
+| `enabled` | Enables or disables the API                                                       | `false`         |
+| `keys`    | API key list with `id`, `name`, `key`, `role`, `enabled`, and `created_at` fields | One example key |
+
+Key roles are `read` (read-only), `write` (read and counter control), and `admin` (all operations, including extension
+lifecycle and report deletion). The API is disabled by default. Create your own key in **Settings → API** before
+enabling it; never use the example key from `config.example.json` in production.
 
 ### 4. `users` — Authentication Accounts
 
@@ -488,11 +531,11 @@ Cameras configured under `detections` inherit missing values from `detection_def
 | `start_total_count`          | Initial total count value                                                         | `0`                                                                                                    |
 | `model_type`                 | Model architecture (`auto`, `ultralytics`, `onnx`, `rf_detr`, `d_fine`, `rtmdet`) | `"auto"`                                                                                               |
 | `weights_path`               | Model file path                                                                   | `"config/ultralytics/models/yolo11n.onnx"`                                                             |
-| `confidence`                 | Minimum detection confidence score (0.0 – 1.0)                                    | `0.6`                                                                                                  |
-| `iou`                        | Non-Maximum Suppression (IoU) threshold                                           | `0.7`                                                                                                  |
+| `confidence`                 | Minimum detection confidence score (0.0 – 1.0)                                    | `0.5`                                                                                                  |
+| `iou`                        | Non-Maximum Suppression (IoU) threshold                                           | `0.6`                                                                                                  |
 | `device`                     | Inference execution device (`0`, `"cpu"`, `"GPU"`, `"AUTO"`)                      | `0`                                                                                                    |
 | `vid_stride`                 | Frame stride (1: process all frames, 2: process every second frame)               | `1`                                                                                                    |
-| `video_show_scale`           | Downscaled stream resolution for browser streaming (%)                            | `70`                                                                                                   |
+| `video_show_scale`           | Downscaled stream resolution for browser streaming (%)                            | `80`                                                                                                   |
 | `video_show_quality`         | JPEG compression quality for stream frames (1–100)                                | `50`                                                                                                   |
 | `video_fps`                  | Manual frame rate lock (0: match source)                                          | `0`                                                                                                    |
 | `video_reconnect_attempts`   | Connection retry limit before entering error state                                | `5`                                                                                                    |
@@ -509,11 +552,11 @@ Cameras configured under `detections` inherit missing values from `detection_def
 
 Created when an extension is enabled. See [`extensions.md`](extensions.md).
 
-| Key            | Description                                                                                          |
-|----------------|------------------------------------------------------------------------------------------------------|
-| `enabled`      | When `true`, the worker starts with the application and again when a counter starts                 |
-| `settings`     | Global values declared by `settings_schema` (`scope: extension`)                                     |
-| `frames`       | Broker options: `queue_size` (1–64), `max_fps` (0–120), optional `cameras` list                      |
+| Key        | Description                                                                         |
+|------------|-------------------------------------------------------------------------------------|
+| `enabled`  | When `true`, the worker starts with the application and again when a counter starts |
+| `settings` | Global values declared by `settings_schema` (`scope: extension`)                    |
+| `frames`   | Broker options: `queue_size` (1–64), `max_fps` (0–120), optional `cameras` list     |
 
 Per-camera values live at `detections.<location>.extensions.<id>`. Defaults that cameras inherit live at
 `detection_default.extensions.<id>`.
@@ -598,35 +641,30 @@ The `/datasets` suite provides end-to-end tooling for custom vision models:
 
 ### Training Providers
 
-Training capabilities are declared, not assumed: `BuiltinTrainingProvider`
-(`system/training/registry.py`) lists the tasks, dataset formats, export formats and
-architectures a provider genuinely supports. The UI and the API only offer what a provider
-declares, so a job that asks it to export a format it cannot produce never gets queued.
+The `system/training/registry.py` module declares the built-in training providers. Being listed does not always mean
+that training is implemented: check each provider's capability flags and runtime status.
 
-| Provider      | Tasks                                   | Dataset format                | Export            | Dependency install                         | License      |
-|---------------|-----------------------------------------|-------------------------------|-------------------|--------------------------------------------|--------------|
-| `ultralytics` | `detect`, `segment`, `classify`, `pose` | `yolo` (`.txt` + `data.yaml`) | `onnx`, `engine`  | `python install.py --provider ultralytics` | AGPL-3.0     |
-| `torchvision` | `detect`                                | `coco` (COCO JSON)            | *not implemented* | `python install.py --provider pytorch`     | BSD-3-Clause |
+| Provider      | Tasks                                   | Dataset formats | Export           | Status                                                               |
+|---------------|-----------------------------------------|-----------------|------------------|----------------------------------------------------------------------|
+| `ultralytics` | `detect`, `segment`, `classify`, `pose` | `yolo`          | `onnx`, `engine` | Training, fine-tuning, export, and validation are supported          |
+| `torchvision` | `detect`                                | `coco`          | —                | Faster R-CNN training/fine-tuning; export is not implemented         |
+| `rf_detr`     | `detect`                                | `coco`, `yolo`  | —                | Training and fine-tuning are supported; no export format is declared |
+| `d_fine`      | `detect`                                | `coco`, `yolo`  | —                | Provider is registered, but training is not implemented yet          |
+| `rtmdet`      | `detect`                                | `coco`, `yolo`  | —                | Provider is registered, but training is not implemented yet          |
 
-- Every provider keeps its configs, base weights and runs under `config/<provider>/{cfg,models,runs}`;
-  Ultralytics keeps the historic `config/ultralytics/` layout with a fallback to the legacy
-  `config/{cfg,models,runs}`.
-- Runs are discovered without importing the framework: `list_runs()` and `find_run_weights()`
-  look for `weights/best.pt`, `weights/model_final.pt`, `weights/best.pth` and `weights/model_final.pth`.
-- `torchvision` fine-tunes Faster R-CNN (`fasterrcnn_resnet50_fpn_v2`) from COCO annotations
-  but does not yet emit a deployable model file. Its training tab shows a warning about that
-  and offers no export format.
-- The "apply weights to a camera" step only lists artifacts the detection registry can load
-  (Ultralytics `.pt`, `.onnx`, `.engine`); checkpoints from providers without export stay in
-  `/datasets/api/training/runs` and never appear in the deploy dropdown.
+- `d_fine` and `rtmdet` have `supports_training=false`. Their presence in the registry does not mean training is
+  available.
+- `torchvision` trains Faster R-CNN (`fasterrcnn_resnet50_fpn_v2`) from COCO annotations but does not produce a
+  deployable export artifact.
+- Install RF-DETR dependencies from `requirements-rfdetr.txt`.
+- Provider capabilities and dependency availability are checked separately. Run `python train.py providers` to inspect
+  current status.
+- Successful training does not guarantee that a checkpoint can be applied to a camera: its output format must be
+  supported by the detection subsystem.
 
-To add your own provider, subclass `BaseTrainingProvider` (`system/training/base.py`),
-implement `train()` — the only abstract method — plus `export()`, `prepare()`,
-`base_models()`, `supports_base_model()` or `download_base_model()` as needed, then register a
-`BuiltinTrainingProvider(...)` entry in `_BUILTIN_TRAINING_PROVIDERS`. The registry imports the
-class lazily and probes dependencies with `importlib.util.find_spec`, so a missing framework
-does not break the app: the provider simply reports status `unavailable` and the UI suggests the
-install command from its `install_provider` field.
+Third-party training providers cannot currently be added by calling a registration function from an external package.
+Adding a provider requires implementing `BaseTrainingProvider` and adding its declaration to the core's static
+`_BUILTIN_TRAINING_PROVIDERS` list.
 
 ### Dataset Export Formats
 
@@ -752,7 +790,7 @@ declare.
 | `GET`    | `/api/v1/extensions/<id>`              | One extension, schema error, and frame stats (`read`)            |
 | `GET`    | `/api/v1/extensions/events`            | Recent extension events (`after_id`, `limit` 1–500)              |
 | `GET`    | `/api/v1/extensions/frames/stats`      | Frame delivery and drop counters (`read`)                        |
-| `POST`   | `/api/v1/extensions/<id>/enable`       | Persist enabled state and start the worker (`admin`)        |
+| `POST`   | `/api/v1/extensions/<id>/enable`       | Persist enabled state and start the worker (`admin`)             |
 | `POST`   | `/api/v1/extensions/<id>/disable`      | Stop and persist disabled state (`admin`)                        |
 | `POST`   | `/api/v1/extensions/<id>/start`        | Start an enabled extension (`admin`, `202`)                      |
 | `POST`   | `/api/v1/extensions/<id>/stop`         | Cooperative stop (`admin`, optional `timeout` 0–60)              |
@@ -778,11 +816,11 @@ declare.
 
 Browser clients receive instant updates via WebSocket/Socket.IO connections:
 
-| Event Name                | Payload                                                         | Purpose                               |
-|---------------------------|-----------------------------------------------------------------|---------------------------------------|
-| `{location}_count`        | `{total, current, defect, correct, pending_*, by_class: [...]}` | Live count values and class breakdown |
-| `{location}_notification` | `{type: "success"                                               | "warning"                             |"error", message: "..."}` | Operator notifications (saved batch, camera alert) |
-| `counter_status_event`    | `{data: {status: "started"                                      | "paused"                              |"stopped"|"error", location: "..."}}` | Camera stream lifecycle state change |
+| Event Name                | Payload                                                         | Purpose                                                                  |
+|---------------------------|-----------------------------------------------------------------|--------------------------------------------------------------------------|
+| `{location}_count`        | `{total, current, defect, correct, pending_*, by_class: [...]}` | Live count values and class breakdown                                    |
+| `{location}_notification` | `{type: "success"                                               | "warning"                                                                |"error", message: "..."}` | Operator notifications (saved batch, camera alert) |
+| `counter_status_event`    | `{data: {status: "started"                                      | "paused"                                                                 |"stopped"|"error", location: "..."}}` | Camera stream lifecycle state change |
 | `extension_event`         | Event-bus record (`id`, `name`, `payload`, `source_extension`)  | Extension events pushed to the browser, including counter-field autofill |
 
 ---
@@ -847,8 +885,17 @@ Contributions, bug reports, and pull requests are warmly welcomed:
 3. Commit your changes (`git commit -m 'Add awesome feature'`).
 4. Push to branch (`git push origin feature/my-feature`) and open a Pull Request.
 
-Distributed under the open-source **[GNU AGPLv3](https://github.com/BespredeL/CVCounter/blob/master/LICENSE)** license.
+Distributed under the open-source **[GNU AGPLv3](../LICENSE)** license.
 
 Training providers bring their own terms: Ultralytics is **AGPL-3.0**, while PyTorch and
 torchvision are **BSD-3-Clause**. Installing only the `pytorch` provider keeps Ultralytics out
 of the training path.
+
+
+---
+
+## 📚 Related documentation
+
+- [Documentation home](README.md)
+- [Other language version](wiki_ru.md)
+- [CVCounter repository](https://github.com/BespredeL/CVCounter)

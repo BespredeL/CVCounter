@@ -1,11 +1,27 @@
-# CVCounterWEB — REST API v1 Documentation
+# 🔌 CVCounterWEB — REST API v1 Documentation
+
+[![Website](https://img.shields.io/badge/website-cvcounter.createdby.ru-4dabf7.svg)](https://cvcounter.createdby.ru)
+[![API](https://img.shields.io/badge/API-REST_v1-458a7b.svg)](api_ru.md)
+[![Language](https://img.shields.io/badge/language-EN-blue.svg)](api_ru.md)
+[![License](https://img.shields.io/badge/license-AGPL--3.0-458a7b.svg)](../LICENSE)
+
+[🇬🇧 English version](api.md) · [🇷🇺 Русская версия](api_ru.md)
 
 CVCounterWEB provides a secure, versioned HTTP REST API under the `/api/v1/` prefix for headless integration, remote
 automation, robotics, CRM, ERP, and external monitoring systems.
 
 ---
 
-## 1. Authentication & Security
+## 📚 Table of Contents
+
+- [🔐 Authentication & Security](#-1-authentication--security)
+- [📦 Standard Response Format](#-2-standard-response-format)
+- [🔌 Endpoints](#-3-endpoints)
+- [📖 Related documentation](#-related-documentation)
+
+---
+
+## 🔐 1. Authentication & Security
 
 All requests to `/api/v1/*` require an active API key passed in either of the following HTTP headers:
 
@@ -34,7 +50,7 @@ interface, or directly in `config/config.json`.
 
 ---
 
-## 2. Standard Response Format
+## 📦 2. Standard Response Format
 
 All JSON endpoints return a consistent envelope structure:
 
@@ -71,9 +87,9 @@ Common error codes:
 
 ---
 
-## 3. Endpoints
+## 🔌 3. Endpoints
 
-### 3.1 System (`/api/v1/system`)
+### 🖥️ 3.1 System (`/api/v1/system`)
 
 #### Check System Health
 
@@ -120,7 +136,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1:8080/api/v1/system/info
 
 ---
 
-### 3.2 Counters (`/api/v1/counters`)
+### 🎯 3.2 Counters (`/api/v1/counters`)
 
 #### List All Counters
 
@@ -352,7 +368,7 @@ curl -H "X-API-Key: YOUR_API_KEY" \
 
 ---
 
-### 3.3 Reports (`/api/v1/reports`)
+### 📊 3.3 Reports (`/api/v1/reports`)
 
 #### List Reports
 
@@ -438,7 +454,7 @@ curl -X DELETE -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1:8080/api/v1/reports
 
 ---
 
-### 3.4 Extensions (`/api/v1/extensions`)
+### 🧩 3.4 Extensions (`/api/v1/extensions`)
 
 Extension lifecycle. `read` can inspect state and events. `admin` can change it. Enable persists
 `extensions.<id>.enabled` and starts the worker. Disable stops the worker and then persists the disabled state.
@@ -456,7 +472,7 @@ The default server port is `8080`.
 | `GET`  | `/api/v1/extensions/frames/stats`   | read  | Frame delivery and drop counters                     |
 | `POST` | `/api/v1/extensions/{id}/enable`    | admin | Persist enabled state and start the worker           |
 | `POST` | `/api/v1/extensions/{id}/disable`   | admin | Stop and persist disabled state                      |
-| `POST` | `/api/v1/extensions/{id}/start`     | admin | Start an enabled extension                           |
+| `POST` | `/api/v1/extensions/{id}/start`     | admin | Start an enabled extension that is not running       |
 | `POST` | `/api/v1/extensions/{id}/stop`      | admin | Cooperative stop                                     |
 | `POST` | `/api/v1/extensions/{id}/restart`   | admin | Stop and start an enabled extension                  |
 
@@ -465,8 +481,18 @@ The default server port is `8080`.
 ```bash
 curl -H "X-API-Key: YOUR_API_KEY" http://127.0.0.1:8080/api/v1/extensions
 curl -X POST -H "X-API-Key: YOUR_ADMIN_KEY" http://127.0.0.1:8080/api/v1/extensions/license_plate/enable
-curl -X POST -H "X-API-Key: YOUR_ADMIN_KEY" http://127.0.0.1:8080/api/v1/extensions/license_plate/start
+# Use /start only to start an extension that is enabled but currently stopped.
 ```
 
 Development guide: [`extensions.md`](extensions.md). The session-only status used by System Information is
 `GET /settings/api/extensions/status` and is not part of this API.
+
+
+---
+
+## 📖 Related documentation
+
+- [Extensions Development Guide](extensions.md)
+- [Telemetry API](telemetry_api.md) · [Russian version](telemetry_api_ru.md)
+- [Documentation home](README.md)
+- [CVCounter repository](https://github.com/BespredeL/CVCounter)

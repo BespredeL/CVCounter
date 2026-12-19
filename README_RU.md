@@ -54,7 +54,7 @@ CVCounter — это гибкая и производительная веб-с�
 - 🧩 **Расширения:** необязательные доверенные Python-worker, которые получают кадры из уже открытого конвейера камер,
   отправляют события, добавляют настройки и поля формы счётчика и могут поставлять свой интерфейс. Включённые расширения
   запускаются вместе с приложением. Эталон — встроенное распознавание номеров. Подробнее: [
-  `docs/extensions_ru.md`](docs/extensions_ru.md).
+  `docs/extensions/README_ru.md`](docs/extensions/README_ru.md).
 - 🔌 **REST API v1:** полноценный программный интерфейс для интеграции с CRM, 1С, Telegram-ботами и внешними сервисами (
   аутентификация по API-ключам, роли доступа, управление камерами, отчёты, снимки и жизненный цикл расширений).
   Подробнее: [`docs/api.md`](docs/api.md).
@@ -224,7 +224,8 @@ docker compose -f docker-compose.core.yml up --build
 
 1. **Основной вид (`/counter/<location>`)** — отображение текущего счёта, партии, формы ввода брака/коррекции и живого
    видеопотока с наложением боксов и зон.
-2. **Текстовый вид (`/counter/<location>/text`)** — облегчённый экран только со счётчиками для слабых клиентов и экономии
+2. **Текстовый вид (`/counter/<location>/text`)** — облегчённый экран только со счётчиками для слабых клиентов и
+   экономии
    трафика.
 3. **Мульти-экран (`/counter_multi/text`)** — сводный мониторинг всех камер на одном экране.
 4. **Датасеты (`/datasets`)** — сбор кадров из потока, разметка боксов/полигонов и запуск обучения моделей прямо из
@@ -373,15 +374,15 @@ CPU-backend использует `fast-alpr[onnx]`. Для GPU нужны сов
 ## 📸 Скриншоты
 
 <p align="center">
-  <img src="docs/ru/images/Index.png" alt="Главная страница" width="85%">
+  <img src="docs/images/ru/Index.png" alt="Главная страница" width="85%">
 </p>
 
 <p align="center">
-  <img src="docs/ru/images/CounterVideo.png" alt="Счётчик с видео и зоной" width="85%">
+  <img src="docs/images/ru/CounterVideo.png" alt="Счётчик с видео и зоной" width="85%">
 </p>
 
 <p align="center">
-  <img src="docs/ru/images/ReportsIndex.png" alt="Отчёты и аналитика" width="85%">
+  <img src="docs/images/ru/ReportsIndex.png" alt="Отчёты и аналитика" width="85%">
 </p>
 
 <details>
@@ -390,15 +391,15 @@ CPU-backend использует `fast-alpr[onnx]`. Для GPU нужны сов
 
 | Описание                    | Скриншот                                                                  |
 |-----------------------------|---------------------------------------------------------------------------|
-| **Редактор зоны подсчёта**  | <img src="docs/ru/images/CounterArea.png" alt="Настройка зоны подсчета">  |
-| **Параметры камеры**        | <img src="docs/ru/images/CounterModalSetting.png" alt="Настройка камеры"> |
-| **Текстовый режим**         | <img src="docs/ru/images/CounterText.png" alt="Счетчик с текстом">        |
-| **Мульти-счётчики**         | <img src="docs/ru/images/CounterMultiText.png" alt="Мульти счетчики">     |
-| **Список отчётов счётчика** | <img src="docs/ru/images/ReportsItems.png" alt="Отчеты счетчика">         |
-| **Просмотр отчёта**         | <img src="docs/ru/images/ReportsItemShow.png" alt="Просмотр отчета">      |
-| **Настройки системы**       | <img src="docs/ru/images/Settings.png" alt="Настройки">                   |
-| **Информация о системе**    | <img src="docs/ru/images/SystemInfo.png" alt="Системная информация">      |
-| **Справка и документация**  | <img src="docs/ru/images/Help.png" alt="Помощь">                          |
+| **Редактор зоны подсчёта**  | <img src="docs/images/ru/CounterArea.png" alt="Настройка зоны подсчета">  |
+| **Параметры камеры**        | <img src="docs/images/ru/CounterModalSetting.png" alt="Настройка камеры"> |
+| **Текстовый режим**         | <img src="docs/images/ru/CounterText.png" alt="Счетчик с текстом">        |
+| **Мульти-счётчики**         | <img src="docs/images/ru/CounterMultiText.png" alt="Мульти счетчики">     |
+| **Список отчётов счётчика** | <img src="docs/images/ru/ReportsItems.png" alt="Отчеты счетчика">         |
+| **Просмотр отчёта**         | <img src="docs/images/ru/ReportsItemShow.png" alt="Просмотр отчета">      |
+| **Настройки системы**       | <img src="docs/images/ru/Settings.png" alt="Настройки">                   |
+| **Информация о системе**    | <img src="docs/images/ru/SystemInfo.png" alt="Системная информация">      |
+| **Справка и документация**  | <img src="docs/images/ru/Help.png" alt="Помощь">                          |
 
 </details>
 
@@ -416,6 +417,7 @@ CPU-backend использует `fast-alpr[onnx]`. Для GPU нужны сов
 
 ## 🔗 Полезные ссылки
 
+- **Главная страница документации:** [Русский](docs/README_ru.md) | [English](docs/README.md)
 - Сайт проекта: [https://cvcounter.createdby.ru](https://cvcounter.createdby.ru)
 - Документация (Wiki RU): [docs/wiki_ru.md](docs/wiki_ru.md)
 - Расширения: [docs/extensions_ru.md](docs/extensions_ru.md)

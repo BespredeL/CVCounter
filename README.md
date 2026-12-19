@@ -53,7 +53,8 @@ Take a look at CVCounter in action and explore its main features in this video.
   directly from the UI.
 - 🧩 **Extensions:** Optional trusted Python workers that consume frames from the existing camera pipeline, emit events,
   add settings and counter-form fields, and ship their own UI. Enabled extensions start with the application. The
-  bundled license-plate extension is the reference implementation. Read more: [`docs/extensions.md`](docs/extensions.md).
+  bundled license-plate extension is the reference implementation. Read more: [
+  `docs/extensions/README.md`](docs/extensions/README.md).
 - 🔌 **REST API v1:** Full programmatic interface for integrations with CRM, ERP, Telegram bots, and external systems (
   API key authentication, access roles, counter controls, report queries, camera snapshots, and extension lifecycle).
   Read more: [`docs/api.md`](docs/api.md).
@@ -222,7 +223,8 @@ The web interface is optimized for operators on desktop screens and tablets:
 
 1. **Primary Counter View (`/counter/<location>`)** — Live video stream with overlaid detection boxes, counting zones,
    real-time counters, defect/correction inputs, and batch controls.
-2. **Text-Only View (`/counter/<location>/text`)** — Lightweight screen displaying only counters to conserve bandwidth and
+2. **Text-Only View (`/counter/<location>/text`)** — Lightweight screen displaying only counters to conserve bandwidth
+   and
    reduce client load.
 3. **Multi-Camera Grid (`/counter_multi/text`)** — Unified summary view for monitoring all counters on a single screen.
 4. **Datasets (`/datasets`)** — Frame capture, dataset annotation (boxes/polygons), and YOLO model training directly
@@ -285,7 +287,8 @@ dependency set. The same file can still be installed directly:
 pip install -r extensions/license_plate/requirements.txt
 ```
 
-The CPU backend uses `fast-alpr[onnx]`. GPU inference needs a compatible ONNX Runtime GPU build and `fast-alpr[onnx-gpu]`.
+The CPU backend uses `fast-alpr[onnx]`. GPU inference needs a compatible ONNX Runtime GPU build and
+`fast-alpr[onnx-gpu]`.
 
 Development and operations guide: [`docs/extensions.md`](docs/extensions.md).
 
@@ -371,15 +374,15 @@ Sample configuration structure:
 ## 📸 Screenshots
 
 <p align="center">
-  <img src="docs/en/images/Index.png" alt="Home page" width="85%">
+  <img src="docs/images/en/Index.png" alt="Home page" width="85%">
 </p>
 
 <p align="center">
-  <img src="docs/en/images/CounterVideo.png" alt="Video counter with detection zone" width="85%">
+  <img src="docs/images/en/CounterVideo.png" alt="Video counter with detection zone" width="85%">
 </p>
 
 <p align="center">
-  <img src="docs/en/images/ReportsIndex.png" alt="Reports and analytics" width="85%">
+  <img src="docs/images/en/ReportsIndex.png" alt="Reports and analytics" width="85%">
 </p>
 
 <details>
@@ -388,15 +391,15 @@ Sample configuration structure:
 
 | Description               | Screenshot                                                                  |
 |---------------------------|-----------------------------------------------------------------------------|
-| **Counting Zone Editor**  | <img src="docs/en/images/CounterArea.png" alt="Setting up a counting area"> |
-| **Camera Settings Modal** | <img src="docs/en/images/CounterModalSetting.png" alt="Camera Setup">       |
-| **Text-Only Mode**        | <img src="docs/en/images/CounterText.png" alt="Text Counter">               |
-| **Multi-Counter Screen**  | <img src="docs/en/images/CounterMultiText.png" alt="Multi Counters">        |
-| **Counter Reports List**  | <img src="docs/en/images/ReportsItems.png" alt="Counter Reports">           |
-| **Detailed Report View**  | <img src="docs/en/images/ReportsItemShow.png" alt="View the report">        |
-| **System Settings**       | <img src="docs/en/images/Settings.png" alt="Settings">                      |
-| **System Information**    | <img src="docs/en/images/SystemInfo.png" alt="System Information">          |
-| **Help & Docs**           | <img src="docs/en/images/Help.png" alt="Help page">                         |
+| **Counting Zone Editor**  | <img src="docs/images/en/CounterArea.png" alt="Setting up a counting area"> |
+| **Camera Settings Modal** | <img src="docs/images/en/CounterModalSetting.png" alt="Camera Setup">       |
+| **Text-Only Mode**        | <img src="docs/images/en/CounterText.png" alt="Text Counter">               |
+| **Multi-Counter Screen**  | <img src="docs/images/en/CounterMultiText.png" alt="Multi Counters">        |
+| **Counter Reports List**  | <img src="docs/images/en/ReportsItems.png" alt="Counter Reports">           |
+| **Detailed Report View**  | <img src="docs/images/en/ReportsItemShow.png" alt="View the report">        |
+| **System Settings**       | <img src="docs/images/en/Settings.png" alt="Settings">                      |
+| **System Information**    | <img src="docs/images/en/SystemInfo.png" alt="System Information">          |
+| **Help & Docs**           | <img src="docs/images/en/Help.png" alt="Help page">                         |
 
 </details>
 
@@ -414,6 +417,7 @@ Sample configuration structure:
 
 ## 🔗 Useful Links
 
+- **Documentation home:** [Documentation index (EN)](docs/README.md) | [Русский](docs/README_ru.md)
 - Project Website: [https://cvcounter.createdby.ru](https://cvcounter.createdby.ru)
 - Documentation (Wiki EN): [docs/wiki.md](docs/wiki.md)
 - Extensions: [docs/extensions.md](docs/extensions.md)
