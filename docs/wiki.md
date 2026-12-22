@@ -555,7 +555,7 @@ Created when an extension is enabled. See [`extensions.md`](extensions.md).
 | Key        | Description                                                                         |
 |------------|-------------------------------------------------------------------------------------|
 | `enabled`  | When `true`, the worker starts with the application and again when a counter starts |
-| `settings` | Global values declared by `settings_schema` (`scope: extension`)                    |
+| `settings` | Global values declared by `contributes.settings` (`scope: extension`)               |
 | `frames`   | Broker options: `queue_size` (1–64), `max_fps` (0–120), optional `cameras` list     |
 
 Per-camera values live at `detections.<location>.extensions.<id>`. Defaults that cameras inherit live at

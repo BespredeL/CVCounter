@@ -1,24 +1,62 @@
+# -*- coding: utf-8 -*-
 # ! python3
 
 # Developed by: Aleksandr Kireev
 # Website: https://bespredel.name
 
 """Manifest parsing and validation for CVCounter extensions."""
-
 from __future__ import annotations
-
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 from system.extensions.contracts import ExecutionMode, FrameDeliveryPolicy
 
-EXTENSION_API_VERSION = 1
 _EXTENSION_ID_RE = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
 _ENTRYPOINT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*:[A-Za-z_][A-Za-z0-9_]*$")
 _COMPONENT_ID_RE = re.compile(r"^[a-z][a-z0-9_-]{1,63}$")
 _PLACEMENT_RE = re.compile(r"^[a-z][a-z0-9_.-]{0,95}$")
-_UI_PLACEMENTS = {"head", "body_start", "before_content", "after_content", "body_end"}
+_EVENT_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*(\.\*)?$")
+GLOBAL_UI_PLACEMENTS = frozenset({
+    "head",
+    "body_start",
+    "before_content",
+    "after_content",
+    "body_end"
+})
+NAMED_UI_SLOTS = frozenset({
+    "page.header.actions",
+    "dashboard.before_cards",
+    "dashboard.after_cards",
+    "counter.sidebar.top",
+    "counter.sidebar.bottom",
+    "counter.settings.top",
+    "counter.settings.bottom",
+    "settings.before_tabs",
+    "settings.after_tabs",
+})
+SUPPORTED_UI_PLACEMENTS = GLOBAL_UI_PLACEMENTS | NAMED_UI_SLOTS
+_TOP_LEVEL_KEYS = {
+    "id",
+    "name",
+    "version",
+    "entrypoint",
+    "execution",
+    "frame_delivery",
+    "description",
+    "author",
+    "dependencies",
+    "contributes",
+}
+_CONTRIBUTION_KEYS = {
+    "settings",
+    "counter_fields",
+    "routes",
+    "ui",
+    "assets",
+    "events",
+    "capabilities",
+}
 
 
 @dataclass(frozen=True)
@@ -28,23 +66,23 @@ class ExtensionManifest:
     id: str
     name: str
     version: str
-    api_version: int
     entrypoint: str
     capabilities: tuple[str, ...] = ()
     execution: ExecutionMode = ExecutionMode.AUTO
     frame_delivery: FrameDeliveryPolicy = FrameDeliveryPolicy.LATEST
     description: str = ""
     author: str = ""
-    config_schema: Mapping[str, Any] = field(default_factory=dict)
-    settings_schema: Mapping[str, Any] = field(default_factory=dict)
+    settings: Mapping[str, Any] = field(default_factory=dict)
     assets: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     ui_components: tuple[Mapping[str, str], ...] = ()
     routes: str | None = None
+    events: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> ExtensionManifest:
         """
         Parse an extension manifest from a dictionary.
+        All integration points are declared inside the ``contributes`` object.
 
         Args:
             data: The manifest data to parse.
@@ -52,7 +90,7 @@ class ExtensionManifest:
         Returns:
             The parsed extension manifest.
         """
-        
+
         if not isinstance(data, Mapping):
             raise ValueError("Extension manifest must be a JSON object")
 
@@ -70,20 +108,18 @@ class ExtensionManifest:
         if not isinstance(entrypoint, str) or not _ENTRYPOINT_RE.fullmatch(entrypoint):
             raise ValueError(f"Extension '{extension_id}': entrypoint must use 'python.module:Factory' syntax")
 
-        api_version = data.get("api_version", EXTENSION_API_VERSION)
-        if isinstance(api_version, bool) or not isinstance(api_version, int):
-            raise ValueError(f"Extension '{extension_id}': 'api_version' must be an integer")
-        if api_version != EXTENSION_API_VERSION:
-            raise ValueError(
-                f"Extension '{extension_id}' requires API {api_version}; "
-                f"this CVCounter build supports API {EXTENSION_API_VERSION}"
-            )
+        unknown = sorted(set(data) - _TOP_LEVEL_KEYS)
+        if unknown:
+            raise ValueError(f"Extension '{extension_id}': unsupported top-level keys: {', '.join(unknown)}")
 
-        capabilities = data.get("capabilities", [])
-        if not isinstance(capabilities, list) or not all(
-                isinstance(item, str) and item.strip() for item in capabilities
-        ):
-            raise ValueError(f"Extension '{extension_id}': 'capabilities' must be a list of strings")
+        contributes = data.get("contributes")
+        if not isinstance(contributes, Mapping):
+            raise ValueError(f"Extension '{extension_id}': requires a 'contributes' object")
+        unknown_contributions = sorted(set(contributes) - _CONTRIBUTION_KEYS)
+        if unknown_contributions:
+            raise ValueError(
+                f"Extension '{extension_id}': unsupported contributes keys: {', '.join(unknown_contributions)}"
+            )
 
         try:
             execution = ExecutionMode(data.get("execution", ExecutionMode.AUTO.value))
@@ -91,14 +127,68 @@ class ExtensionManifest:
         except ValueError as exc:
             raise ValueError(f"Extension '{extension_id}': {exc}") from exc
 
-        config_schema = data.get("config_schema", {})
-        settings_schema = data.get("settings_schema", {})
-        if not isinstance(config_schema, Mapping):
-            raise ValueError(f"Extension '{extension_id}': 'config_schema' must be an object")
-        if not isinstance(settings_schema, Mapping):
-            raise ValueError(f"Extension '{extension_id}': 'settings_schema' must be an object")
+        raw_settings = contributes.get("settings", {})
+        if not isinstance(raw_settings, Mapping):
+            raise ValueError(f"Extension '{extension_id}': 'contributes.settings' must be an object")
+        settings = dict(raw_settings)
+        counter_fields = contributes.get("counter_fields")
+        if counter_fields is not None:
+            if not isinstance(counter_fields, list):
+                raise ValueError(f"Extension '{extension_id}': 'contributes.counter_fields' must be a list")
+            if "counter_fields" in settings:
+                raise ValueError(
+                    f"Extension '{extension_id}': declare counter fields in contributes.counter_fields "
+                    f"or contributes.settings.counter_fields, not both"
+                )
+            settings["counter_fields"] = list(counter_fields)
 
-        raw_assets = data.get("assets", {})
+        return cls(
+            id=extension_id,
+            name=name.strip(),
+            version=version.strip(),
+            entrypoint=entrypoint,
+            capabilities=cls._normalize_capabilities(extension_id, contributes.get("capabilities", [])),
+            execution=execution,
+            frame_delivery=frame_delivery,
+            description=str(data.get("description", "") or ""),
+            author=str(data.get("author", "") or ""),
+            settings=settings,
+            assets=cls._normalize_assets(extension_id, contributes.get("assets", {})),
+            ui_components=cls._normalize_ui(extension_id, contributes.get("ui", {})),
+            routes=cls._normalize_routes(extension_id, contributes.get("routes")),
+            events=cls._normalize_events(extension_id, contributes.get("events", {})),
+        )
+
+    @staticmethod
+    def _normalize_capabilities(extension_id: str, capabilities: Any) -> tuple[str, ...]:
+        """
+        Validate and deduplicate declared capabilities.
+
+        Args:
+            extension_id: Extension identifier for error messages.
+            capabilities: Raw capability list.
+
+        Returns:
+            Tuple of unique capability names.
+        """
+        if not isinstance(capabilities, list) or not all(
+                isinstance(item, str) and item.strip() for item in capabilities
+        ):
+            raise ValueError(f"Extension '{extension_id}': 'capabilities' must be a list of strings")
+        return tuple(dict.fromkeys(capabilities))
+
+    @staticmethod
+    def _normalize_assets(extension_id: str, raw_assets: Any) -> dict[str, tuple[str, ...]]:
+        """
+        Validate declared CSS/JS assets.
+
+        Args:
+            extension_id: Extension identifier for error messages.
+            raw_assets: Raw assets mapping.
+
+        Returns:
+            Normalized assets mapping.
+        """
         if not isinstance(raw_assets, Mapping):
             raise ValueError(f"Extension '{extension_id}': 'assets' must be an object")
 
@@ -122,14 +212,27 @@ class ExtensionManifest:
 
                 parts = asset_path.split("/")
                 if any(part in {"", ".", ".."} for part in parts) or not asset_path.endswith(extension):
-                    raise ValueError(f"Extension '{extension_id}': invalid {asset_type.upper()} asset path '{asset_path}'")
+                    raise ValueError(
+                        f"Extension '{extension_id}': invalid {asset_type.upper()} asset path '{asset_path}'")
 
                 if asset_path in normalized:
                     continue
                 normalized.append(asset_path)
             assets[asset_type] = tuple(normalized)
+        return assets
 
-        raw_ui = data.get("ui", {})
+    @staticmethod
+    def _normalize_ui(extension_id: str, raw_ui: Any) -> tuple[dict[str, str], ...]:
+        """
+        Validate declared Jinja UI components.
+
+        Args:
+            extension_id: Extension identifier for error messages.
+            raw_ui: Raw ``ui`` object.
+
+        Returns:
+            Tuple of normalized component declarations.
+        """
         if not isinstance(raw_ui, Mapping):
             raise ValueError(f"Extension '{extension_id}': 'ui' must be an object")
 
@@ -158,15 +261,17 @@ class ExtensionManifest:
 
             template_parts = template.split("/")
             if template.startswith("/") or any(part in {"", ".", ".."} for part in template_parts):
-                raise ValueError(f"Extension '{extension_id}': UI component '{component_id}' has an unsafe template path")
+                raise ValueError(
+                    f"Extension '{extension_id}': UI component '{component_id}' has an unsafe template path")
 
             if not isinstance(placement, str) or not _PLACEMENT_RE.fullmatch(placement):
                 raise ValueError(f"Extension '{extension_id}': UI component '{component_id}' has an invalid placement")
 
-            if placement not in _UI_PLACEMENTS:
+            if placement not in SUPPORTED_UI_PLACEMENTS:
                 raise ValueError(
                     f"Extension '{extension_id}': UI component '{component_id}' uses unsupported "
-                    f"placement '{placement}'. Supported placements: {', '.join(sorted(_UI_PLACEMENTS))}"
+                    f"placement '{placement}'. Supported placements: "
+                    f"{', '.join(sorted(SUPPORTED_UI_PLACEMENTS))}"
                 )
             component_ids.add(component_id)
             ui_components.append({
@@ -174,25 +279,56 @@ class ExtensionManifest:
                 "template": template,
                 "placement": placement,
             })
+        return tuple(ui_components)
 
-        routes = data.get("routes")
+    @staticmethod
+    def _normalize_routes(extension_id: str, routes: Any) -> str | None:
+        """
+        Validate the optional routes entry point reference.
+
+        Args:
+            extension_id: Extension identifier for error messages.
+            routes: Raw routes reference.
+
+        Returns:
+            The normalized routes reference or None.
+        """
         if routes is not None and (not isinstance(routes, str) or not _ENTRYPOINT_RE.fullmatch(routes)):
             raise ValueError(f"Extension '{extension_id}': 'routes' must use 'python.module:BlueprintOrFactory' syntax")
+        return routes
 
-        return cls(
-            id=extension_id,
-            name=name.strip(),
-            version=version.strip(),
-            api_version=api_version,
-            entrypoint=entrypoint,
-            capabilities=tuple(dict.fromkeys(capabilities)),
-            execution=execution,
-            frame_delivery=frame_delivery,
-            description=str(data.get("description", "") or ""),
-            author=str(data.get("author", "") or ""),
-            config_schema=dict(config_schema),
-            settings_schema=dict(settings_schema),
-            assets=assets,
-            ui_components=tuple(ui_components),
-            routes=routes,
-        )
+    @staticmethod
+    def _normalize_events(extension_id: str, raw_events: Any) -> dict[str, tuple[str, ...]]:
+        """
+        Validate the optional declarative event contract.
+
+        Extensions can declare which fully qualified EventBus names they
+        publish and subscribe to. Subscriptions support a trailing ``.*`` wildcard
+        (for example ``counter.*``).
+
+        Args:
+            extension_id: Extension identifier for error messages.
+            raw_events: Raw ``contributes.events`` object.
+
+        Returns:
+            Normalized ``{"publishes": (...), "subscribes": (...)}`` mapping.
+        """
+        if not isinstance(raw_events, Mapping):
+            raise ValueError(f"Extension '{extension_id}': 'events' must be an object")
+        unknown = sorted(set(raw_events) - {"publishes", "subscribes"})
+        if unknown:
+            raise ValueError(f"Extension '{extension_id}': unsupported events keys: {', '.join(unknown)}")
+        result: dict[str, tuple[str, ...]] = {}
+        for direction in ("publishes", "subscribes"):
+            names = raw_events.get(direction, [])
+            if not isinstance(names, list) or not all(
+                    isinstance(item, str) and _EVENT_NAME_RE.fullmatch(item) for item in names
+            ):
+                raise ValueError(
+                    f"Extension '{extension_id}': events.{direction} must be a list of "
+                    f"dot-separated event names (trailing '.*' wildcard is allowed)"
+                )
+            if direction == "publishes" and any(item.endswith(".*") for item in names):
+                raise ValueError(f"Extension '{extension_id}': events.publishes does not accept wildcards")
+            result[direction] = tuple(dict.fromkeys(names))
+        return result

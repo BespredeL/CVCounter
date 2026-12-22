@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 # ! python3
 
 # Developed by: Aleksandr Kireev
@@ -5,6 +6,7 @@
 
 """Declarative extension settings schema, UI projection, and server-side validation."""
 from __future__ import annotations
+import json
 import re
 from collections.abc import Mapping
 from typing import Any
@@ -13,7 +15,20 @@ from system.utils.recognition_zone import ZoneValidationError, parse_normalized_
 
 _KEY_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 _TAB_RE = re.compile(r"^[a-z][a-z0-9_]{1,47}$")
-_FIELD_TYPES = {"text", "number", "integer", "checkbox", "select", "textarea", "range", "zone", "camera"}
+_FIELD_TYPES = {
+    "text",
+    "number",
+    "integer",
+    "checkbox",
+    "select",
+    "textarea",
+    "range",
+    "zone",
+    "camera",
+    "secret",
+    "json",
+    "list",
+}
 _BUILTIN_TABS = {
     "general",
     "server",
@@ -57,7 +72,7 @@ class ExtensionSettingsRegistry:
         self.settings_errors = {}
         for extension_id, descriptor in descriptors.items():
             try:
-                normalized = self._normalize_extension(extension_id, descriptor.manifest.settings_schema)
+                normalized = self._normalize_extension(extension_id, descriptor.manifest.settings)
                 manifest_name = getattr(descriptor.manifest, "name", None)
                 normalized["name"] = manifest_name or extension_id.replace("_", " ").title()
                 self._extensions[extension_id] = normalized
@@ -95,16 +110,90 @@ class ExtensionSettingsRegistry:
             The normalized extension.
         """
         if not isinstance(schema, Mapping):
-            raise ValueError(f"Extension '{extension_id}' settings_schema must be an object")
+            raise ValueError(f"Extension '{extension_id}' contributes.settings must be an object")
 
         raw_tabs, raw_fields = schema.get("tabs", []), schema.get("fields", [])
         if not isinstance(raw_tabs, list) or not isinstance(raw_fields, list):
-            raise ValueError(f"Extension '{extension_id}' settings_schema tabs and fields must be lists")
+            raise ValueError(f"Extension '{extension_id}' contributes.settings tabs and fields must be lists")
 
         tabs, tab_ids = cls._normalize_tabs(extension_id, raw_tabs)
         fields = cls._normalize_fields(extension_id, raw_fields, tab_ids)
+        counter_fields = cls._normalize_counter_fields(extension_id, schema.get("counter_fields", []))
 
-        return {"tabs": tabs, "fields": fields}
+        return {"tabs": tabs, "fields": fields, "counter_fields": counter_fields}
+
+    @staticmethod
+    def _normalize_counter_fields(extension_id: str, raw_fields: Any) -> list[dict[str, Any]]:
+        """
+        Normalize counter form field declarations.
+
+        A field with ``persist: "event"`` is filled server-side from matching
+        extension events and is not rendered as an editable operator input.
+
+        Args:
+            extension_id: The extension ID.
+            raw_fields: Raw ``counter_fields`` list.
+
+        Returns:
+            Normalized counter field declarations.
+        """
+        if raw_fields is None:
+            return []
+        if not isinstance(raw_fields, list):
+            raise ValueError(f"Extension '{extension_id}' contributes.settings counter_fields must be a list")
+        result: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for item in raw_fields:
+            if not isinstance(item, Mapping):
+                raise ValueError(f"Extension '{extension_id}' counter field declaration must be an object")
+            key = item.get("key")
+            if not isinstance(key, str) or not key or len(key) > 48 or not key.replace("_", "").isalnum():
+                raise ValueError(f"Extension '{extension_id}' has an invalid counter field key")
+            if key in seen:
+                raise ValueError(f"Extension '{extension_id}' has duplicate counter field '{key}'")
+            seen.add(key)
+            label = item.get("label", key)
+            event = item.get("event")
+            source = item.get("source", key)
+            persist = item.get("persist", "ui")
+            ttl = item.get("ttl", 300)
+            if not isinstance(label, str) or not label.strip():
+                raise ValueError(f"Extension '{extension_id}' counter field '{key}' requires a label")
+            if not isinstance(event, str) or not event.strip() or len(event) > 128:
+                raise ValueError(f"Extension '{extension_id}' counter field '{key}' requires an event name")
+            if not isinstance(source, str) or not source.strip() or len(source) > 64:
+                raise ValueError(f"Extension '{extension_id}' counter field '{key}' has an invalid source")
+            if persist not in {"ui", "event"}:
+                raise ValueError(
+                    f"Extension '{extension_id}' counter field '{key}' persist must be 'ui' or 'event'"
+                )
+            if isinstance(ttl, bool) or not isinstance(ttl, (int, float)) or not 1 <= ttl <= 86400:
+                raise ValueError(
+                    f"Extension '{extension_id}' counter field '{key}' ttl must be between 1 and 86400 seconds"
+                )
+            result.append({
+                "key": key,
+                "label": label.strip()[:100],
+                "event": event.strip(),
+                "source": source.strip(),
+                "persist": persist,
+                "ttl": float(ttl),
+                "template": item.get("template"),
+            })
+        return result
+
+    def counter_fields(self, extension_id: str) -> list[dict[str, Any]]:
+        """
+        Return normalized counter field declarations for an extension.
+
+        Args:
+            extension_id: The extension ID.
+
+        Returns:
+            List of counter field declarations.
+        """
+        declaration = self._extensions.get(extension_id, {})
+        return [dict(field) for field in declaration.get("counter_fields", [])]
 
     @staticmethod
     def _normalize_tabs(extension_id: str, raw_tabs: list[Any]) -> tuple[list[dict[str, str]], set[str]]:
@@ -318,6 +407,20 @@ class ExtensionSettingsRegistry:
                 for key, label in available.items()
                 if key != camera_id
             }
+        elif field.get("type") == "secret":
+            # Never send stored secrets back to the browser. The UI renders an
+            # empty password input and only replaces the stored value when the
+            # administrator submits a new one.
+            result["has_value"] = bool(value)
+            value = ""
+        elif field.get("type") == "json":
+            try:
+                json.dumps(value, allow_nan=False)
+            except (TypeError, ValueError):
+                value = None
+        elif field.get("type") == "list":
+            if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+                value = []
         result.update({
             "extension_id": extension_id,
             "name": name or f"extensions-{extension_id}-settings-{field['key']}",
@@ -640,8 +743,17 @@ class ExtensionSettingsRegistry:
         else:
             value = values[key]
         kind = field["type"]
-        if kind in {"text", "textarea"}:
+        if kind in {"text", "textarea", "secret"}:
             valid = isinstance(value, str)
+        elif kind == "list":
+            valid = isinstance(value, list) and all(isinstance(item, str) for item in value)
+        elif kind == "json":
+            valid = isinstance(value, (dict, list))
+            if valid:
+                try:
+                    json.dumps(value, allow_nan=False)
+                except (TypeError, ValueError):
+                    valid = False
         elif kind == "checkbox":
             valid = isinstance(value, bool)
         elif kind == "integer":
@@ -662,6 +774,9 @@ class ExtensionSettingsRegistry:
             valid = False
         if not valid:
             errors.append(f"{prefix} has an invalid value for type '{kind}'")
+            return
+        if kind == "secret" and field.get("required") and not value:
+            errors.append(f"{prefix} is required")
             return
         if kind in {"integer", "number", "range"}:
             if "min" in field and value < field["min"]:

@@ -277,6 +277,49 @@ class ConfigManager:
 
         return key.split('-')
 
+    @staticmethod
+    def _coerce_extension_field_value(
+            extension_field_type: Optional[str],
+            value: Any,
+            existing_value: Any = None,
+    ) -> tuple[Any, bool]:
+        """
+        Coerce a submitted extension setting form value to its declared type.
+
+        Args:
+            extension_field_type: Declared extension field type, or None.
+            value: Submitted form value.
+            existing_value: Value currently stored in configuration.
+
+        Returns:
+            tuple: (value to store, True when the existing value must be kept).
+        """
+        if extension_field_type == 'secret' and isinstance(value, str) and value == '':
+            # Blank secret input means "keep the stored value" so editing
+            # unrelated settings never wipes configured credentials.
+            if existing_value is not None:
+                return existing_value, True
+        elif extension_field_type == 'json' and isinstance(value, str):
+            try:
+                parsed_json = json.loads(value)
+            except (TypeError, ValueError):
+                parsed_json = None
+            if isinstance(parsed_json, (dict, list)):
+                return parsed_json, False
+        elif extension_field_type == 'list' and isinstance(value, str):
+            try:
+                parsed_list = json.loads(value)
+            except (TypeError, ValueError):
+                parsed_list = None
+            if isinstance(parsed_list, list):
+                return [str(item).strip() for item in parsed_list if str(item).strip()], False
+            return [
+                line.strip()
+                for line in value.replace('\r\n', '\n').split('\n')
+                if line.strip()
+            ], False
+        return value, False
+
     def save_from_request(self, form_data: Dict[str, Any]) -> None:
         """
         Saves the config from the request
@@ -352,10 +395,17 @@ class ConfigManager:
                                 keys[2], keys[3], 'camera_default'
                             )
 
+                    existing_value = current_level.get(keys[-1]) if isinstance(current_level, dict) else None
+                    value, keep_existing = self._coerce_extension_field_value(
+                        extension_field_type, value, existing_value
+                    )
+                    if keep_existing:
+                        continue
+
                     is_string_field = (
                             keys[0] in self._STRING_ONLY_KEYS
                             or keys[-1] in self._STRING_ONLY_KEYS
-                            or extension_field_type in ('text', 'textarea', 'select', 'camera')
+                            or extension_field_type in ('text', 'textarea', 'select', 'camera', 'secret', 'json')
                     )
                     if isinstance(value, str) and not is_string_field:
                         try:

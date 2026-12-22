@@ -6,6 +6,7 @@
         home_variant: Whether the page is the home page
 #}
 <!-- START: Page header -->
+{% from 'partials/extension_slot.html' import render_slot with context %}
 <div class="app-topbar__main{% if home_variant %} app-topbar__main--home{% endif %}">
     <a href="{{ url_for('main.index') }}" class="app-topbar__logo" aria-label="{{ trans('Home') }}">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="CVCounter">
@@ -29,5 +30,8 @@
             <p class="app-topbar__subtitle mb-0">{{ page_subtitle }}</p>
         {% endif %}
     </div>
+    {% if extension_ui_components is defined and extension_ui_components.get('page.header.actions') %}
+        <div class="app-topbar__actions">{{ render_slot('page.header.actions') }}</div>
+    {% endif %}
 </div>
 <!-- END: Page header -->

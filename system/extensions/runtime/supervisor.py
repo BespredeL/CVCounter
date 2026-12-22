@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 # ! python3
 
 # Developed by: Aleksandr Kireev
@@ -153,6 +154,16 @@ class ExtensionSupervisor:
             self._events.clear()
             self._collect_runner_events_locked(result)
             return result
+
+    def active_runners(self) -> list[tuple[str, Any]]:
+        """
+        Return a snapshot of currently tracked runners keyed by extension ID.
+
+        Returns:
+            List of ``(extension_id, runner)`` pairs.
+        """
+        with self._lock:
+            return list(self._runners.items())
 
     def statuses(self) -> dict[str, ExtensionStatus]:
         """

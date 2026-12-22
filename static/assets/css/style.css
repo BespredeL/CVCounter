@@ -112,6 +112,14 @@ body.app-body {
     padding-bottom: 0.65rem;
 }
 
+.app-topbar__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
 .app-topbar__logo {
     flex-shrink: 0;
     width: 2.125rem;

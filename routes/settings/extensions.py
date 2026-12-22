@@ -42,7 +42,6 @@ def _public_extension(extension: dict) -> dict:
         'version': extension.get('version'),
         'description': extension.get('description') or '',
         'author': extension.get('author') or '',
-        'api_version': extension.get('api_version'),
         'capabilities': extension.get('capabilities', []),
         'execution': extension.get('execution'),
         'frame_delivery': extension.get('frame_delivery'),

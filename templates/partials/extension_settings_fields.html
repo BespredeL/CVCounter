@@ -91,6 +91,24 @@
                     <textarea class="form-control cv-form-control cv-form-control--textarea"
                               id="{{ field.name }}" name="{{ field.name }}"
                               rows="3">{{ field.value if field.value is not none else '' }}</textarea>
+                {% elif field.type == 'secret' %}
+                    <input class="form-control cv-form-control"
+                           id="{{ field.name }}" name="{{ field.name }}"
+                           type="password" value="" autocomplete="new-password"
+                           placeholder="{{ trans('Stored value. Leave blank to keep it unchanged.') if field.has_value else '' }}">
+                    {% if field.has_value %}
+                        <div class="cv-form-hint">{{ trans('A value is stored. Leave this field blank to keep the current value.') }}</div>
+                    {% endif %}
+                {% elif field.type == 'json' %}
+                    <textarea class="form-control cv-form-control cv-form-control--textarea font-monospace"
+                              id="{{ field.name }}" name="{{ field.name }}"
+                              rows="4" spellcheck="false">{{ field.value|tojson(indent=2) if field.value is not none else '' }}</textarea>
+                    <div class="cv-form-hint">{{ trans('JSON value: object or array.') }}</div>
+                {% elif field.type == 'list' %}
+                    <textarea class="form-control cv-form-control cv-form-control--textarea"
+                              id="{{ field.name }}" name="{{ field.name }}"
+                              rows="3">{{ field.value|join('\n') if field.value else '' }}</textarea>
+                    <div class="cv-form-hint">{{ trans('One item per line.') }}</div>
                 {% else %}
                     <input class="form-control cv-form-control {% if field.type == 'range' %}cv-extension-setting__range{% endif %}"
                            id="{{ field.name }}" name="{{ field.name }}"

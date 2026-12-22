@@ -1,9 +1,11 @@
 {# Counter sidebar right #}
 <!-- START: Counter sidebar right -->
 {% import 'partials/forms.html' as forms %}
+{% from 'partials/extension_slot.html' import render_slot with context %}
 {% set counts = initial_counts if initial_counts is defined else {'total': 0, 'current': 0, 'defect': 0, 'correct': 0} %}
 
 <div class="col-12 col-lg-4 col-xl-3 sidebar-right">
+    {{ render_slot('counter.sidebar.top') }}
     {% if counter_on_sidebar is not none and counter_on_sidebar %}
         <!-- Counter block -->
         <div class="sidebar-counter-tile text-dark position-relative my-2 px-3 py-2 user-select-none">
@@ -279,6 +281,7 @@
             <button type="button" class="btn btn-danger col mb-3 m-1" id="btn_reset">{{ trans('Reset') }}</button>
         </div>
     </div>
+    {{ render_slot('counter.sidebar.bottom') }}
 </div>
 
 <script src="{{ url_for('static', filename='assets/js/counter-keyboard.js') }}"></script>

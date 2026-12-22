@@ -92,7 +92,7 @@ class LicensePlateExtension:
         settings = dict(context.config)
         self._cooldown = max(0.0, float(settings.get("duplicate_cooldown", 3.0)))
         self._min_ocr_confidence = min(1.0, max(0.0, float(settings.get("min_ocr_confidence", 0.25))))
-        self._detect_every_n_frames = max(1, min(30, int(settings.get("detect_every_n_frames", 1))))
+        self._detect_every_n_frames = max(1, min(1, int(settings.get("detect_every_n_frames", 1))))
         self._process_fps = max(1.0, min(30.0, float(settings.get("process_fps", 1))))
         self._plate_validation_pattern = str(settings.get("plate_validation_pattern") or "").strip()
         self._pattern_cache.clear()
@@ -377,7 +377,7 @@ class LicensePlateExtension:
         self._processed_frames[source_camera_id] = frame_number
         detect_every_n_frames = max(
             1,
-            min(300, int(camera_settings.get("detect_every_n_frames", self._detect_every_n_frames)))
+            min(1, int(camera_settings.get("detect_every_n_frames", self._detect_every_n_frames)))
         )
         if (frame_number - 1) % detect_every_n_frames:
             return 0

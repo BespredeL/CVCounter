@@ -336,6 +336,7 @@
 <!-- END: Toast content -->
 
 <!-- START: Footer block -->
+<script src="{{ url_for('static', filename='assets/js/extension-sdk.js') }}"></script>
 {% for asset in extension_assets|default([]) if asset.type == 'js' %}
     <script src="{{ url_for('counters.extension_asset', extension_id=asset.extension_id, asset_path=asset.path) }}"
             defer></script>

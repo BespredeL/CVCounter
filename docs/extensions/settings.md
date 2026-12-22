@@ -7,15 +7,17 @@
 
 [🇬🇧 English version](settings.md) · [🇷🇺 Русская версия](settings_ru.md)
 
-Settings are declared in the manifest's `settings_schema`. The core validates the declaration and renders the UI. Workers receive resolved values through `ExtensionContext`.
+Settings are declared in the manifest under `contributes.settings`. The core validates the declaration and renders the UI. Workers receive resolved values through `ExtensionContext.config` and `ExtensionContext.camera_settings`, and can reload them with `host.get_config()`.
 
 ## 📌 Structure
 
 ```json
 {
-  "settings_schema": {
-    "tabs": [],
-    "fields": [],
+  "contributes": {
+    "settings": {
+      "tabs": [],
+      "fields": []
+    },
     "counter_fields": []
   }
 }
@@ -25,7 +27,9 @@ These are three separate mechanisms:
 
 - `tabs` — tabs on the extension's global settings page.
 - `fields` — configuration values persisted by the core and passed to the worker.
-- `counter_fields` — text inputs on the counter form, populated by events.
+- `counter_fields` — fields on the counter form, populated by extension events.
+
+`counter_fields` may be declared at `contributes.counter_fields` or inside `contributes.settings`; declaring both is an error.
 
 ## 📌 Scopes and storage
 
@@ -53,7 +57,7 @@ The ID is 2–48 characters, starts with a lowercase Latin letter, and continues
 
 ## 📌 Field types
 
-| Type | UI | Value |
+| Type | UI | Stored value |
 |---|---|---|
 | `text` | Single-line input | String |
 | `textarea` | Multi-line input | String |
@@ -64,8 +68,24 @@ The ID is 2–48 characters, starts with a lowercase Latin letter, and continues
 | `select` | Dropdown | One of the `options` strings |
 | `camera` | Text input with camera suggestions | A configured camera ID, custom source string, or empty string |
 | `zone` | Polygon editor | Normalized zone coordinates |
+| `secret` | Password input (masked) | String; the stored value is never rendered back into HTML |
+| `json` | JSON textarea | Object or list (`dict`/`list`) |
+| `list` | Textarea, one item per line | List of strings |
 
 A `select` requires a non-empty string array `options`. A camera-scoped `camera` field renders a text input with a datalist of configured camera IDs (excluding the owning camera), so it accepts either one of those IDs or a free-form external source. When the value matches another configured camera ID, that camera is added to the frame subscription and linked frame source; other values are passed to the extension as-is. The numeric types accept numeric `min`, `max`, and `step`; `step` must be positive and `min` cannot exceed `max`.
+
+### `secret`
+
+- The UI input is always rendered empty; a boolean `has_value` indicator tells the template whether a value is stored.
+- Submitting an empty secret field **keeps the previously stored value**.
+- Workers still receive the real value in `context.config` / `context.camera_settings` and through `host.get_config()`.
+- Do not write secrets into logs, events, or error messages. `host.info()` and `contributes.events` are public contracts.
+
+### `json` and `list`
+
+- `json` accepts a JSON object or array. The settings form parses JSON text before validation; invalid JSON is rejected with a validation error.
+- `list` accepts one string per line in the form (empty lines are ignored). A JSON array of strings is also accepted.
+- Validation checks that `json` is `dict`/`list` with finite JSON-compatible values, and that `list` is a list of strings.
 
 ## 📌 Field properties
 
@@ -77,6 +97,7 @@ A `select` requires a non-empty string array `options`. A camera-scoped `camera`
 | `scope` | No | Defaults to `extension` |
 | `tab` | No | Defaults to `general` |
 | `default` | No | Default value |
+| `required` | No | Boolean; missing key with no default or empty required `secret` fails validation |
 | `help` | No | Help text, max 240 characters |
 | `group` | No | Group name, max 80 characters |
 | `options` | For select | Non-empty string array |
@@ -85,65 +106,82 @@ A `select` requires a non-empty string array `options`. A camera-scoped `camera`
 
 Uniqueness is checked for the pair `(scope, key)`. A key can therefore be reused in different scopes, but not twice within one scope.
 
-### Current implementation limitations
+### Validation behavior
 
-- `required` is retained in the normalized schema but is not enforced as a non-empty value constraint.
-- `default` is applied to runtime settings when it is not `null`; there is no full JSON Schema validator for default types or select membership.
-- Numeric bounds are validated as numbers, but saved values are not guaranteed to be within those bounds.
-- `editor_endpoint` is accepted only for `zone`; the extension itself must provide and secure the endpoint.
+- Required fields are validated when the extension is enabled: a missing value with no default is an error, and a required `secret` must be non-empty.
+- Numeric bounds are validated on save.
+- Values of declared types are validated when settings are saved for enabled extensions.
+- Invalid defaults are not rejected at manifest load time; they surface during settings validation.
 
 ## 📌 Complete example
 
+Manifest fragment:
+
 ```json
 {
-  "settings_schema": {
-    "tabs": [
-      {
-        "id": "detector",
-        "title": "Detector",
-        "description": "Inference parameters"
-      }
-    ],
-    "fields": [
-      {
-        "key": "device",
-        "label": "Device",
-        "type": "select",
-        "scope": "extension",
-        "tab": "detector",
-        "default": "cpu",
-        "options": ["cpu", "cuda", "auto"]
-      },
-      {
-        "key": "confidence",
-        "label": "Confidence threshold",
-        "type": "number",
-        "scope": "extension",
-        "tab": "detector",
-        "default": 0.5,
-        "min": 0,
-        "max": 1,
-        "step": 0.01
-      },
-      {
-        "key": "enabled",
-        "label": "Enable on new cameras",
-        "type": "checkbox",
-        "scope": "camera_default",
-        "tab": "camera_default",
-        "default": false
-      },
-      {
-        "key": "min_width",
-        "label": "Minimum object width",
-        "type": "integer",
-        "scope": "camera",
-        "tab": "camera",
-        "default": 40,
-        "min": 1,
-        "max": 2000
-      }
-    ]
+  "contributes": {
+    "settings": {
+      "tabs": [
+        {
+          "id": "detector",
+          "title": "Detector",
+          "description": "Inference parameters"
+        }
+      ],
+      "fields": [
+        {
+          "key": "device",
+          "label": "Device",
+          "type": "select",
+          "scope": "extension",
+          "tab": "detector",
+          "default": "cpu",
+          "options": ["cpu", "cuda", "auto"]
+        },
+        {
+          "key": "api_token",
+          "label": "API token",
+          "type": "secret",
+          "scope": "extension",
+          "tab": "detector",
+          "required": true
+        },
+        {
+          "key": "headers",
+          "label": "HTTP headers",
+          "type": "json",
+          "scope": "extension",
+          "tab": "detector",
+          "default": {}
+        },
+        {
+          "key": "endpoints",
+          "label": "Endpoints",
+          "type": "list",
+          "scope": "extension",
+          "tab": "detector",
+          "default": []
+        },
+        {
+          "key": "enabled",
+          "label": "Enable on new cameras",
+          "type": "checkbox",
+          "scope": "camera_default",
+          "tab": "camera_default",
+          "default": false
+        },
+        {
+          "key": "min_width",
+          "label": "Minimum object width",
+          "type": "integer",
+          "scope": "camera",
+          "tab": "camera",
+          "default": 40,
+          "min": 1,
+          "max": 2000
+        }
+      ]
+    }
   }
 }
 ```
@@ -152,14 +190,15 @@ Uniqueness is checked for the pair `(scope, key)`. A key can therefore be reused
 
 ```json
 {
-  "settings_schema": {
+  "contributes": {
     "counter_fields": [
       {
-        "key": "plate",
+        "key": "vehicle_plate",
         "label": "License plate",
-        "event": "license_plate_recognized",
+        "event": "plate_recognized",
         "source": "plate",
-        "template": "components/plate_field.html"
+        "persist": "event",
+        "ttl": 300
       }
     ]
   }
@@ -169,16 +208,24 @@ Uniqueness is checked for the pair `(scope, key)`. A key can therefore be reused
 | Property | Purpose |
 |---|---|
 | `key` | Field name; max 48 characters, letters/digits/underscores. |
-| `label` | Display label. |
-| `event` | Event name; `extension.` is prepended if missing. |
+| `label` | Display label; defaults to `key`. |
+| `event` | Event name. Resolved as `extension.<extension_id>.<event>`. |
 | `source` | Payload value key; defaults to `key`. |
-| `template` | Optional relative HTML path under `templates/`. |
+| `persist` | `ui` (default) — editable operator input filled by UI events; `event` — hidden from the form and filled server-side from matching extension events. |
+| `ttl` | Seconds (1–86400, default `300`) for `persist: "event"` values captured server-side. |
+| `template` | Optional relative HTML path under `templates/` for the operator input. |
 
-**Current `counter_fields` validation:** this part of the schema does not pass through `ExtensionSettingsRegistry`. When building fields, the manager skips declarations unless `key`, `event`, `source`, and `label` are non-empty strings; `source` defaults to `key`, and `label` defaults to `key`. The key is limited to 48 characters and, after removing underscores, must be alphanumeric. Unknown properties are ignored. In particular, the manifest's `type` property does not select the counter input type: it is always `text` today.
+Declarations are normalized and validated by the settings registry; invalid declarations produce a settings error for the extension.
 
-The core currently creates text inputs only. A field appears when the extension is enabled and its camera-level `enabled` flag is active for that camera.
+For `persist: "ui"`, the core renders a text input (`type` is always `text` today). The field appears when the extension is enabled and its camera-level `enabled` flag is active for that camera. The value is read from `payload.field_values[source]` when present, otherwise from `payload[source]`. Events must include `camera_id`.
 
-The value is read from `payload.field_values[source]` when present, otherwise from `payload[source]`. The event must include `camera_id`.
+For `persist: "event"`:
+
+1. The field is not rendered in the operator form.
+2. When the extension emits the declared event with a matching `camera_id`, the core captures the scalar value (`payload.field_values[source]` or `payload[source]`).
+3. The captured value is stored per `(extension, field, camera)` for `ttl` seconds.
+4. On counter save, captured values for that camera are merged into `custom_fields` when the operator did not provide a non-empty value. Captured values are consumed by the save and are not re-applied to later saves.
+5. Stopping the extension clears its pending captured values.
 
 ## ⚙️ Reading settings in a worker
 
@@ -192,7 +239,15 @@ def initialize(self, context):
             threshold = camera.get("min_width", 40)
 ```
 
-Changing settings can automatically restart a running worker so that it receives a fresh context.
+To use the latest saved settings without restarting the worker:
+
+```python
+payload = host.get_config()
+settings = payload["config"]
+camera_settings = payload["camera_settings"]
+```
+
+Changing settings can automatically restart a running worker so that it receives a fresh context. Extensions can also subscribe to `settings.changed` through the Host API; the event payload does not include secret values, so read fresh values through `host.get_config()`.
 
 
 ---

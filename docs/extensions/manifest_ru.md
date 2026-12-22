@@ -7,36 +7,98 @@
 
 [🇷🇺 Русская версия](manifest_ru.md) · [🇬🇧 English version](manifest.md)
 
-Манифест — JSON-файл `manifest.json`. Реестр читает его при обнаружении расширения, не импортируя Python-код. Ошибки структуры приводят к тому, что расширение не будет зарегистрировано.
+## 📚 Содержание
 
-Полный минимальный пример находится в [руководстве разработчика](../extensions_ru.md#2-быстрый-старт-первое-расширение).
+- [Обязательные поля](#обязательные-поля)
+- [Свойства верхнего уровня](#свойства-верхнего-уровня)
+- [Contributes](#contributes)
+- [Entrypoint](#entrypoint)
+- [Возможности (capabilities)](#возможности-capabilities)
+- [Режимы выполнения](#режимы-выполнения)
+- [Assets](#assets)
+- [UI-компоненты](#ui-компоненты)
+- [Маршруты](#маршруты)
+- [События](#события)
+- [Обнаружение](#обнаружение)
 
-## 📋 Обязательные поля
+---
+
+Манифест — это файл `manifest.json`. Реестр читает его при обнаружении, не импортируя Python-код расширения. Некорректные манифесты отклоняются, расширение не регистрируется.
+
+Полный минимальный пример см. в [руководстве разработчика](../extensions_ru.md#3-быстрый-старт-первое-расширение).
+
+## 🖥️ Обязательные поля
 
 | Поле | Тип | Проверка / назначение |
 |---|---|---|
-| `id` | string | `^[a-z][a-z0-9_]{1,63}$`; уникален среди обнаруженных расширений. |
-| `name` | string | Непустая строка после trim. |
-| `version` | string | Непустая строка после trim. |
-| `entrypoint` | string | Формат `python.module:Factory`; имя модуля и атрибут состоят из букв, цифр и подчёркиваний. |
+| `id` | string | `^[a-z][a-z0-9_]{1,63}$`; уникален среди найденных расширений. |
+| `name` | string | Непустая строка после обрезки пробелов. |
+| `version` | string | Непустая строка после обрезки пробелов. |
+| `entrypoint` | string | `python.module:Factory`; модуль и атрибут из букв, цифр и подчёркиваний. |
 
-## 📌 Поля верхнего уровня
+## 📌 Свойства верхнего уровня
 
 | Поле | Тип | По умолчанию | Описание |
 |---|---|---|---|
-| `api_version` | integer | `1` | Сейчас принимается только API v1. Boolean не является допустимым integer. |
-| `description` | string | `""` | Краткое описание. |
+| `description` | string | `""` | Короткое описание. |
 | `author` | string | `""` | Автор. |
-| `capabilities` | string[] | `[]` | Декларация интеграций. |
-| `execution` | enum | `auto` | `auto`, `process`, `thread`. |
+| `execution` | enum | `auto` | `auto`, `process` или `thread`. |
 | `frame_delivery` | enum | `latest` | `latest` или `all`. |
-| `config_schema` | object | `{}` | Зарезервированная/дополнительная схема конфигурации; не путать с UI-настройками. |
-| `settings_schema` | object | `{}` | Декларация вкладок, настроек и полей счётчика. |
-| `assets` | object | `{}` | Списки CSS и JS. |
-| `ui` | object | `{}` | UI-компоненты. |
-| `routes` | string | отсутствует | Blueprint или фабрика маршрутов. |
+| `dependencies` | object | `{}` | Зарезервированные метаданные. |
+| `contributes` | object | обязателен | Объявления интеграций (`settings`, `counter_fields`, `routes`, `ui`, `assets`, `events`, `capabilities`). |
 
-## 🔌 Точка входа
+Неизвестные ключи верхнего уровня и неизвестные ключи `contributes` отклоняются. Поля версии манифеста нет.
+
+## 📂 Contributes
+
+```json
+{
+  "id": "example",
+  "name": "Example",
+  "version": "1.0.0",
+  "entrypoint": "extensions.example.extension:Example",
+  "contributes": {
+    "capabilities": ["frame_consumer", "storage", "events:subscribe"],
+    "settings": {
+      "tabs": [{ "id": "example_tab", "title": "General" }],
+      "fields": []
+    },
+    "counter_fields": [],
+    "routes": "extensions.example.routes:bp",
+    "assets": {
+      "css": ["assets/css/example.css"],
+      "js": ["assets/js/example.js"]
+    },
+    "ui": {
+      "components": [
+        {
+          "id": "status",
+          "template": "components/status.html",
+          "placement": "counter.sidebar.top"
+        }
+      ]
+    },
+    "events": {
+      "publishes": ["extension.example.ready"],
+      "subscribes": ["counter.*", "camera.stopped"]
+    }
+  }
+}
+```
+
+Поддерживаемые ключи `contributes`:
+
+| Ключ | Назначение |
+|---|---|
+| `capabilities` | Объявленные возможности интеграции. |
+| `settings` | Вкладки, поля и, при желании, `counter_fields`. |
+| `counter_fields` | Объявления полей формы счётчика (нельзя одновременно указывать внутри `contributes.settings`). |
+| `routes` | Ссылка на Blueprint или фабрику маршрутов. |
+| `assets` | Списки разрешённых CSS и JS. |
+| `ui` | Jinja-компоненты и их размещение/слот. |
+| `events` | Декларативный контракт событий `publishes` / `subscribes`. |
+
+## 📌 Entrypoint
 
 Формат:
 
@@ -44,78 +106,112 @@
 python.package.module:FactoryName
 ```
 
-Factory должна вызываться без обязательных аргументов и возвращать worker-объект. Worker обязан реализовать `run(stop_event, emit)`. Подробнее — [Runtime API](runtime_ru.md).
+Фабрика должна вызываться без обязательных аргументов и возвращать объект воркера. Воркер должен реализовывать `run(stop_event, emit)`. См. [Runtime API](runtime_ru.md).
 
-## 🔌 Capabilities для кадров
+## 🔄 Возможности (capabilities)
 
-Любая из следующих capability включает подписку на FrameBroker:
+Возможности — дисциплина и защита от ошибок для доверенного кода расширений, а не песочница.
+
+Возможности работы с кадрами (любая из них включает подписку FrameBroker):
 
 - `frame_consumer`
 - `video_processor`
 - `detection`
 - `recognition`
 
-Строки capabilities, не распознаваемые текущим ядром, не включают автоматическую интеграцию сами по себе.
+Возможности Host API:
 
-## 🔌 Режим исполнения
+- `storage` — разрешает `host.storage_get/set/delete` в `data_dir` расширения.
+- `events:subscribe` — разрешает `host.subscribe(...)` для получения событий EventBus в воркере.
 
-- `process`: отдельный процесс с multiprocessing spawn.
+Неизвестные ядру строки возможностей сами по себе не включают интеграции. Вызов метода Host API без объявленной возможности отклоняется.
+
+## 📌 Режимы выполнения
+
+- `process`: отдельный процесс через multiprocessing spawn.
 - `thread`: daemon-поток внутри процесса приложения.
-- `auto`: в текущей реализации разрешается в `process`.
+- `auto`: сейчас выбирает `process`.
 
-Отдельный процесс — мера изоляции отказов, а не security sandbox.
+Отдельный процесс изолирует сбои выполнения; это не песочница безопасности.
 
 ## 🖥️ Assets
 
 ```json
 {
-  "assets": {
-    "css": ["assets/css/example.css"],
-    "js": ["assets/js/example.js"]
+  "contributes": {
+    "assets": {
+      "css": ["assets/css/example.css"],
+      "js": ["assets/js/example.js"]
+    }
   }
 }
 ```
 
-Разрешены только ключи `css` и `js`. Путь должен начинаться с `assets/`, не содержать сегментов `.`, `..` или пустых сегментов и иметь правильное расширение файла. Повторяющиеся пути одного типа удаляются.
+Допускаются только ключи `css` и `js`. Пути должны начинаться с `assets/`, не содержать `.`, `..` и пустых сегментов и иметь соответствующее расширение файла. Дубликаты внутри типа удаляются.
 
-## 🖥️ UI components
+## 🖥️ UI-компоненты
 
 ```json
 {
-  "ui": {
-    "components": [
-      {
-        "id": "status_panel",
-        "template": "components/status_panel.html",
-        "placement": "after_content"
-      }
-    ]
+  "contributes": {
+    "ui": {
+      "components": [
+        {
+          "id": "status_panel",
+          "template": "components/status_panel.html",
+          "placement": "counter.sidebar.top"
+        }
+      ]
+    }
   }
 }
 ```
 
-- `id`: уникальный в пределах расширения, соответствует `^[a-z][a-z0-9_-]{1,63}$`.
-- `template`: относительный HTML-путь без `..`, `.`, пустых сегментов и обратных слешей.
-- `placement`: одно из `head`, `body_start`, `before_content`, `after_content`, `body_end`.
+- `id`: уникален внутри расширения; `^[a-z][a-z0-9_-]{1,63}$`.
+- `template`: относительный HTML-путь без `..`, `.`, пустых сегментов и обратных слэшей.
+- `placement`: одно из глобальных размещений (`head`, `body_start`, `before_content`, `after_content`, `body_end`) или именованный слот (`page.header.actions`, `dashboard.before_cards`, `dashboard.after_cards`, `counter.sidebar.top`, `counter.sidebar.bottom`, `counter.settings.top`, `counter.settings.bottom`, `settings.before_tabs`, `settings.after_tabs`).
 
-## 🔌 Routes
+См. [Интерфейс и интеграции](ui_ru.md) для шаблонов, слотов и JavaScript SDK.
+
+## 🔌 Маршруты
 
 ```json
 {
-  "routes": "extensions.example.routes:bp"
+  "contributes": {
+    "routes": "extensions.example.routes:bp"
+  }
 }
 ```
 
-Допустим формат `python.module:Attribute`. Атрибут должен быть Flask Blueprint или фабрикой, возвращающей Blueprint.
+Значение использует синтаксис `python.module:Attribute`. Атрибут должен быть Flask Blueprint или фабрикой, возвращающей Blueprint.
 
-## 🔌 Обнаружение
+## 📡 События
 
-Локальные расширения: `extensions/<id>/manifest.json`; имя каталога должно совпадать с `id`.
+Расширения могут объявить контракт событий в `contributes.events`:
 
-Установленные Python-дистрибутивы: entry point group `cvcounter.extensions`; в корне дистрибутива должен находиться `cvcounter_extension.json`. Имя entry point должно совпадать с ID манифеста.
+```json
+{
+  "contributes": {
+    "events": {
+      "publishes": ["extension.example.plate_recognized"],
+      "subscribes": ["counter.*", "camera.stopped"]
+    }
+  }
+}
+```
 
-Изменения манифеста требуют перезапуска приложения.
+- `publishes`: имена событий через точку; шаблоны с `*` запрещены.
+- `subscribes`: имена событий через точку; допускается завершающий шаблон `.*` (например `counter.*`).
 
+События, которые воркер отправляет через `emit({"type": "ready"})`, публикуются в EventBus как `extension.<extension_id>.ready`. Каталог основных событий и подписки Host API см. в [Runtime API](runtime_ru.md#-события-и-host-api).
+
+## 🔎 Обнаружение
+
+Локальные расширения находятся в `extensions/<id>/manifest.json`; имя папки должно совпадать с ID из манифеста.
+
+Установленные Python-дистрибутивы используют группу entry-points `cvcounter.extensions` и должны содержать `cvcounter_extension.json` в корне дистрибутива. Имя entry-point должно совпадать с ID манифеста.
+
+Изменения манифеста требуют перезапуска приложения или повторного обнаружения каталога расширений после добавления нового расширения.
 
 ---
 

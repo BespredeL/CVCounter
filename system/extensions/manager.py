@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 # ! python3
 
 # Developed by: Aleksandr Kireev
@@ -5,11 +6,17 @@
 
 """Application-facing extension catalog and lifecycle facade."""
 from __future__ import annotations
+import fnmatch
+import json
+import math
 import os
+import threading
+import time
 from collections.abc import Mapping
 from typing import Any
 from system.extensions.contracts import ExecutionMode, ExtensionContext, ExtensionStatus
 from system.extensions.events.bus import EventBus
+from system.extensions.host.services import ExtensionHostServices
 from system.extensions.registry import ExtensionDescriptor, ExtensionRegistry
 from system.extensions.runtime.supervisor import ExtensionSupervisor, resolve_execution_mode
 from system.extensions.settings.registry import ExtensionSettingsRegistry
@@ -23,7 +30,10 @@ class ExtensionManager:
             self,
             registry: ExtensionRegistry,
             config: Mapping[str, Any] | None = None,
-            frame_broker: FrameBroker | None = None
+            frame_broker: FrameBroker | None = None,
+            *,
+            data_root: str | None = None,
+            app_version: str | None = None,
     ) -> None:
         """
         Initialize the ExtensionManager.
@@ -32,12 +42,18 @@ class ExtensionManager:
             registry: The extension registry to use.
             config: The configuration to use.
             frame_broker: The frame broker to use.
+            data_root: Optional root directory for per-extension data. Defaults
+                to ``storage/extensions`` under the project root.
+            app_version: Optional application version exposed to workers.
+                Defaults to the bundled CVCounter version.
 
         Returns:
             None
         """
         self.registry = registry
         self._config = config if isinstance(config, Mapping) else {}
+        self._data_root = data_root
+        self._app_version = app_version
         self._extensions: dict[str, ExtensionDescriptor] = {}
         self._statuses: dict[str, ExtensionStatus] = {}
         self._supervisor = ExtensionSupervisor()
@@ -45,6 +61,15 @@ class ExtensionManager:
         self.settings_registry = ExtensionSettingsRegistry()
         self.event_bus = EventBus()
         self.route_errors: dict[str, str] = {}
+        self._host_services = ExtensionHostServices(self)
+        self._host_subscriptions: dict[str, tuple[str, tuple[str, ...]]] = {}
+        self._host_lock = threading.RLock()
+        self._host_stop = threading.Event()
+        self._host_thread: threading.Thread | None = None
+        # Server-side counter field values captured from extension events:
+        # (extension_id, field_key, camera_id) -> (value, expires_at).
+        self._counter_field_values: dict[tuple[str, str, str], tuple[Any, float]] = {}
+        self._counter_values_lock = threading.RLock()
 
     def discover(self) -> dict[str, ExtensionDescriptor]:
         """
@@ -167,6 +192,18 @@ class ExtensionManager:
                 })
         return components
 
+    def ui_slot(self, slot_name: str) -> list[dict[str, str]]:
+        """
+        Return enabled extension components assigned to one named UI slot.
+
+        Args:
+            slot_name: Placement name such as ``counter.sidebar.top``.
+
+        Returns:
+            List of component descriptors in extension ID order.
+        """
+        return list(self.ui_components().get(str(slot_name), []))
+
     def register_blueprints(self, app: Any) -> dict[str, str]:
         """
         Import and mount manifest-declared Flask blueprints under /extensions/<id>.
@@ -230,9 +267,65 @@ class ExtensionManager:
                 self.route_errors[extension_id] = str(exc)
         return dict(self.route_errors)
 
+    @staticmethod
+    def _normalize_counter_event(extension_id: str, descriptor: ExtensionDescriptor, event: str) -> str:
+        """
+        Resolve the fully qualified EventBus name for a counter field event.
+
+        Extension events are namespaced as ``extension.<id>.<type>``.
+
+        Args:
+            extension_id: Extension identifier.
+            descriptor: Extension descriptor.
+            event: Declared event name or already qualified name.
+
+        Returns:
+            Fully qualified event name.
+        """
+        if event.startswith("extension."):
+            return event
+        return f"extension.{extension_id}.{event}"
+
+    def _counter_field_declarations(self, camera_id: str) -> list[dict[str, Any]]:
+        """
+        Return all normalized counter field declarations active for a camera.
+
+        Args:
+            camera_id: Camera identifier.
+
+        Returns:
+            List of declaration dictionaries.
+        """
+        camera_key = str(camera_id)
+        result: list[dict[str, Any]] = []
+        for extension_id, descriptor in sorted(self._extensions.items()):
+            if not self.is_enabled(extension_id):
+                continue
+            _, camera_settings = self.settings_registry.runtime_settings(extension_id, self._config)
+            if not camera_settings.get(camera_key, {}).get("enabled", False):
+                continue
+            for field in self.settings_registry.counter_fields(extension_id):
+                result.append({
+                    "extension_id": extension_id,
+                    "key": field["key"],
+                    "name": field["key"],
+                    "label": field["label"],
+                    "type": "text",
+                    "event": self._normalize_counter_event(extension_id, descriptor, field["event"]),
+                    "source": field["source"],
+                    "persist": field["persist"],
+                    "ttl": field["ttl"],
+                    "camera_id": camera_key,
+                    "template": self._counter_field_template(descriptor, field.get("template")),
+                })
+        return result
+
     def counter_data_fields(self, camera_id: str) -> list[dict[str, Any]]:
         """
-        Return safe counter form fields declared by enabled extensions for one camera.
+        Return operator-editable counter form fields declared by enabled extensions.
+
+        Fields with ``persist: "event"`` are excluded: they are populated
+        server-side from extension events when the counter record is saved.
 
         Args:
             camera_id: The camera ID to use.
@@ -241,35 +334,29 @@ class ExtensionManager:
             A list of dictionaries of counter form fields.
         """
         result: list[dict[str, Any]] = []
-        for extension_id, descriptor in sorted(self._extensions.items()):
-            if not self.is_enabled(extension_id):
+        for declaration in self._counter_field_declarations(camera_id):
+            if declaration["persist"] == "event":
                 continue
-            _, camera_settings = self.settings_registry.runtime_settings(extension_id, self._config)
-            if not camera_settings.get(str(camera_id), {}).get("enabled", False):
-                continue
-            schema = descriptor.manifest.settings_schema
-            declarations = schema.get("counter_fields", []) if isinstance(schema, Mapping) else []
-            if not isinstance(declarations, list):
-                continue
-            for field in declarations:
-                if not isinstance(field, Mapping):
-                    continue
-                key = field.get("key")
-                event = field.get("event")
-                source = field.get("source", key)
-                label = field.get("label", key)
-                if not all(isinstance(value, str) and value for value in (key, event, source, label)):
-                    continue
-                if not key.replace("_", "").isalnum() or len(key) > 48:
-                    continue
-                result.append({
-                    "extension_id": extension_id, "key": key, "name": key,
-                    "label": label, "type": "text",
-                    "event": event if event.startswith("extension.") else f"extension.{event}",
-                    "source": source, "camera_id": str(camera_id),
-                    "template": self._counter_field_template(descriptor, field.get("template")),
-                })
+            result.append({
+                key: value for key, value in declaration.items()
+                if key not in {"persist", "ttl"}
+            })
         return result
+
+    def server_counter_fields(self, camera_id: str) -> list[dict[str, Any]]:
+        """
+        Return counter form fields populated server-side from extension events.
+
+        Args:
+            camera_id: The camera ID.
+
+        Returns:
+            List of declarations with ``persist == "event"``.
+        """
+        return [
+            declaration for declaration in self._counter_field_declarations(camera_id)
+            if declaration["persist"] == "event"
+        ]
 
     @staticmethod
     def _camera_reference_keys(descriptor: ExtensionDescriptor) -> list[str]:
@@ -282,7 +369,7 @@ class ExtensionManager:
         Returns:
             A list of field keys with the camera reference type.
         """
-        schema = descriptor.manifest.settings_schema
+        schema = descriptor.manifest.settings
         fields = schema.get("fields", []) if isinstance(schema, Mapping) else []
         if not isinstance(fields, list):
             return []
@@ -428,12 +515,13 @@ class ExtensionManager:
             worker_error = worker_errors.get(extension_id)
             result.append({
                 "id": extension_id, "name": manifest.name, "version": manifest.version,
-                "api_version": manifest.api_version, "source": descriptor.source,
+                "source": descriptor.source,
                 "description": manifest.description,
                 "author": manifest.author,
                 "capabilities": list(manifest.capabilities),
                 "execution": manifest.execution.value,
                 "frame_delivery": manifest.frame_delivery.value,
+                "events": {key: list(value) for key, value in manifest.events.items()},
                 "enabled": self.is_enabled(extension_id),
                 "status": status,
                 "error": worker_error or schema_error,
@@ -499,7 +587,7 @@ class ExtensionManager:
             # receive frames from cameras where that setting is enabled. Keep the
             # generic subscription behavior unchanged for extensions without such a
             # declaration; an empty resolved list deliberately means no cameras.
-            schema = descriptor.manifest.settings_schema
+            schema = descriptor.manifest.settings
             fields = schema.get("fields", []) if isinstance(schema, Mapping) else []
             has_camera_enable = any(
                 isinstance(field, Mapping)
@@ -538,13 +626,20 @@ class ExtensionManager:
                 max_fps=frame_options.get("max_fps", settings.get("process_fps", 5.0)),
                 camera_ids=cameras,
             )
-        context = ExtensionContext(extension_id=extension_id, config=settings, camera_settings=camera_settings)
+        context = ExtensionContext(
+            extension_id=extension_id,
+            config=settings,
+            camera_settings=camera_settings,
+            data_dir=self._ensure_extension_data_dir(extension_id),
+            app_version=self._resolve_app_version(),
+        )
         try:
             self._supervisor.start(descriptor, context, execution=selected_execution, frame_queue=frame_queue)
         except Exception:
             self.frame_broker.unsubscribe(extension_id)
             raise
         self._statuses[extension_id] = ExtensionStatus.STARTING
+        self._start_host_thread()
         self.publish_event("extension.lifecycle", {"status": "starting"}, source_extension=extension_id)
 
     def stop_extension(self, extension_id: str, timeout: float = 5.0) -> bool:
@@ -564,6 +659,8 @@ class ExtensionManager:
         stopped = self._supervisor.stop(extension_id, timeout=timeout)
         if stopped:
             self.frame_broker.unsubscribe(extension_id)
+            self.set_host_subscription(extension_id, [])
+            self._clear_counter_field_values(extension_id)
 
         self._statuses[extension_id] = ExtensionStatus.STOPPED if stopped else ExtensionStatus.FAILED
         self.publish_event(
@@ -735,6 +832,7 @@ class ExtensionManager:
             camera_id: The camera ID to use.
             frame: The frame to publish.
             timestamp: The timestamp to use.
+
         Returns:
             The number of frames published.
         """
@@ -762,10 +860,15 @@ class ExtensionManager:
         """
         events = self._supervisor.poll_events()
         self._refresh_runtime_statuses()
+        public_events: list[dict[str, Any]] = []
         for event in events:
             extension_id = event.get("extension_id")
             event_type = event.get("type", "message")
-            name = f"extension.{event_type}"
+            if event_type == "log":
+                self._handle_worker_log(extension_id, event)
+                continue
+            public_events.append(event)
+            name = self._worker_event_name(extension_id, event_type)
             payload = {key: value for key, value in event.items() if key not in {"extension_id", "type"}}
             try:
                 self.publish_event(name, payload, source_extension=extension_id)
@@ -774,7 +877,193 @@ class ExtensionManager:
                     "extension.event_rejected", {"reason": "non_serializable_payload"},
                     source_extension=extension_id
                 )
-        return events
+        return public_events
+
+    def _worker_event_name(self, extension_id: str | None, event_type: str) -> str:
+        """
+        Build the EventBus name for an event emitted by a worker.
+
+        Args:
+            extension_id: Source extension ID.
+            event_type: Worker event type.
+
+        Returns:
+            Namespaced event name ``extension.<extension_id>.<event_type>``.
+        """
+        if extension_id:
+            return f"extension.{extension_id}.{event_type}"
+        return f"extension.{event_type}"
+
+    def _handle_worker_log(self, extension_id: str | None, event: Mapping[str, Any]) -> None:
+        """
+        Forward a worker log record to the core application logger.
+
+        Args:
+            extension_id: Source extension ID.
+            event: Log message emitted by ``HostClient.log``.
+
+        Returns:
+            None
+        """
+        level = str(event.get("level", "info")).lower()
+        message = str(event.get("message", ""))
+        fields = event.get("fields")
+        suffix = ""
+        if isinstance(fields, Mapping) and fields:
+            try:
+                suffix = " " + json.dumps(dict(fields), ensure_ascii=False, default=str)[:1000]
+            except (TypeError, ValueError):
+                suffix = ""
+        try:
+            from system.utils.logger import Logger
+            logger = Logger()
+            writer = {
+                "debug": logger.debug,
+                "info": logger.info,
+                "warning": logger.warning,
+                "error": logger.error,
+            }.get(level, logger.info)
+
+            writer(f"[extension:{extension_id or 'unknown'}] {message}{suffix}")
+        except Exception:
+            pass
+
+    def _start_host_thread(self) -> None:
+        """
+        Start the Extension Host dispatcher thread when needed.
+
+        Returns:
+            None
+        """
+        with self._host_lock:
+            if self._host_thread is not None and self._host_thread.is_alive():
+                return
+            self._host_stop.clear()
+            self._host_thread = threading.Thread(
+                target=self._host_loop,
+                name="extension-host",
+                daemon=True,
+            )
+            self._host_thread.start()
+
+    def _host_loop(self) -> None:
+        """
+        Dispatch worker host requests and push subscribed events to workers.
+
+        Returns:
+            None
+        """
+        while not self._host_stop.is_set():
+            try:
+                self._pump_host_requests()
+                self._pump_host_events()
+            except Exception:
+                pass
+            self._host_stop.wait(0.02)
+
+    def _pump_host_requests(self) -> None:
+        """
+        Process queued host API calls from all active workers.
+
+        Returns:
+            None
+        """
+        for extension_id, runner in self._supervisor.active_runners():
+            for message in runner.poll_host_requests(limit=16):
+                request_id = message.get("id")
+                if not isinstance(request_id, int) or isinstance(request_id, bool):
+                    continue
+                try:
+                    result = self._host_services.dispatch(
+                        extension_id,
+                        message.get("method"),
+                        message.get("params")
+                    )
+                    response = {"id": request_id, "ok": True, "result": result}
+                    # Validate transport-safety before queueing the response.
+                    json.dumps(response, ensure_ascii=False, allow_nan=False)
+                except Exception as exc:
+                    response = {
+                        "id": request_id,
+                        "ok": False,
+                        "error": str(exc)[:1000]
+                    }
+                runner.send_host_response(response)
+
+    def _pump_host_events(self) -> None:
+        """
+        Forward EventBus events matching worker subscriptions.
+
+        Returns:
+            None
+        """
+        with self._host_lock:
+            subscriptions = list(self._host_subscriptions.items())
+        if not subscriptions:
+            return
+        runners = dict(self._supervisor.active_runners())
+        for extension_id, (token, patterns) in subscriptions:
+            runner = runners.get(extension_id)
+            if runner is None:
+                continue
+            try:
+                events = self.event_bus.receive(token, limit=200)
+            except KeyError:
+                continue
+            for event in events:
+                name = event.get("name")
+                if not isinstance(name, str):
+                    continue
+                if any(fnmatch.fnmatchcase(name, pattern) for pattern in patterns):
+                    runner.push_host_event(event)
+
+    def set_host_subscription(self, extension_id: str, names: list[str]) -> list[str]:
+        """
+        Replace EventBus subscriptions pushed to one extension worker.
+
+        Args:
+            extension_id: Extension ID.
+            names: Event name patterns; empty list removes the subscription.
+
+        Returns:
+            Normalized list of subscribed patterns.
+        """
+        with self._host_lock:
+            previous = self._host_subscriptions.pop(extension_id, None)
+            if previous is not None:
+                try:
+                    self.event_bus.unsubscribe(previous[0])
+                except Exception:
+                    pass
+            if not names:
+                return []
+            unique = list(dict.fromkeys(str(name) for name in names))
+            exact_names = None if any(name.endswith(".*") for name in unique) else unique
+            token = self.event_bus.subscribe(max_queue_size=1024, names=exact_names)
+            self._host_subscriptions[extension_id] = (token, tuple(unique))
+            return unique
+
+    def runtime_settings(self, extension_id: str) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+        """
+        Return the latest resolved global and per-camera settings for an extension.
+
+        Args:
+            extension_id: Extension ID.
+
+        Returns:
+            Global settings and per-camera settings mappings.
+        """
+        self._require_extension(extension_id)
+        return self.settings_registry.runtime_settings(extension_id, self._config)
+
+    def current_app_version(self) -> str | None:
+        """
+        Return the application version exposed to extension workers.
+
+        Returns:
+            The application version.
+        """
+        return self._resolve_app_version()
 
     def publish_event(
             self,
@@ -794,7 +1083,137 @@ class ExtensionManager:
         Returns:
             A dictionary of the event.
         """
-        return self.event_bus.publish(name, payload, source_extension=source_extension)
+        event = self.event_bus.publish(name, payload, source_extension=source_extension)
+        self._capture_counter_field_value(event)
+        return event
+
+    def _capture_counter_field_value(self, event: Mapping[str, Any]) -> None:
+        """
+        Capture a server-persisted counter field value from an extension event.
+
+        Args:
+            event: Event dictionary published on the EventBus.
+
+        Returns:
+            None
+        """
+        source_extension = event.get("source_extension")
+        payload = event.get("payload")
+        event_name = event.get("name")
+        if not isinstance(source_extension, str) or not isinstance(payload, Mapping):
+            return
+        descriptor = self._extensions.get(source_extension)
+        if descriptor is None or not self.is_enabled(source_extension):
+            return
+        camera_id = payload.get("camera_id")
+        if not isinstance(camera_id, str) or not camera_id:
+            return
+        matched = [
+            field for field in self.settings_registry.counter_fields(source_extension)
+            if field["persist"] == "event"
+               and self._normalize_counter_event(source_extension, descriptor, field["event"]) == event_name
+        ]
+        if not matched:
+            return
+        _, camera_settings = self.settings_registry.runtime_settings(source_extension, self._config)
+        if not camera_settings.get(camera_id, {}).get("enabled", False):
+            return
+        field_values = payload.get("field_values")
+        for field in matched:
+            if isinstance(field_values, Mapping) and field["source"] in field_values:
+                value = field_values[field["source"]]
+            else:
+                value = payload.get(field["source"])
+            if value is None:
+                continue
+            if isinstance(value, bool):
+                pass
+            elif isinstance(value, (int, float)):
+                if isinstance(value, float) and not math.isfinite(value):
+                    continue
+            elif isinstance(value, str):
+                value = value[:1000]
+            else:
+                # Container values are not valid scalar counter form values.
+                continue
+            with self._counter_values_lock:
+                self._counter_field_values[(source_extension, field["key"], camera_id)] = (
+                    value,
+                    time.time() + field["ttl"],
+                )
+
+    def consume_counter_field_values(self, camera_id: str) -> dict[str, Any]:
+        """
+        Consume unexpired server-captured field values for one camera.
+
+        Args:
+            camera_id: Camera identifier.
+
+        Returns:
+            Mapping of counter field name to captured value.
+        """
+        camera_key = str(camera_id)
+        now = time.time()
+        with self._counter_values_lock:
+            keys = [key for key in self._counter_field_values if key[2] == camera_key]
+            entries = {key: self._counter_field_values.pop(key) for key in keys}
+        if not entries:
+            return {}
+        active: dict[tuple[str, str], dict[str, Any]] = {}
+        for extension_id in sorted(self._extensions):
+            if not self.is_enabled(extension_id):
+                continue
+            _, camera_settings = self.settings_registry.runtime_settings(extension_id, self._config)
+            if not camera_settings.get(camera_key, {}).get("enabled", False):
+                continue
+            for field in self.settings_registry.counter_fields(extension_id):
+                if field["persist"] == "event":
+                    active[(extension_id, field["key"])] = field
+        result: dict[str, Any] = {}
+        for (extension_id, field_key, _), (value, expires_at) in sorted(entries.items()):
+            if now > expires_at or (extension_id, field_key) not in active:
+                continue
+            if field_key not in result or result[field_key] in (None, ""):
+                result[field_key] = value
+        return result
+
+    def merge_counter_field_values(self, camera_id: str, raw_custom_fields: str) -> str:
+        """
+        Merge server-captured extension values into a counter record payload.
+
+        Existing non-empty operator-provided values take precedence.
+
+        Args:
+            camera_id: Camera identifier.
+            raw_custom_fields: JSON string or empty value from the save request.
+
+        Returns:
+            Updated JSON string (or the original value when nothing was captured).
+        """
+        values = self.consume_counter_field_values(camera_id)
+        if not values:
+            return raw_custom_fields
+        try:
+            parsed = json.loads(raw_custom_fields) if raw_custom_fields else {}
+        except (TypeError, ValueError):
+            parsed = {}
+        if not isinstance(parsed, dict):
+            parsed = {}
+        for key, value in values.items():
+            if not parsed.get(key):
+                parsed[key] = value
+        return json.dumps(parsed, ensure_ascii=False)
+
+    def _clear_counter_field_values(self, extension_id: str) -> None:
+        """
+        Drop all pending captured values belonging to one extension.
+
+        Args:
+            extension_id: Extension identifier.
+        """
+        with self._counter_values_lock:
+            for key in [key for key in self._counter_field_values if key[0] == extension_id]:
+                self._counter_field_values.pop(key, None)
 
     def get_events(self, *, after_id: int = 0, limit: int = 100) -> list[dict[str, Any]]:
         """
@@ -823,9 +1242,63 @@ class ExtensionManager:
         """
         results = self._supervisor.shutdown(timeout=timeout)
         self._refresh_runtime_statuses()
+        with self._host_lock:
+            extension_ids = list(self._host_subscriptions)
+        for extension_id in extension_ids:
+            self.set_host_subscription(extension_id, [])
+        self._host_stop.set()
+        thread = self._host_thread
+        self._host_thread = None
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=2.0)
         if all(results.values()):
             self.frame_broker.close()
         return results
+
+    def _ensure_extension_data_dir(self, extension_id: str) -> str:
+        """
+        Return the worker-owned data directory for an extension, creating it on demand.
+
+        Args:
+            extension_id: The extension ID.
+
+        Returns:
+            Absolute path to ``<data_root>/<extension_id>``.
+        """
+        root = self._data_root
+        if not root:
+            from system.utils.paths import resolve_project_path
+            root = resolve_project_path(os.path.join("storage", "extensions"))
+        path = os.path.join(str(root), str(extension_id))
+        os.makedirs(path, exist_ok=True)
+        return os.path.abspath(path)
+
+    def extension_data_dir(self, extension_id: str) -> str:
+        """
+        Return the data directory available to an extension.
+
+        Args:
+            extension_id: The extension ID.
+
+        Returns:
+            Absolute path to the extension data directory.
+        """
+        return self._ensure_extension_data_dir(extension_id)
+
+    def _resolve_app_version(self) -> str | None:
+        """
+        Resolve the application version exposed to extension workers.
+
+        Returns:
+            The version string, or None when it cannot be imported.
+        """
+        if self._app_version is not None:
+            return self._app_version
+        try:
+            from system.__version__ import APP_VERSION
+            return str(APP_VERSION)
+        except Exception:
+            return None
 
     def _require_extension(self, extension_id: str) -> ExtensionDescriptor:
         """

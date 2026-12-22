@@ -13,7 +13,8 @@
 - [1. Hello — background worker](#1-hello-background-worker)
 - [2. Frame Counter — consume camera frames](#2-frame-counter-consume-camera-frames)
 - [3. Configurable — global and camera settings](#3-configurable-global-and-camera-settings)
-- [4. Full UI — worker, counter field, HTTP, and frontend](#4-full-ui-worker-counter-field-http-and-frontend)
+- [4. Full UI - worker, counter field, HTTP, and frontend](#4-full-ui-worker-counter-field-http-and-frontend)
+- [5. Webhook demo - worker, Host API, named slot, and JavaScript SDK](#5-webhook-demo---worker-host-api-named-slot-and-javascript-sdk)
 - [Installing and running the examples](#installing-and-running-the-examples)
 - [Troubleshooting](#troubleshooting)
 - [Further reading](#further-reading)
@@ -22,7 +23,7 @@
 
 
 
-This guide contains four examples for Extension API v1: a background worker, camera frame consumption, configurable settings, and an extension with frontend integrations. They complement the [developer guide](../extensions.md) and the [manifest](manifest.md), [settings](settings.md), [Runtime API](runtime.md), and [UI](ui.md) references.
+All examples use the single manifest format: declarations live under `contributes`. Example 5 also demonstrates the Host API, named UI slots, and the JavaScript SDK. They complement the [developer guide](../extensions.md) and the [manifest](manifest.md), [settings](settings.md), [Runtime API](runtime.md), and [UI](ui.md) references.
 
 > **Security:** Extensions are trusted Python code. Process execution is not a security sandbox.
 
@@ -57,10 +58,11 @@ Create an empty __init__.py.
   "id": "hello_extension",
   "name": "Hello Extension",
   "version": "1.0.0",
-  "api_version": 1,
   "entrypoint": "extensions.hello_extension.extension:HelloExtension",
-  "capabilities": [],
-  "execution": "process"
+  "execution": "process",
+  "contributes": {
+    "capabilities": []
+  }
 }
 ~~~
 
@@ -111,11 +113,12 @@ extensions/frame_counter/
   "id": "frame_counter",
   "name": "Frame Counter",
   "version": "1.0.0",
-  "api_version": 1,
   "entrypoint": "extensions.frame_counter.extension:FrameCounter",
-  "capabilities": ["frame_consumer"],
   "execution": "process",
-  "frame_delivery": "latest"
+  "frame_delivery": "latest",
+  "contributes": {
+    "capabilities": ["frame_consumer"]
+  }
 }
 ~~~
 
@@ -179,48 +182,49 @@ The global threshold applies to the whole extension. The enabled flag sets the d
   "id": "configurable_extension",
   "name": "Configurable Extension",
   "version": "1.0.0",
-  "api_version": 1,
   "entrypoint": "extensions.configurable_extension.extension:ConfigurableExtension",
-  "capabilities": ["frame_consumer"],
   "execution": "process",
-  "settings_schema": {
-    "tabs": [
-      {
-        "id": "configurable_options",
-        "title": "Processing options"
-      }
-    ],
-    "fields": [
-      {
-        "key": "threshold",
-        "label": "Brightness threshold",
-        "type": "number",
-        "scope": "extension",
-        "tab": "configurable_options",
-        "default": 120,
-        "min": 0,
-        "max": 255,
-        "step": 1
-      },
-      {
-        "key": "enabled",
-        "label": "Enable on new cameras",
-        "type": "checkbox",
-        "scope": "camera_default",
-        "tab": "camera_default",
-        "default": false
-      },
-      {
-        "key": "sample_every",
-        "label": "Sample every N frames",
-        "type": "integer",
-        "scope": "camera",
-        "tab": "camera",
-        "default": 10,
-        "min": 1,
-        "max": 300
-      }
-    ]
+  "contributes": {
+    "capabilities": ["frame_consumer"],
+    "settings": {
+      "tabs": [
+        {
+          "id": "configurable_options",
+          "title": "Processing options"
+        }
+      ],
+      "fields": [
+        {
+          "key": "threshold",
+          "label": "Brightness threshold",
+          "type": "number",
+          "scope": "extension",
+          "tab": "configurable_options",
+          "default": 120,
+          "min": 0,
+          "max": 255,
+          "step": 1
+        },
+        {
+          "key": "enabled",
+          "label": "Enable on new cameras",
+          "type": "checkbox",
+          "scope": "camera_default",
+          "tab": "camera_default",
+          "default": false
+        },
+        {
+          "key": "sample_every",
+          "label": "Sample every N frames",
+          "type": "integer",
+          "scope": "camera",
+          "tab": "camera",
+          "default": 10,
+          "min": 1,
+          "max": 300
+        }
+      ]
+    }
   }
 }
 ~~~
@@ -310,39 +314,39 @@ Create an empty __init__.py.
   "id": "full_ui_extension",
   "name": "Full UI Extension",
   "version": "1.0.0",
-  "api_version": 1,
   "entrypoint": "extensions.full_ui_extension.extension:FullUIExtension",
-  "routes": "extensions.full_ui_extension.routes:bp",
-  "capabilities": ["frame_consumer"],
   "execution": "process",
   "frame_delivery": "latest",
-  "settings_schema": {
-    "tabs": [
-      {
-        "id": "full_ui_options",
-        "title": "Full UI options"
-      }
-    ],
-    "fields": [
-      {
-        "key": "sample_every",
-        "label": "Sample every N frames",
-        "type": "integer",
-        "scope": "extension",
-        "tab": "full_ui_options",
-        "default": 15,
-        "min": 1,
-        "max": 300
-      },
-      {
-        "key": "enabled",
-        "label": "Enable on new cameras",
-        "type": "checkbox",
-        "scope": "camera_default",
-        "tab": "camera_default",
-        "default": false
-      }
-    ],
+  "contributes": {
+    "capabilities": ["frame_consumer"],
+    "settings": {
+      "tabs": [
+        {
+          "id": "full_ui_options",
+          "title": "Full UI options"
+        }
+      ],
+      "fields": [
+        {
+          "key": "sample_every",
+          "label": "Sample every N frames",
+          "type": "integer",
+          "scope": "extension",
+          "tab": "full_ui_options",
+          "default": 15,
+          "min": 1,
+          "max": 300
+        },
+        {
+          "key": "enabled",
+          "label": "Enable on new cameras",
+          "type": "checkbox",
+          "scope": "camera_default",
+          "tab": "camera_default",
+          "default": false
+        }
+      ]
+    },
     "counter_fields": [
       {
         "key": "brightness",
@@ -350,20 +354,21 @@ Create an empty __init__.py.
         "event": "brightness_sampled",
         "source": "brightness"
       }
-    ]
-  },
-  "assets": {
-    "css": ["assets/css/full-ui.css"],
-    "js": ["assets/js/full-ui.js"]
-  },
-  "ui": {
-    "components": [
-      {
-        "id": "status_panel",
-        "template": "components/status_panel.html",
-        "placement": "after_content"
-      }
-    ]
+    ],
+    "routes": "extensions.full_ui_extension.routes:bp",
+    "assets": {
+      "css": ["assets/css/full-ui.css"],
+      "js": ["assets/js/full-ui.js"]
+    },
+    "ui": {
+      "components": [
+        {
+          "id": "status_panel",
+          "template": "components/status_panel.html",
+          "placement": "after_content"
+        }
+      ]
+    }
   }
 }
 ~~~
@@ -497,6 +502,45 @@ The counter field appears only when the extension and its camera-level enabled f
 
 ---
 
+## 5. Webhook demo — worker, Host API, named slot, and JavaScript SDK
+
+A complete, ready-to-copy example is shipped in [`examples/extensions/webhook_demo/`](../examples/extensions/webhook_demo/). Copy that folder to `extensions/webhook_demo/` to load it.
+
+### Layout
+
+```text
+examples/extensions/webhook_demo/
+├── __init__.py
+├── manifest.json
+├── extension.py
+├── assets/js/webhook-demo.js
+└── templates/components/status.html
+```
+
+### What it demonstrates
+
+1. **Unversioned manifest**: all declarations under `contributes` (`capabilities`, `settings`, `events`, `assets`, `ui`).
+2. **New field types**: `endpoint` (`text`, required), `token` (`secret`, blank keeps the stored value), `headers` (`json` object), and `events` (`list` of strings).
+3. **Event contract**: `contributes.events.publishes` / `subscribes` declares `extension.webhook_demo.*` and `counter.*` / `camera.stopped` / `settings.changed`.
+4. **Host API**: `context.host` is used for `host.get_config()`, `host.storage_set()`, `host.subscribe()`, `host.wait_event()`, and `host.log()`.
+5. **Named UI slot**: the status widget declares `"placement": "counter.sidebar.bottom"`.
+6. **JavaScript SDK**: `assets/js/webhook-demo.js` uses `window.CVCounterExtensions.forExtension("webhook_demo")` with `.on(...)` for worker events and `.onCore("counter:saved", ...)` for counter page events.
+
+### How it works
+
+- The worker subscribes to `counter.*`, `camera.stopped`, and `settings.changed` through the Host API.
+- Matching events are POSTed as JSON to the configured endpoint with up to three attempts; optional extra headers and a Bearer token are sent.
+- Delivery counters and status are persisted through extension storage and emitted as `extension.webhook_demo.status` so the slot widget can update.
+- The worker writes operational logs through `host.log(...)`; they go to the application log and are not published as EventBus events.
+
+### Verify it
+
+1. Enable the extension, set an endpoint URL (for example a local request bin), and save the settings.
+2. Open the counter page: the widget appears at the bottom of the right sidebar.
+3. Save a count or stop a camera, and confirm the webhook receives the event and the widget updates.
+
+---
+
 ## 📦 Installing and running the examples
 
 For each example:
@@ -515,7 +559,7 @@ The core supplies frames as NumPy BGR arrays. If you use OpenCV, PyTorch, or OCR
 
 | Problem | Check |
 |---|---|
-| Extension not discovered | Directory name, ID, JSON syntax, API version, and application restart. |
+| Extension not discovered | Directory name, ID, JSON syntax, manifest validation errors, and application restart. |
 | Import error | Entrypoint, __init__.py, dependencies, and Python environment. |
 | Worker immediately fails | Errors in initialize()/run(), context.frames availability, and settings. |
 | No frames received | frame_consumer capability, camera activity, and camera-level enabled value. |

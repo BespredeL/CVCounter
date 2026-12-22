@@ -166,10 +166,6 @@
                     ${escapeHtml(translate('Frame delivery'))}:
                     <strong class="text-body">${escapeHtml(extension.frame_delivery || '—')}</strong>
                 </span>
-                <span>
-                    API:
-                    <strong class="text-body">${escapeHtml(extension.api_version ?? '—')}</strong>
-                </span>
                 ${author}
             </div>
             ${problemHtml}

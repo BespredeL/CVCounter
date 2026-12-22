@@ -9,6 +9,7 @@ from flask import flash, redirect, render_template, request, url_for
 from routes.settings import settings_bp
 from system.auth import admin_required, generate_password_hash, is_admin_user, login_required
 from system.__version__ import APP_VERSION
+from system.extensions.core_events import publish_core_event
 from system.utils.app_context import get_app_context, refresh_app_context
 from system.utils.exception_handler import ConfigError, InvalidConfigError
 from system.utils.i18n import trans as translate
@@ -117,6 +118,7 @@ def settings_save():
             details = "; ".join(f"{extension_id}: {message}" for extension_id, message in extension_errors.items())
             Logger().warning(f"Extension lifecycle sync warning: {details}")
             flash(translate('Some extensions could not be started or stopped: {details}', details=details), 'warning')
+        publish_core_event(context, 'settings.changed', {'scope': 'global'})
         from system.services.counter_runtime import ensure_linked_counters_for_running
         ensure_linked_counters_for_running()
 

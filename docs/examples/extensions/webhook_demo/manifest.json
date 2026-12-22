@@ -1,0 +1,88 @@
+{
+    "id": "webhook_demo",
+    "name": "Webhook demo",
+    "version": "1.0.0",
+    "description": "Forwards counter.saved events to an HTTP endpoint and shows delivery status in a sidebar slot.",
+    "author": "CVCounter",
+    "entrypoint": "extensions.webhook_demo.extension:WebhookDemo",
+    "execution": "process",
+    "contributes": {
+        "capabilities": [
+            "frame_consumer",
+            "storage",
+            "events:subscribe"
+        ],
+        "settings": {
+            "tabs": [
+                {
+                    "id": "webhook",
+                    "title": "Webhook",
+                    "description": "Delivery endpoint and retry behavior."
+                }
+            ],
+            "fields": [
+                {
+                    "key": "endpoint",
+                    "label": "Endpoint URL",
+                    "type": "text",
+                    "scope": "extension",
+                    "tab": "webhook",
+                    "required": true,
+                    "placeholder": "https://example.test/hook"
+                },
+                {
+                    "key": "token",
+                    "label": "Bearer token",
+                    "type": "secret",
+                    "scope": "extension",
+                    "tab": "webhook",
+                    "help": "Leave blank to keep the currently stored token."
+                },
+                {
+                    "key": "headers",
+                    "label": "Extra headers (JSON)",
+                    "type": "json",
+                    "scope": "extension",
+                    "tab": "webhook",
+                    "default": {}
+                },
+                {
+                    "key": "events",
+                    "label": "Events to forward",
+                    "type": "list",
+                    "scope": "extension",
+                    "tab": "webhook",
+                    "default": [
+                        "counter.saved"
+                    ]
+                }
+            ]
+        },
+        "events": {
+            "publishes": [
+                "extension.webhook_demo.delivered",
+                "extension.webhook_demo.failed",
+                "extension.webhook_demo.status"
+            ],
+            "subscribes": [
+                "counter.*",
+                "camera.stopped",
+                "settings.changed"
+            ]
+        },
+        "assets": {
+            "js": [
+                "assets/js/webhook-demo.js"
+            ]
+        },
+        "ui": {
+            "components": [
+                {
+                    "id": "status",
+                    "template": "components/status.html",
+                    "placement": "counter.sidebar.bottom"
+                }
+            ]
+        }
+    }
+}

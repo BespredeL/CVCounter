@@ -14,6 +14,7 @@ from threading import Lock, Thread
 from flask import abort, current_app
 
 from system.core.object_counter import ObjectCounter
+from system.extensions.core_events import publish_core_event
 from system.managers.notification_manager import NotificationManager
 from system.managers.video_stream_manager import VideoStreamManager
 from system.services.count_store import DatabaseCountStore
@@ -308,6 +309,8 @@ def ensure_counter_running(location: str, *, _linked_visited: set[str] | None = 
             Logger().warning(f"Extension '{extension_id}' could not start: {start_error}")
     if location in object_counters:
         thread_manager.start_thread(location, object_counters[location].run_frames)
+        if started_new:
+            publish_core_event(context, 'camera.started', {'camera_id': location, 'location': location})
 
     preview_ts = None
     if started_new:
@@ -527,6 +530,7 @@ def reset_counts(location: str) -> dict:
     counter = context['object_counters'][location]
     counter.reset_count(location=location)
     get_telemetry().track('counter_reset', {'location': location})
+    publish_core_event(context, 'counter.reset', {'camera_id': location, 'location': location})
     return counter.get_live_counts()
 
 
@@ -549,8 +553,12 @@ def stop_counter(location: str) -> None:
     if counter:
         thread_manager.stop_thread(location, counter)
 
+    removed = False
     with lock:
         if location in object_counters:
             del object_counters[location]
+            removed = True
 
     get_telemetry().track('counter_stopped', {'location': location})
+    if counter is not None or removed:
+        publish_core_event(context, 'camera.stopped', {'camera_id': location, 'location': location})

@@ -26,6 +26,7 @@
 {% endblock %}
 
 {% block content %}
+    {% from 'partials/extension_slot.html' import render_slot with context %}
     {% include 'partials/app_nav_cards.html' %}
 
     {% if show_onboarding_welcome %}
@@ -90,6 +91,8 @@
         </div>
     {% endif %}
 
+    {{ render_slot('dashboard.before_cards') }}
+
     <section class="section-block section-block--compact counter-dashboard-section"
              data-multi-url="{{ url_for('counters.counter_multi_text') }}">
         <div class="counter-dashboard-toolbar-row">
@@ -143,6 +146,8 @@
             <div class="empty-state">{{ trans('No detections configured') }}</div>
         {% endif %}
     </section>
+
+    {{ render_slot('dashboard.after_cards') }}
 
     {% if not auth_enabled or auth_user %}
         {% include 'partials/counter_settings_modal.html' %}

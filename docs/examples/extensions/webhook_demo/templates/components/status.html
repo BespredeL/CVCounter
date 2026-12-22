@@ -1,0 +1,10 @@
+{# Webhook demo status widget for the counter.sidebar.bottom slot #}
+<div class="cv-panel my-2 webhook-demo-status" data-webhook-demo-status>
+    <div class="d-flex align-items-center justify-content-between gap-2">
+        <span class="h6 mb-0">{{ trans('Webhook') }}</span>
+        <span class="badge text-bg-secondary" data-webhook-demo-state>idle</span>
+    </div>
+    <div class="small text-body-secondary mt-1" data-webhook-demo-summary>
+        {{ trans('Waiting for events') }}
+    </div>
+</div>

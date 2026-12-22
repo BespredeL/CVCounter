@@ -22,6 +22,7 @@
 {% endblock %}
 
 {% import 'partials/forms.html' as forms with context %}
+{% from 'partials/extension_slot.html' import render_slot with context %}
 
 {% macro section_icon(key) %}
     {% if key == 'general' %}
@@ -168,6 +169,8 @@
                 </div>
             </div>
         </div>
+
+        {{ render_slot('settings.before_tabs') }}
 
         <div class="row g-3">
             <!-- Left Navigation Sidebar -->
@@ -1095,6 +1098,7 @@ curl -X DELETE -H "X-API-Key: YOUR_KEY" {{ request.host_url }}api/v1/reports/REP
                 </form>
             </div>
         </div>
+        {{ render_slot('settings.after_tabs') }}
     </div>
 
     {% include 'partials/model_export_modal.html' %}

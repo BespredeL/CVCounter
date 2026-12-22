@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 # ! python3
 
 # Developed by: Aleksandr Kireev
@@ -10,7 +11,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
-
 import numpy as np
 
 
@@ -56,6 +56,9 @@ class ExtensionContext:
     app_version: str | None = None
     frames: Any = None
     camera_settings: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    # Populated by the runner with a HostClient. Never serialize this field
+    # into the startup payload: the worker receives its own client instance.
+    host: Any = None
 
 
 @dataclass(frozen=True)

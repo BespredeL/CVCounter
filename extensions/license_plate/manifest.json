@@ -1,15 +1,8 @@
 {
     "id": "license_plate",
     "name": "License plate recognition",
-    "version": "0.3.0",
-    "api_version": 1,
+    "version": "0.4.0",
     "entrypoint": "extensions.license_plate.extension:LicensePlateExtension",
-    "routes": "extensions.license_plate.routes:bp",
-    "capabilities": [
-        "frame_consumer",
-        "recognition",
-        "event_handler"
-    ],
     "execution": "process",
     "frame_delivery": "latest",
     "description": "Recognizes vehicle registration plates from frames supplied by CVCounter.",
@@ -18,190 +11,196 @@
         "python": "requirements.txt",
         "optional": true
     },
-    "settings_schema": {
-        "tabs": [
-            {
-                "id": "license_plates",
-                "title": "License plate recognition",
-                "description": "License plate detector and OCR settings."
-            }
+    "contributes": {
+        "capabilities": [
+            "frame_consumer",
+            "recognition"
         ],
-        "fields": [
-            {
-                "key": "detector_model",
-                "label": "Plate detector model",
-                "type": "text",
-                "scope": "extension",
-                "tab": "license_plates",
-                "default": "yolo-v9-t-384-license-plate-end2end",
-                "help": "FastALPR detector model identifier. The model is downloaded and cached on first start."
-            },
-            {
-                "key": "ocr_model",
-                "label": "Plate OCR model",
-                "type": "text",
-                "scope": "extension",
-                "tab": "license_plates",
-                "default": "cct-s-v2-global-model",
-                "help": "FastALPR OCR model identifier. Choose a model compatible with your plate format."
-            },
-            {
-                "key": "device",
-                "label": "OCR device",
-                "type": "select",
-                "scope": "extension",
-                "tab": "license_plates",
-                "default": "cpu",
-                "options": [
-                    "cpu",
-                    "cuda",
-                    "auto"
-                ],
-                "help": "Inference device for the OCR model. CUDA requires a compatible ONNX Runtime GPU installation."
-            },
-            {
-                "key": "min_confidence",
-                "label": "Minimum detector confidence",
-                "type": "number",
-                "scope": "extension",
-                "tab": "license_plates",
-                "default": 0.25,
-                "min": 0,
-                "max": 1,
-                "step": 0.01
-            },
-            {
-                "key": "min_ocr_confidence",
-                "label": "Minimum OCR confidence",
-                "type": "number",
-                "scope": "extension",
-                "tab": "license_plates",
-                "default": 0.25,
-                "min": 0,
-                "max": 1,
-                "step": 0.01
-            },
-            {
-                "key": "duplicate_cooldown",
-                "label": "Duplicate suppression interval (sec.)",
-                "type": "number",
-                "scope": "extension",
-                "tab": "license_plates",
-                "default": 3,
-                "min": 0,
-                "max": 3600,
-                "step": 0.5
-            },
-            {
-                "key": "detect_every_n_frames",
-                "label": "Process every N frames",
-                "type": "integer",
-                "scope": "extension",
-                "tab": "license_plates",
-                "default": 1,
-                "min": 1,
-                "max": 300
-            },
-            {
-                "key": "process_fps",
-                "label": "Maximum processing FPS",
-                "type": "number",
-                "scope": "extension",
-                "tab": "license_plates",
-                "default": 1,
-                "min": 1,
-                "max": 30,
-                "step": 1,
-                "help": "Maximum source frames sampled per second by the ANPR worker. Lower values reduce CPU/GPU usage."
-            },
-            {
-                "key": "plate_validation_pattern",
-                "label": "Plate validation pattern",
-                "type": "text",
-                "scope": "extension",
-                "tab": "license_plates",
-                "default": "",
-                "help": "Regular expression applied to the full normalized plate (uppercase letters and digits only), e.g. [A-Z]\\d{3}[A-Z]{2}\\d{2,3}. Leave empty to disable validation."
-            },
-            {
-                "key": "enabled",
-                "label": "Recognize plates on this camera",
-                "type": "checkbox",
-                "scope": "camera_default",
-                "tab": "camera_default",
-                "default": false
-            },
-            {
-                "key": "fallback_camera",
-                "label": "Fallback camera or stream",
-                "type": "camera",
-                "scope": "camera",
-                "tab": "camera",
-                "default": null,
-                "help": "Select another configured camera or enter a stream URL (RTSP/HTTP/HLS), video file path, or device index for a third-party camera used only for plate recognition. Recognized plates stay attributed to this camera."
-            },
-            {
-                "key": "min_plate_width",
-                "label": "Minimum plate width (px)",
-                "type": "integer",
-                "scope": "camera",
-                "tab": "camera",
-                "default": 80,
-                "min": 16,
-                "max": 2000
-            },
-            {
-                "key": "plate_validation_pattern",
-                "label": "Plate validation pattern",
-                "type": "text",
-                "scope": "camera",
-                "tab": "camera",
-                "default": "",
-                "help": "Regular expression applied to the full normalized plate on this camera. Leave empty to use the extension-wide pattern."
-            },
-            {
-                "key": "recognition_zone",
-                "label": "Recognition zone",
-                "type": "zone",
-                "scope": "camera",
-                "tab": "camera",
-                "default": null,
-                "help": "Area where license plates are recognized. Leave empty to use the entire frame."
-            },
-            {
-                "key": "duplicate_cooldown",
-                "label": "Duplicate suppression interval (sec.)",
-                "type": "number",
-                "scope": "camera",
-                "tab": "camera",
-                "default": 3,
-                "min": 0,
-                "max": 3600,
-                "step": 0.5
-            },
-            {
-                "key": "detect_every_n_frames",
-                "label": "Process every N frames",
-                "type": "integer",
-                "scope": "camera",
-                "tab": "camera",
-                "default": 1,
-                "min": 1,
-                "max": 300
-            },
-            {
-                "key": "process_fps",
-                "label": "Maximum processing FPS",
-                "type": "number",
-                "scope": "camera",
-                "tab": "camera",
-                "default": 1,
-                "min": 1,
-                "max": 30,
-                "step": 1,
-                "help": "Maximum source frames sampled per second by the ANPR worker. Lower values reduce CPU/GPU usage."
-            }
-        ],
+        "settings": {
+            "tabs": [
+                {
+                    "id": "license_plates",
+                    "title": "License plate recognition",
+                    "description": "License plate detector and OCR settings."
+                }
+            ],
+            "fields": [
+                {
+                    "key": "detector_model",
+                    "label": "Plate detector model",
+                    "type": "text",
+                    "scope": "extension",
+                    "tab": "license_plates",
+                    "default": "yolo-v9-t-384-license-plate-end2end",
+                    "help": "FastALPR detector model identifier. The model is downloaded and cached on first start."
+                },
+                {
+                    "key": "ocr_model",
+                    "label": "Plate OCR model",
+                    "type": "text",
+                    "scope": "extension",
+                    "tab": "license_plates",
+                    "default": "cct-s-v2-global-model",
+                    "help": "FastALPR OCR model identifier. Choose a model compatible with your plate format."
+                },
+                {
+                    "key": "device",
+                    "label": "OCR device",
+                    "type": "select",
+                    "scope": "extension",
+                    "tab": "license_plates",
+                    "default": "cpu",
+                    "options": [
+                        "cpu",
+                        "cuda",
+                        "auto"
+                    ],
+                    "help": "Inference device for the OCR model. CUDA requires a compatible ONNX Runtime GPU installation."
+                },
+                {
+                    "key": "min_confidence",
+                    "label": "Minimum detector confidence",
+                    "type": "number",
+                    "scope": "extension",
+                    "tab": "license_plates",
+                    "default": 0.25,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "key": "min_ocr_confidence",
+                    "label": "Minimum OCR confidence",
+                    "type": "number",
+                    "scope": "extension",
+                    "tab": "license_plates",
+                    "default": 0.25,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.01
+                },
+                {
+                    "key": "duplicate_cooldown",
+                    "label": "Duplicate suppression interval (sec.)",
+                    "type": "number",
+                    "scope": "extension",
+                    "tab": "license_plates",
+                    "default": 3,
+                    "min": 0,
+                    "max": 3600,
+                    "step": 0.5
+                },
+                {
+                    "key": "detect_every_n_frames",
+                    "label": "Process every N frames",
+                    "type": "integer",
+                    "scope": "extension",
+                    "tab": "license_plates",
+                    "default": 1,
+                    "min": 1,
+                    "max": 300
+                },
+                {
+                    "key": "process_fps",
+                    "label": "Maximum processing FPS",
+                    "type": "number",
+                    "scope": "extension",
+                    "tab": "license_plates",
+                    "default": 1,
+                    "min": 1,
+                    "max": 30,
+                    "step": 1,
+                    "help": "Maximum source frames sampled per second by the ANPR worker. Lower values reduce CPU/GPU usage."
+                },
+                {
+                    "key": "plate_validation_pattern",
+                    "label": "Plate validation pattern",
+                    "type": "text",
+                    "scope": "extension",
+                    "tab": "license_plates",
+                    "default": "",
+                    "help": "Regular expression applied to the full normalized plate (uppercase letters and digits only), e.g. [A-Z]\\d{3}[A-Z]{2}\\d{2,3}. Leave empty to disable validation."
+                },
+                {
+                    "key": "enabled",
+                    "label": "Recognize plates on this camera",
+                    "type": "checkbox",
+                    "scope": "camera_default",
+                    "tab": "camera_default",
+                    "default": false
+                },
+                {
+                    "key": "fallback_camera",
+                    "label": "Fallback camera or stream",
+                    "type": "camera",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "default": null,
+                    "help": "Select another configured camera or enter a stream URL (RTSP/HTTP/HLS), video file path, or device index for a third-party camera used only for plate recognition. Recognized plates stay attributed to this camera."
+                },
+                {
+                    "key": "min_plate_width",
+                    "label": "Minimum plate width (px)",
+                    "type": "integer",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "default": 80,
+                    "min": 16,
+                    "max": 2000
+                },
+                {
+                    "key": "plate_validation_pattern",
+                    "label": "Plate validation pattern",
+                    "type": "text",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "default": "",
+                    "help": "Regular expression applied to the full normalized plate on this camera. Leave empty to use the extension-wide pattern."
+                },
+                {
+                    "key": "recognition_zone",
+                    "label": "Recognition zone",
+                    "type": "zone",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "default": null,
+                    "help": "Area where license plates are recognized. Leave empty to use the entire frame."
+                },
+                {
+                    "key": "duplicate_cooldown",
+                    "label": "Duplicate suppression interval (sec.)",
+                    "type": "number",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "default": 3,
+                    "min": 0,
+                    "max": 3600,
+                    "step": 0.5
+                },
+                {
+                    "key": "detect_every_n_frames",
+                    "label": "Process every N frames",
+                    "type": "integer",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "default": 1,
+                    "min": 1,
+                    "max": 300
+                },
+                {
+                    "key": "process_fps",
+                    "label": "Maximum processing FPS",
+                    "type": "number",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "default": 1,
+                    "min": 1,
+                    "max": 30,
+                    "step": 1,
+                    "help": "Maximum source frames sampled per second by the ANPR worker. Lower values reduce CPU/GPU usage."
+                }
+            ]
+        },
         "counter_fields": [
             {
                 "key": "vehicle_plate",
@@ -209,16 +208,27 @@
                 "type": "text",
                 "event": "license_plate_recognized",
                 "source": "plate",
+                "persist": "ui",
                 "template": "components/vehicle_plate_field.html"
             }
-        ]
-    },
-    "assets": {
-        "css": [
-            "assets/css/license-plate.css"
         ],
-        "js": [
-            "assets/js/license-plate.js"
-        ]
+        "events": {
+            "publishes": [
+                "extension.license_plate.ready",
+                "extension.license_plate.processing_error",
+                "extension.license_plate.fallback_stream_connected",
+                "extension.license_plate.fallback_stream_error",
+                "extension.license_plate.license_plate_recognized"
+            ]
+        },
+        "routes": "extensions.license_plate.routes:bp",
+        "assets": {
+            "css": [
+                "assets/css/license-plate.css"
+            ],
+            "js": [
+                "assets/js/license-plate.js"
+            ]
+        }
     }
 }

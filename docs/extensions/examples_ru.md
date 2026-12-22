@@ -14,6 +14,7 @@
 - [2. Frame Counter — получение кадров камеры](#2-frame-counter-получение-кадров-камеры)
 - [3. Configurable — глобальные и камерные настройки](#3-configurable-глобальные-и-камерные-настройки)
 - [4. Full UI — worker, counter field, HTTP и frontend](#4-full-ui-worker-counter-field-http-и-frontend)
+- [5. Webhook demo — worker, Host API, именованный слот и JavaScript SDK](#5-webhook-demo--worker-host-api-именованный-слот-и-javascript-sdk)
 - [Установка и запуск](#установка-и-запуск)
 - [Диагностика](#диагностика)
 - [Дополнительная документация](#дополнительная-документация)
@@ -22,7 +23,7 @@
 
 
 
-Здесь собраны четыре примера для Extension API v1: фоновый worker, получение видеокадров, настройки и расширение с полным набором UI-интеграций. Они дополняют [основное руководство](../extensions_ru.md) и справочники: [манифест](manifest_ru.md), [настройки](settings_ru.md), [Runtime API](runtime_ru.md), [UI и интеграции](ui_ru.md).
+Все примеры используют единый формат манифеста: объявления находятся внутри `contributes`. Пример 5 также демонстрирует Host API, именованные UI-слоты и JavaScript SDK. Они дополняют [основное руководство](../extensions_ru.md) и справочники: [манифест](manifest_ru.md), [настройки](settings_ru.md), [Runtime API](runtime_ru.md), [UI и интеграции](ui_ru.md).
 
 > **Безопасность:** расширения — доверенный Python-код. Режим process не является песочницей.
 
@@ -57,10 +58,11 @@ extensions/hello_extension/
   "id": "hello_extension",
   "name": "Hello Extension",
   "version": "1.0.0",
-  "api_version": 1,
   "entrypoint": "extensions.hello_extension.extension:HelloExtension",
-  "capabilities": [],
-  "execution": "process"
+  "execution": "process",
+  "contributes": {
+    "capabilities": []
+  }
 }
 ~~~
 
@@ -111,11 +113,12 @@ extensions/frame_counter/
   "id": "frame_counter",
   "name": "Frame Counter",
   "version": "1.0.0",
-  "api_version": 1,
   "entrypoint": "extensions.frame_counter.extension:FrameCounter",
-  "capabilities": ["frame_consumer"],
   "execution": "process",
-  "frame_delivery": "latest"
+  "frame_delivery": "latest",
+  "contributes": {
+    "capabilities": ["frame_consumer"]
+  }
 }
 ~~~
 
@@ -179,48 +182,49 @@ class FrameCounter:
   "id": "configurable_extension",
   "name": "Configurable Extension",
   "version": "1.0.0",
-  "api_version": 1,
   "entrypoint": "extensions.configurable_extension.extension:ConfigurableExtension",
-  "capabilities": ["frame_consumer"],
   "execution": "process",
-  "settings_schema": {
-    "tabs": [
-      {
-        "id": "configurable_options",
-        "title": "Processing options"
-      }
-    ],
-    "fields": [
-      {
-        "key": "threshold",
-        "label": "Brightness threshold",
-        "type": "number",
-        "scope": "extension",
-        "tab": "configurable_options",
-        "default": 120,
-        "min": 0,
-        "max": 255,
-        "step": 1
-      },
-      {
-        "key": "enabled",
-        "label": "Enable on new cameras",
-        "type": "checkbox",
-        "scope": "camera_default",
-        "tab": "camera_default",
-        "default": false
-      },
-      {
-        "key": "sample_every",
-        "label": "Sample every N frames",
-        "type": "integer",
-        "scope": "camera",
-        "tab": "camera",
-        "default": 10,
-        "min": 1,
-        "max": 300
-      }
-    ]
+  "contributes": {
+    "capabilities": ["frame_consumer"],
+    "settings": {
+      "tabs": [
+        {
+          "id": "configurable_options",
+          "title": "Processing options"
+        }
+      ],
+      "fields": [
+        {
+          "key": "threshold",
+          "label": "Brightness threshold",
+          "type": "number",
+          "scope": "extension",
+          "tab": "configurable_options",
+          "default": 120,
+          "min": 0,
+          "max": 255,
+          "step": 1
+        },
+        {
+          "key": "enabled",
+          "label": "Enable on new cameras",
+          "type": "checkbox",
+          "scope": "camera_default",
+          "tab": "camera_default",
+          "default": false
+        },
+        {
+          "key": "sample_every",
+          "label": "Sample every N frames",
+          "type": "integer",
+          "scope": "camera",
+          "tab": "camera",
+          "default": 10,
+          "min": 1,
+          "max": 300
+        }
+      ]
+    }
   }
 }
 ~~~
@@ -310,39 +314,39 @@ extensions/full_ui_extension/
   "id": "full_ui_extension",
   "name": "Full UI Extension",
   "version": "1.0.0",
-  "api_version": 1,
   "entrypoint": "extensions.full_ui_extension.extension:FullUIExtension",
-  "routes": "extensions.full_ui_extension.routes:bp",
-  "capabilities": ["frame_consumer"],
   "execution": "process",
   "frame_delivery": "latest",
-  "settings_schema": {
-    "tabs": [
-      {
-        "id": "full_ui_options",
-        "title": "Full UI options"
-      }
-    ],
-    "fields": [
-      {
-        "key": "sample_every",
-        "label": "Sample every N frames",
-        "type": "integer",
-        "scope": "extension",
-        "tab": "full_ui_options",
-        "default": 15,
-        "min": 1,
-        "max": 300
-      },
-      {
-        "key": "enabled",
-        "label": "Enable on new cameras",
-        "type": "checkbox",
-        "scope": "camera_default",
-        "tab": "camera_default",
-        "default": false
-      }
-    ],
+  "contributes": {
+    "capabilities": ["frame_consumer"],
+    "settings": {
+      "tabs": [
+        {
+          "id": "full_ui_options",
+          "title": "Full UI options"
+        }
+      ],
+      "fields": [
+        {
+          "key": "sample_every",
+          "label": "Sample every N frames",
+          "type": "integer",
+          "scope": "extension",
+          "tab": "full_ui_options",
+          "default": 15,
+          "min": 1,
+          "max": 300
+        },
+        {
+          "key": "enabled",
+          "label": "Enable on new cameras",
+          "type": "checkbox",
+          "scope": "camera_default",
+          "tab": "camera_default",
+          "default": false
+        }
+      ]
+    },
     "counter_fields": [
       {
         "key": "brightness",
@@ -350,20 +354,21 @@ extensions/full_ui_extension/
         "event": "brightness_sampled",
         "source": "brightness"
       }
-    ]
-  },
-  "assets": {
-    "css": ["assets/css/full-ui.css"],
-    "js": ["assets/js/full-ui.js"]
-  },
-  "ui": {
-    "components": [
-      {
-        "id": "status_panel",
-        "template": "components/status_panel.html",
-        "placement": "after_content"
-      }
-    ]
+    ],
+    "routes": "extensions.full_ui_extension.routes:bp",
+    "assets": {
+      "css": ["assets/css/full-ui.css"],
+      "js": ["assets/js/full-ui.js"]
+    },
+    "ui": {
+      "components": [
+        {
+          "id": "status_panel",
+          "template": "components/status_panel.html",
+          "placement": "after_content"
+        }
+      ]
+    }
   }
 }
 ~~~
@@ -497,6 +502,45 @@ def status():
 
 ---
 
+## 5. Webhook demo — worker, Host API, именованный слот и JavaScript SDK
+
+Готовый пример находится в [`examples/extensions/webhook_demo/`](../examples/extensions/webhook_demo/). Чтобы загрузить его, скопируйте каталог в `extensions/webhook_demo/`.
+
+### Структура
+
+```text
+examples/extensions/webhook_demo/
+├── __init__.py
+├── manifest.json
+├── extension.py
+├── assets/js/webhook-demo.js
+└── templates/components/status.html
+```
+
+### Что демонстрирует пример
+
+1. **Манифест без версии**: все объявления внутри `contributes` (`capabilities`, `settings`, `events`, `assets`, `ui`).
+2. **Новые типы полей**: `endpoint` (`text`, обязательное), `token` (`secret`, пустое поле сохраняет прежнее значение), `headers` (`json`-объект) и `events` (`list` строк).
+3. **Контракт событий**: `contributes.events.publishes` / `subscribes` объявляет `extension.webhook_demo.*`, а также `counter.*` / `camera.stopped` / `settings.changed`.
+4. **Host API**: `context.host` используется для `host.get_config()`, `host.storage_set()`, `host.subscribe()`, `host.wait_event()` и `host.log()`.
+5. **Именованный UI-слот**: виджет статуса объявляет `"placement": "counter.sidebar.bottom"`.
+6. **JavaScript SDK**: `assets/js/webhook-demo.js` использует `window.CVCounterExtensions.forExtension("webhook_demo")` с `.on(...)` для событий worker и `.onCore("counter:saved", ...)` для событий страницы счётчика.
+
+### Как это работает
+
+- Worker подписывается через Host API на `counter.*`, `camera.stopped` и `settings.changed`.
+- Подходящие события отправляются методом POST в JSON на указанный endpoint до трёх попыток; передаются дополнительные заголовки и Bearer-токен, если они заданы.
+- Счётчики доставок и статус сохраняются в хранилище расширения и публикуются как `extension.webhook_demo.status`, чтобы обновлять виджет в слоте.
+- Рабочие логи пишутся через `host.log(...)` и попадают в журнал приложения, не публикуясь в EventBus.
+
+### Проверка
+
+1. Включите расширение, укажите URL endpoint (например, локальный приёмник запросов) и сохраните настройки.
+2. Откройте страницу счётчика: виджет появится внизу правой боковой панели.
+3. Сохраните подсчёт или остановите камеру — убедитесь, что webhook получил событие, а виджет обновился.
+
+---
+
 ## Установка и запуск
 
 Для каждого примера:
@@ -515,7 +559,7 @@ def status():
 
 | Проблема | Что проверить |
 |---|---|
-| Расширение не обнаружено | Имя каталога, id, JSON-синтаксис, версию API и перезапуск. |
+| Расширение не обнаружено | Имя каталога, id, JSON-синтаксис, ошибки валидации манифеста и перезапуск. |
 | Ошибка импорта | entrypoint, __init__.py, зависимости и Python-окружение. |
 | Worker сразу failed | Ошибки initialize()/run(), наличие context.frames и настройки. |
 | Кадры не приходят | frame_consumer, активность камеры и камерный enabled. |

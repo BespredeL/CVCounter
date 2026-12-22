@@ -1,10 +1,12 @@
 {# Counter settings form #}
 <!-- START: Counter settings form -->
 {% import 'partials/forms.html' as forms with context %}
+{% from 'partials/extension_slot.html' import render_slot with context %}
 <form class="counter-settings-form" id="counterSettingsForm" method="post"
       action="{{ url_for('counters.counter_settings_save', location=location) }}"
       data-location="{{ location }}">
     <div class="cv-form-panel counter-settings-form__panel">
+        {{ render_slot('counter.settings.top') }}
         {% for sub_key, sub_value in detection.items() if sub_key != 'extensions' %}
             {{ forms.generate_form_fields(sub_key, sub_value, 'detections-' ~ location ~ '-') }}
         {% endfor %}
@@ -37,6 +39,7 @@
                 </div>
             </section>
         {% endif %}
+        {{ render_slot('counter.settings.bottom') }}
     </div>
     {% if available_models %}
         <datalist id="available-models-datalist">

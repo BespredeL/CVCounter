@@ -1,0 +1,24 @@
+{#
+    Renders enabled extension components declared for a named UI slot.
+
+    Usage:
+        {% from 'partials/extension_slot.html' import render_slot with context %}
+        {{ render_slot('counter.sidebar.top') }}
+
+    Each rendered component is wrapped in an element carrying the slot name and
+    component identifiers so extension CSS/JS can target its placement.
+#}
+{% macro render_slot(slot_name) %}
+    {% if extension_ui_components is defined %}
+        {% for component in extension_ui_components.get(slot_name, []) %}
+            <div class="extension-slot"
+                 data-extension-slot="{{ slot_name }}"
+                 data-extension-id="{{ component.extension_id }}"
+                 data-extension-component="{{ component.id }}">
+                {% set slot_extension_id = component.extension_id %}
+                {% set slot_component_id = component.id %}
+                {% include component.template ignore missing %}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endmacro %}

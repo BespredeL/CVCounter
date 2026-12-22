@@ -483,7 +483,7 @@ document.addEventListener("DOMContentLoaded", () => {
         upgrade: true,
         reconnection: true,
     };
-    const socket = (window.socket = io(socketOptions));
+    const socket = (window.socket = window.socket || io(socketOptions));
 
     socket.io.on("reconnect", () => {
         const alertHtml = `

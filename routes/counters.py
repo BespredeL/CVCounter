@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 from functools import wraps
 from typing import Any
@@ -15,6 +16,7 @@ from flask import Blueprint, Response, abort, jsonify, redirect, render_template
 from markupsafe import escape
 
 from system.auth import login_required
+from system.extensions.core_events import publish_core_event
 from system.services.counter_runtime import (
     ensure_counter_running,
     get_editor_snapshot_frame,
@@ -351,6 +353,11 @@ def counter_settings_save(location: str = None):
         ]
         if extension_warnings:
             Logger().warning("Extension lifecycle sync warning: " + "; ".join(extension_warnings))
+        publish_core_event(context, 'settings.changed', {
+            'scope': 'camera',
+            'camera_id': location,
+            'location': location,
+        })
         from system.services.counter_runtime import ensure_linked_counters_for_running
         ensure_linked_counters_for_running()
 
@@ -680,6 +687,12 @@ def save_count(location: str = None) -> dict:
         # Validate request data
         validated_data = validate_save_count_request(location, locations)
 
+        extension_manager = context.get('extension_manager')
+        if extension_manager is not None:
+            validated_data['custom_fields'] = extension_manager.merge_counter_field_values(
+                validated_data['location'], validated_data['custom_fields']
+            )
+
         object_counters[location].save_count(
             location=validated_data['location'],
             correct_count=validated_data['correct_count'],
@@ -691,6 +704,19 @@ def save_count(location: str = None) -> dict:
             'location': location,
             'has_correction': bool(validated_data.get('correct_count')),
             'has_defect': bool(validated_data.get('defect_count')),
+        })
+        try:
+            saved_custom_fields = json.loads(validated_data['custom_fields']) if validated_data['custom_fields'] else {}
+        except (TypeError, ValueError):
+            saved_custom_fields = {}
+        if not isinstance(saved_custom_fields, dict):
+            saved_custom_fields = {}
+        publish_core_event(context, 'counter.saved', {
+            'camera_id': location,
+            'location': location,
+            'correct_count': validated_data['correct_count'],
+            'defect_count': validated_data['defect_count'],
+            'custom_fields': saved_custom_fields,
         })
 
         return object_counters[location].get_live_counts()
@@ -775,6 +801,10 @@ def reset_count_current(location: str = None) -> dict:
             defect_count=validated_data['defect_count']
         )
         get_telemetry().track('counter_batch_reset', {'location': location})
+        publish_core_event(context, 'counter.reset_current', {
+            'camera_id': location,
+            'location': location,
+        })
         return object_counters[location].get_live_counts()
     except ValidationError as e:
         abort(400, str(e))

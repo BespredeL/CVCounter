@@ -30,7 +30,7 @@
 
 This is the getting-started guide for extension authors. It takes you from the initial idea to a working extension. Detailed API contracts live in dedicated reference documents; this guide intentionally avoids duplicating them.
 
-The documentation describes Extension API **v1** as implemented in the current CVCounter code.
+The extension manifest has a single, unversioned format: all integration points are declared inside `contributes`. There is no `api_version` field and no backward-compatibility layer for older layouts.
 
 > **Security:** An extension is trusted Python code running with the OS permissions of CVCounter. The `process` mode isolates execution in a separate process, but it is not a sandbox and does not restrict filesystem, network, or OS access.
 
@@ -74,27 +74,28 @@ Create `extensions/example/manifest.json`:
   "id": "example",
   "name": "Example",
   "version": "1.0.0",
-  "api_version": 1,
   "entrypoint": "extensions.example.extension:ExampleExtension",
-  "capabilities": [],
   "execution": "process",
-  "settings_schema": {
-    "tabs": [
-      {
-        "id": "example_settings",
-        "title": "Example settings"
-      }
-    ],
-    "fields": [
-      {
-        "key": "message",
-        "label": "Message",
-        "type": "text",
-        "scope": "extension",
-        "tab": "example_settings",
-        "default": "Hello from extension"
-      }
-    ]
+  "contributes": {
+    "capabilities": [],
+    "settings": {
+      "tabs": [
+        {
+          "id": "example_settings",
+          "title": "Example settings"
+        }
+      ],
+      "fields": [
+        {
+          "key": "message",
+          "label": "Message",
+          "type": "text",
+          "scope": "extension",
+          "tab": "example_settings",
+          "default": "Hello from extension"
+        }
+      ]
+    }
   }
 }
 ```
@@ -138,7 +139,7 @@ This guide answers “how do I get started?”. Detailed formats, properties, co
 | Configure ID, entry point, capabilities, execution, assets, UI, and routes | [Manifest reference](extensions/manifest.md) |
 | Create global and camera settings, tabs, typed fields, and counter fields | [Settings and field schema](extensions/settings.md) |
 | Implement workers, read ExtensionContext, consume FramePacket, publish events, and shut down safely | [Runtime API](extensions/runtime.md) |
-| Add CSS/JS, Jinja templates, HTTP routes, and translations | [UI and integrations](extensions/ui.md) |
+| Add CSS/JS, Jinja templates, named UI slots, JavaScript SDK, HTTP routes, and translations | [UI and integrations](extensions/ui.md) |
 
 Recommended order: manifest, settings, then runtime. Add UI only when the core's built-in functionality is not enough.
 
@@ -153,7 +154,7 @@ Recommended order: manifest, settings, then runtime. Add UI only when the core's
 - **Do not change the ID after release.** It is used in configuration, events, URLs, and namespaces.
 - **Recheck settings after schema changes.** Persisted values and new defaults may coexist.
 
-For exact behavior and current limitations, use the relevant API reference. If an older article conflicts with the reference for the current API version, follow the current reference.
+For exact behavior and current limitations, use the relevant API reference.
 
 ## 📦 6. Installation and dependencies
 
@@ -207,7 +208,7 @@ For request parameters and response details, see the [REST API reference](api.md
 
 | Symptom | What to check |
 |---|---|
-| Extension is not listed | Manifest JSON, folder/ID match, API version, duplicate ID, and discovery logs. |
+| Extension is not listed | Manifest JSON, folder/ID match, schema errors, duplicate ID, and discovery logs. |
 | Worker does not start | Entry point, imports, dependencies, settings, and schema errors. |
 | State is `failed` | Traceback, model/device availability, exceptions in `initialize` or `run`. |
 | Worker receives no frames | Frame capability, active camera, camera filter, and camera-level `enabled` setting. |

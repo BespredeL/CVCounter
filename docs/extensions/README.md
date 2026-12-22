@@ -14,19 +14,22 @@ Choose a document based on the task. If you are creating an extension for the fi
 | Document | What it covers |
 |---|---|
 | [Developer guide](../extensions.md) | Step-by-step creation of your first extension, installation, startup, and troubleshooting. |
-| [Practical examples](examples.md) | Four ready-to-adapt scenarios: worker, frames, settings, and full UI. |
+| [Practical examples](examples.md) | Five ready-to-adapt scenarios: worker, frames, settings, full UI, and a webhook extension. |
 | [Manifest](manifest.md) | Complete manifest properties, capabilities, and constraints. |
-| [Settings and field schema](settings.md) | Tabs, field types, scopes, values, and counter-form fields. |
-| [Runtime API](runtime.md) | Workers, lifecycle, ExtensionContext, frames, queues, and events. |
-| [UI and integrations](ui.md) | CSS, JavaScript, Jinja templates, HTTP routes, and translations. |
+| [Settings and field schema](settings.md) | Tabs, field types (including `secret`, `json`, `list`), scopes, values, and counter-form fields (`persist: "ui"` / `"event"`). |
+| [Runtime API](runtime.md) | Workers, lifecycle, ExtensionContext, Host API (`context.host`), frames, queues, core events, and host subscriptions. |
+| [UI and integrations](ui.md) | CSS, JavaScript SDK, Jinja templates, named UI slots, HTTP routes, and translations. |
 
-## 📌 Reference implementation
+## 🧩 Reference implementations
 
-The bundled [extensions/license_plate/](../../extensions/license_plate/) extension demonstrates workers, settings, frame delivery, events, counter fields, frontend assets, templates, and HTTP routes working together.
+- [extensions/license_plate/](../../extensions/license_plate/) — bundled extension demonstrating workers, settings, frame delivery, events, counter fields, frontend assets, templates, and HTTP routes.
+- [examples/extensions/webhook_demo/](../examples/extensions/webhook_demo/) — example extension: `contributes` manifest, Host API config/storage/logs, core event subscriptions, `secret`/`json`/`list` settings, a named UI slot, and the JavaScript SDK.
 
-## 📚 Documentation version
+## 📌 Documentation scope
 
-These documents describe Extension API **v1** as implemented in the current CVCounter code. Extensions are trusted Python code; running in a separate process is not a sandbox.
+These documents describe the single extension manifest format: all integration points are declared under `contributes`.
+
+Extensions are trusted code; process execution is not a sandbox.
 
 [Русская документация](README_ru.md)
 
