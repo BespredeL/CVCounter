@@ -13,7 +13,7 @@ from system.utils.recognition_zone import ZoneValidationError, parse_normalized_
 
 _KEY_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 _TAB_RE = re.compile(r"^[a-z][a-z0-9_]{1,47}$")
-_FIELD_TYPES = {"text", "number", "integer", "checkbox", "select", "textarea", "range", "zone"}
+_FIELD_TYPES = {"text", "number", "integer", "checkbox", "select", "textarea", "range", "zone", "camera"}
 _BUILTIN_TABS = {
     "general",
     "server",
@@ -261,13 +261,34 @@ class ExtensionSettingsRegistry:
         """
         return value if isinstance(value, Mapping) else {}
 
+    @classmethod
+    def _camera_options(cls, config: Mapping[str, Any]) -> dict[str, str]:
+        """
+        Return configured camera IDs mapped to their display labels.
+
+        Args:
+            config: The configuration.
+
+        Returns:
+            Ordered camera labels keyed by camera ID.
+        """
+        detections = cls._mapping(config.get("detections", {}))
+        options: dict[str, str] = {}
+        for camera_id, camera in detections.items():
+            label = ""
+            if isinstance(camera, Mapping):
+                label = str(camera.get("label") or "").strip()
+            options[str(camera_id)] = label or str(camera_id)
+        return options
+
     @staticmethod
     def _render_field(
             extension_id: str,
             field: Mapping[str, Any],
             value: Any,
             name: str | None = None,
-            camera_id: str | None = None
+            camera_id: str | None = None,
+            camera_options: Mapping[str, str] | None = None
     ) -> dict[str, Any]:
         """
         Render a field.
@@ -278,6 +299,7 @@ class ExtensionSettingsRegistry:
             value: The value.
             name: The name.
             camera_id: Owning camera ID for camera-scoped fields.
+            camera_options: Configured camera labels keyed by camera ID.
 
         Returns:
             The rendered field.
@@ -288,6 +310,14 @@ class ExtensionSettingsRegistry:
                 value = parse_normalized_zone(value)
             except ZoneValidationError:
                 value = []
+        elif field.get("type") == "camera":
+            available = camera_options or {}
+            result["options"] = [key for key in available if key != camera_id]
+            result["option_labels"] = {
+                key: (f"{label} ({key})" if label and label != key else key)
+                for key, label in available.items()
+                if key != camera_id
+            }
         result.update({
             "extension_id": extension_id,
             "name": name or f"extensions-{extension_id}-settings-{field['key']}",
@@ -341,6 +371,7 @@ class ExtensionSettingsRegistry:
         extension_configs = self._mapping(config.get("extensions", {}))
         camera_extensions = self._mapping(self._mapping(camera_config).get("extensions", {}))
         default_extensions = self._mapping(self._mapping(config.get("detection_default", {})).get("extensions", {}))
+        camera_options = self._camera_options(config)
 
         for extension_id, declaration in sorted(self._extensions.items()):
             extension_config = self._mapping(extension_configs.get(extension_id, {}))
@@ -353,7 +384,8 @@ class ExtensionSettingsRegistry:
                     rendered = self._render_field(
                         extension_id,
                         field,
-                        extension_values.get(field["key"], field.get("default"))
+                        extension_values.get(field["key"], field.get("default")),
+                        camera_options=camera_options
                     )
                     if field["tab"] in _BUILTIN_TABS:
                         global_fields.setdefault(field["tab"], []).append(rendered)
@@ -365,7 +397,8 @@ class ExtensionSettingsRegistry:
                             field,
                             camera_values.get(field["key"], field.get("default")),
                             name,
-                            camera_id=camera_id
+                            camera_id=camera_id,
+                            camera_options=camera_options
                         )
                     )
                 elif field["scope"] == "camera_default":
@@ -375,13 +408,19 @@ class ExtensionSettingsRegistry:
                             extension_id,
                             field,
                             default_values.get(field["key"], field.get("default")),
-                            name
+                            name,
+                            camera_options=camera_options
                         )
                     )
 
             for tab in declaration["tabs"]:
                 tab_fields = [
-                    self._render_field(extension_id, field, extension_values.get(field["key"], field.get("default")))
+                    self._render_field(
+                        extension_id,
+                        field,
+                        extension_values.get(field["key"], field.get("default")),
+                        camera_options=camera_options
+                    )
                     for field in declaration["fields"]
                     if field["scope"] == "extension" and field["tab"] == tab["id"]
                 ]
@@ -409,7 +448,8 @@ class ExtensionSettingsRegistry:
 
         camera_fields_by_id = self._build_camera_extension_cards(
             self._mapping(config.get("detections", {})),
-            default_extensions
+            default_extensions,
+            camera_options
         )
         return {
             "global_fields": global_fields,
@@ -423,6 +463,7 @@ class ExtensionSettingsRegistry:
             self,
             detections: Mapping[str, Any],
             default_extensions: Mapping[str, Any],
+            camera_options: Mapping[str, str] | None = None,
     ) -> dict[str, list[dict[str, Any]]]:
         """
         Group per-camera extension settings into cards with explicit enable toggles.
@@ -430,6 +471,7 @@ class ExtensionSettingsRegistry:
         Args:
             detections: The detections.
             default_extensions: The default extensions.
+            camera_options: Configured camera labels keyed by camera ID.
 
         Returns:
             The camera fields by ID.
@@ -449,6 +491,7 @@ class ExtensionSettingsRegistry:
                         extension_values.get(field["key"], field.get("default")),
                         f"detections-{camera_id_str}-extensions-{extension_id}-{field['key']}",
                         camera_id=camera_id_str,
+                        camera_options=camera_options,
                     )
                     for field in declaration["fields"]
                     if field["scope"] == "camera"
@@ -607,6 +650,8 @@ class ExtensionSettingsRegistry:
             valid = isinstance(value, (int, float)) and not isinstance(value, bool)
         elif kind == "select":
             valid = isinstance(value, str) and value in field["options"]
+        elif kind == "camera":
+            valid = value is None or isinstance(value, str)
         elif kind == "zone":
             try:
                 parse_normalized_zone(value)

@@ -134,6 +134,8 @@ def api_extension_start(extension_id: str):
         Logger().error(f"Failed to start extension '{extension_id}'")
         Logger().log_exception()
         return _error('extension_start_failed', translate('Extension could not be started'), 500)
+    from system.services.counter_runtime import ensure_linked_counters_for_running
+    ensure_linked_counters_for_running()
     return jsonify({'success': True, 'data': {'id': extension_id, 'status': 'starting'}}), 202
 
 
@@ -182,4 +184,6 @@ def api_extension_restart(extension_id: str):
         Logger().error(f"Failed to restart extension '{extension_id}'")
         Logger().log_exception()
         return _error('extension_restart_failed', translate('Extension could not be restarted'), 500)
+    from system.services.counter_runtime import ensure_linked_counters_for_running
+    ensure_linked_counters_for_running()
     return jsonify({'success': True, 'data': {'id': extension_id, 'status': 'starting'}}), 202

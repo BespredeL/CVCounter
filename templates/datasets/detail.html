@@ -16,7 +16,8 @@
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">{{ trans('Home') }}</a></li>
-            <li class="breadcrumb-item"><a href="{{ url_for('datasets.datasets_index') }}">{{ trans('Datasets') }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('datasets.datasets_index') }}">{{ trans('Datasets') }}</a>
+            </li>
             <li class="breadcrumb-item active" aria-current="page">{{ dataset.display_name or dataset.name }}</li>
         </ol>
     </nav>
@@ -63,7 +64,8 @@
                         {% if dataset.by_split.inbox and dataset.by_split.inbox > 0 %}
                             <span class="badge bg-warning-subtle text-warning border border-warning-subtle fw-normal">{{ trans('Inbox') }}: <strong>{{ dataset.by_split.inbox }}</strong></span>
                         {% endif %}
-                        <span class="badge bg-body-tertiary text-body border fw-normal" title="{{ dataset.classes|join(', ') }}">
+                        <span class="badge bg-body-tertiary text-body border fw-normal"
+                              title="{{ dataset.classes|join(', ') }}">
                             {{ trans('Classes') }}: <strong>{{ (dataset.classes or [])|length }}</strong>
                         </span>
                     </div>
@@ -73,23 +75,31 @@
                     <a class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
                        href="{{ url_for('datasets.api_export_zip', name=dataset.name) }}"
                        title="{{ trans('Download YOLO + COCO ZIP archive') }}">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-file-earmark-zip" viewBox="0 0 16 16"><path d="M5 7.5a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v.938l.4 1.599a1 1 0 0 1-.416 1.074l-.93.62a1 1 0 0 1-1.11 0l-.929-.62a1 1 0 0 1-.415-1.074L5 8.438zm2 0H6v.938a1 1 0 0 1-.03.243l-.4 1.598.93.62.929-.62-.4-1.598A1 1 0 0 1 7 8.438z"/><path d="M14 4.5V14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h5.5zm-3 0A1.5 1.5 0 0 1 9.5 3V1h-2v1h-1v1h1v1h-1v1h1v1H6V5H5V4h1V3H5V2h1V1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4.5z"/></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor"
+                             class="bi bi-file-earmark-zip" viewBox="0 0 16 16">
+                            <path d="M5 7.5a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v.938l.4 1.599a1 1 0 0 1-.416 1.074l-.93.62a1 1 0 0 1-1.11 0l-.929-.62a1 1 0 0 1-.415-1.074L5 8.438zm2 0H6v.938a1 1 0 0 1-.03.243l-.4 1.598.93.62.929-.62-.4-1.598A1 1 0 0 1 7 8.438z"/>
+                            <path d="M14 4.5V14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h5.5zm-3 0A1.5 1.5 0 0 1 9.5 3V1h-2v1h-1v1h1v1h-1v1h1v1H6V5H5V4h1V3H5V2h1V1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4.5z"/>
+                        </svg>
                         <span>{{ trans('Export ZIP') }}</span>
                     </a>
                     {% if dataset.total == 0 %}
-                        <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1" id="btn-guide-collect">
+                        <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
+                                id="btn-guide-collect">
                             <span>{{ trans('Collect frames') }} &rarr;</span>
                         </button>
                     {% elif dataset.by_split.inbox and dataset.by_split.inbox > 0 %}
-                        <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1" id="btn-guide-split">
+                        <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
+                                id="btn-guide-split">
                             <span>{{ trans('Auto split now') }} ({{ dataset.by_split.inbox }})</span>
                         </button>
                     {% elif dataset.unlabeled and dataset.unlabeled > 0 %}
-                        <a class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1" href="{{ url_for('datasets.dataset_annotate', name=dataset.name) }}">
+                        <a class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
+                           href="{{ url_for('datasets.dataset_annotate', name=dataset.name) }}">
                             <span>{{ trans('Annotate') }} ({{ dataset.unlabeled }})</span>
                         </a>
                     {% else %}
-                        <button type="button" class="btn btn-success btn-sm d-inline-flex align-items-center gap-1" id="btn-guide-train">
+                        <button type="button" class="btn btn-success btn-sm d-inline-flex align-items-center gap-1"
+                                id="btn-guide-train">
                             <span>{{ trans('Go to training') }} &rarr;</span>
                         </button>
                     {% endif %}
@@ -122,7 +132,8 @@
         </div>
 
         <!-- 5 Lifecycle Step Navigation Tabs -->
-        <ul class="nav nav-pills dataset-detail__tabs mb-3 gap-1 flex-nowrap overflow-x-auto pb-1" role="tablist" id="dataset-main-tabs">
+        <ul class="nav nav-pills dataset-detail__tabs mb-3 gap-1 flex-nowrap overflow-x-auto pb-1" role="tablist"
+            id="dataset-main-tabs">
             <li class="nav-item flex-shrink-0">
                 <button class="nav-link active d-flex align-items-center gap-2" id="tab-btn-frames"
                         data-bs-toggle="tab" data-bs-target="#tab-frames" type="button">
@@ -162,7 +173,11 @@
             <li class="nav-item ms-md-auto flex-shrink-0">
                 <button class="nav-link d-flex align-items-center gap-1 text-body-secondary" id="tab-btn-settings"
                         data-bs-toggle="tab" data-bs-target="#tab-settings-qa" type="button">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-gear" viewBox="0 0 16 16"><path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492M5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0"/><path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115z"/></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor"
+                         class="bi bi-gear" viewBox="0 0 16 16">
+                        <path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492M5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0"/>
+                        <path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115z"/>
+                    </svg>
                     <span>{{ trans('Settings & QA') }}</span>
                 </button>
             </li>
@@ -180,31 +195,60 @@
                         <div class="cv-card h-100 shadow-sm d-flex flex-column">
                             <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2 py-2">
                                 <div class="d-flex align-items-center gap-2 fw-semibold">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-box-arrow-in-down text-primary" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M3.5 6a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5v-8a.5.5 0 0 0-.5-.5h-2a.5.5 0 0 1 0-1h2A1.5 1.5 0 0 1 14 6.5v8a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 14.5v-8A1.5 1.5 0 0 1 3.5 5h2a.5.5 0 0 1 0 1z"/><path fill-rule="evenodd" d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/></svg>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                                         class="bi bi-box-arrow-in-down text-primary" viewBox="0 0 16 16">
+                                        <path fill-rule="evenodd"
+                                              d="M3.5 6a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5v-8a.5.5 0 0 0-.5-.5h-2a.5.5 0 0 1 0-1h2A1.5 1.5 0 0 1 14 6.5v8a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 14.5v-8A1.5 1.5 0 0 1 3.5 5h2a.5.5 0 0 1 0 1z"/>
+                                        <path fill-rule="evenodd"
+                                              d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/>
+                                    </svg>
                                     <span>{{ trans('Import media & files') }}</span>
                                 </div>
-                                <ul class="nav nav-pills card-header-pills small gap-1" id="import-source-tabs" role="tablist">
+                                <ul class="nav nav-pills card-header-pills small gap-1" id="import-source-tabs"
+                                    role="tablist">
                                     <li class="nav-item">
-                                        <button class="nav-link active py-1 px-2.5 small d-inline-flex align-items-center gap-1" id="import-tab-files" data-bs-toggle="pill" data-bs-target="#import-pane-files" type="button">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-folder2-open" viewBox="0 0 16 16"><path d="M1 3.5A1.5 1.5 0 0 1 2.5 2h2.764c.958 0 1.76.56 2.311 1.184C7.985 3.648 8.48 4 9 4h4.5A1.5 1.5 0 0 1 15 5.5v.64c.57.265.94.876.856 1.546l-.64 5.124A2.5 2.5 0 0 1 12.733 15H3.266a2.5 2.5 0 0 1-2.481-2.19l-.64-5.124A1.5 1.5 0 0 1 1 6.14zM2 6h12v-.5a.5.5 0 0 0-.5-.5H9c-.964 0-1.71-.629-2.174-1.154C6.37 3.34 5.688 3 5.264 3H2.5a.5.5 0 0 0-.5.5zm-.367 1a.5.5 0 0 0-.496.562l.64 5.124A1.5 1.5 0 0 0 3.266 14h9.468a1.5 1.5 0 0 0 1.489-1.314l.64-5.124A.5.5 0 0 0 14.366 7z"/></svg>
+                                        <button class="nav-link active py-1 px-2.5 small d-inline-flex align-items-center gap-1"
+                                                id="import-tab-files" data-bs-toggle="pill"
+                                                data-bs-target="#import-pane-files" type="button">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
+                                                 fill="currentColor" class="bi bi-folder2-open" viewBox="0 0 16 16">
+                                                <path d="M1 3.5A1.5 1.5 0 0 1 2.5 2h2.764c.958 0 1.76.56 2.311 1.184C7.985 3.648 8.48 4 9 4h4.5A1.5 1.5 0 0 1 15 5.5v.64c.57.265.94.876.856 1.546l-.64 5.124A2.5 2.5 0 0 1 12.733 15H3.266a2.5 2.5 0 0 1-2.481-2.19l-.64-5.124A1.5 1.5 0 0 1 1 6.14zM2 6h12v-.5a.5.5 0 0 0-.5-.5H9c-.964 0-1.71-.629-2.174-1.154C6.37 3.34 5.688 3 5.264 3H2.5a.5.5 0 0 0-.5.5zm-.367 1a.5.5 0 0 0-.496.562l.64 5.124A1.5 1.5 0 0 0 3.266 14h9.468a1.5 1.5 0 0 0 1.489-1.314l.64-5.124A.5.5 0 0 0 14.366 7z"/>
+                                            </svg>
                                             <span>{{ trans('Upload files / ZIP') }}</span>
                                         </button>
                                     </li>
                                     <li class="nav-item">
-                                        <button class="nav-link py-1 px-2.5 small d-inline-flex align-items-center gap-1" id="import-tab-live" data-bs-toggle="pill" data-bs-target="#import-pane-live" type="button">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-camera-video" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M0 5a2 2 0 0 1 2-2h7.5a2 2 0 0 1 1.983 1.738l3.11-1.382A1 1 0 0 1 16 4.269v7.462a1 1 0 0 1-1.406.913l-3.111-1.382A2 2 0 0 1 9.5 13H2a2 2 0 0 1-2-2zm11.5 5.175 3.5 1.556V4.269l-3.5 1.556zM2 4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1z"/></svg>
+                                        <button class="nav-link py-1 px-2.5 small d-inline-flex align-items-center gap-1"
+                                                id="import-tab-live" data-bs-toggle="pill"
+                                                data-bs-target="#import-pane-live" type="button">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
+                                                 fill="currentColor" class="bi bi-camera-video" viewBox="0 0 16 16">
+                                                <path fill-rule="evenodd"
+                                                      d="M0 5a2 2 0 0 1 2-2h7.5a2 2 0 0 1 1.983 1.738l3.11-1.382A1 1 0 0 1 16 4.269v7.462a1 1 0 0 1-1.406.913l-3.111-1.382A2 2 0 0 1 9.5 13H2a2 2 0 0 1-2-2zm11.5 5.175 3.5 1.556V4.269l-3.5 1.556zM2 4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1z"/>
+                                            </svg>
                                             <span>{{ trans('Direct Camera Capture') }}</span>
                                         </button>
                                     </li>
                                     <li class="nav-item">
-                                        <button class="nav-link py-1 px-2.5 small d-inline-flex align-items-center gap-1" id="import-tab-cameras" data-bs-toggle="pill" data-bs-target="#import-pane-cameras" type="button">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-camera" viewBox="0 0 16 16"><path d="M15 12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h1.172a3 3 0 0 0 2.12-.879l.83-.828A1 1 0 0 1 7.827 3h2.344a1 1 0 0 1 .707.293l.828.828A3 3 0 0 0 13.828 5H15a1 1 0 0 1 1 1zM2 4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1.172a2 2 0 0 1-1.414-.586l-.828-.828A2 2 0 0 0 9.172 2H6.828a2 2 0 0 0-1.414.586l-.828.828A2 2 0 0 1 3.172 4z"/><path d="M8 11a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5m0 1a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M3 6.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0"/></svg>
+                                        <button class="nav-link py-1 px-2.5 small d-inline-flex align-items-center gap-1"
+                                                id="import-tab-cameras" data-bs-toggle="pill"
+                                                data-bs-target="#import-pane-cameras" type="button">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
+                                                 fill="currentColor" class="bi bi-camera" viewBox="0 0 16 16">
+                                                <path d="M15 12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h1.172a3 3 0 0 0 2.12-.879l.83-.828A1 1 0 0 1 7.827 3h2.344a1 1 0 0 1 .707.293l.828.828A3 3 0 0 0 13.828 5H15a1 1 0 0 1 1 1zM2 4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1.172a2 2 0 0 1-1.414-.586l-.828-.828A2 2 0 0 0 9.172 2H6.828a2 2 0 0 0-1.414.586l-.828.828A2 2 0 0 1 3.172 4z"/>
+                                                <path d="M8 11a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5m0 1a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M3 6.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0"/>
+                                            </svg>
                                             <span>{{ trans('From cameras') }}</span>
                                         </button>
                                     </li>
                                     <li class="nav-item">
-                                        <button class="nav-link py-1 px-2.5 small d-inline-flex align-items-center gap-1" id="import-tab-recordings" data-bs-toggle="pill" data-bs-target="#import-pane-recordings" type="button">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-film" viewBox="0 0 16 16"><path d="M0 1a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1zm4 0v6h8V1zm8 8H4v6h8zM1 1v2h2V1zm2 3H1v2h2zM1 7v2h2V7zm2 3H1v2h2zm-2 3v2h2v-2zM15 1h-2v2h2zm-2 3v2h2V4zm2 3h-2v2h2zm-2 3v2h2v-2zm2 3h-2v2h2z"/></svg>
+                                        <button class="nav-link py-1 px-2.5 small d-inline-flex align-items-center gap-1"
+                                                id="import-tab-recordings" data-bs-toggle="pill"
+                                                data-bs-target="#import-pane-recordings" type="button">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
+                                                 fill="currentColor" class="bi bi-film" viewBox="0 0 16 16">
+                                                <path d="M0 1a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1zm4 0v6h8V1zm8 8H4v6h8zM1 1v2h2V1zm2 3H1v2h2zM1 7v2h2V7zm2 3H1v2h2zm-2 3v2h2v-2zM15 1h-2v2h2zm-2 3v2h2V4zm2 3h-2v2h2zm-2 3v2h2v-2zm2 3h-2v2h2z"/>
+                                            </svg>
                                             <span>{{ trans('From recordings') }}</span>
                                         </button>
                                     </li>
@@ -218,10 +262,17 @@
                                             {{ trans('Upload JPG/PNG/WebP images or a ZIP archive. Files already in the dataset are skipped.') }}
                                         </p>
                                         <div class="mb-3">
-                                            <input type="file" class="form-control" id="import-files" multiple accept="image/*,.zip">
+                                            <input type="file" class="form-control" id="import-files" multiple
+                                                   accept="image/*,.zip">
                                         </div>
-                                        <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-1 shadow-sm px-4" id="btn-import-upload">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-upload" viewBox="0 0 16 16"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/><path d="M7.646 1.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 2.707V11.5a.5.5 0 0 1-1 0V2.707L5.354 4.854a.5.5 0 1 1-.708-.708z"/></svg>
+                                        <button type="button"
+                                                class="btn btn-primary d-inline-flex align-items-center gap-1 shadow-sm px-4"
+                                                id="btn-import-upload">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                                 fill="currentColor" class="bi bi-upload" viewBox="0 0 16 16">
+                                                <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/>
+                                                <path d="M7.646 1.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 2.707V11.5a.5.5 0 0 1-1 0V2.707L5.354 4.854a.5.5 0 1 1-.708-.708z"/>
+                                            </svg>
                                             <span>{{ trans('Upload') }}</span>
                                         </button>
                                     </div>
@@ -236,18 +287,23 @@
                                         </div>
                                         <div class="row g-3 align-items-end">
                                             <div class="col-md-5 col-sm-6">
-                                                <label class="form-label small mb-1" for="direct-cam-select">{{ trans('Camera / Location') }}</label>
+                                                <label class="form-label small mb-1"
+                                                       for="direct-cam-select">{{ trans('Camera / Location') }}</label>
                                                 <select class="form-select form-select-sm" id="direct-cam-select">
                                                     {% for loc in counter_locations %}
                                                         {% set label = counter_cameras.get(loc, loc) if counter_cameras is defined else loc %}
-                                                        <option value="{{ loc }}">{% if label and label != loc %}{{ label }} ({{ loc }}){% else %}{{ loc }}{% endif %}</option>
+                                                        <option value="{{ loc }}">
+                                                            {% if label and label != loc %}{{ label }} ({{ loc }}
+                                                                ){% else %}{{ loc }}{% endif %}</option>
                                                     {% else %}
-                                                        <option value="" disabled>{{ trans('No cameras configured') }}</option>
+                                                        <option value=""
+                                                                disabled>{{ trans('No cameras configured') }}</option>
                                                     {% endfor %}
                                                 </select>
                                             </div>
                                             <div class="col-md-3 col-sm-6">
-                                                <label class="form-label small mb-1" for="direct-cam-split">{{ trans('Target split') }}</label>
+                                                <label class="form-label small mb-1"
+                                                       for="direct-cam-split">{{ trans('Target split') }}</label>
                                                 <select class="form-select form-select-sm" id="direct-cam-split">
                                                     <option value="inbox" selected>{{ trans('Inbox') }}</option>
                                                     <option value="train">{{ trans('Train') }}</option>
@@ -256,12 +312,26 @@
                                             </div>
                                             <div class="col-md-4 col-sm-12">
                                                 <div class="d-flex flex-wrap gap-2">
-                                                    <button type="button" class="btn btn-sm btn-primary flex-grow-1 d-flex align-items-center justify-content-center gap-1" id="btn-direct-cam-snapshot">
-                                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-camera-fill" viewBox="0 0 16 16"><path d="M10.5 8.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0"/><path d="M2 4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1.172a2 2 0 0 1-1.414-.586l-.828-.828A2 2 0 0 0 9.172 2H6.828a2 2 0 0 0-1.414.586l-.828.828A2 2 0 0 1 3.172 4zm.5 2a.5.5 0 1 1 0-1 .5.5 0 0 1 0 1m9 2.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0"/></svg>
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-primary flex-grow-1 d-flex align-items-center justify-content-center gap-1"
+                                                            id="btn-direct-cam-snapshot">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                                             fill="currentColor" class="bi bi-camera-fill"
+                                                             viewBox="0 0 16 16">
+                                                            <path d="M10.5 8.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0"/>
+                                                            <path d="M2 4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1.172a2 2 0 0 1-1.414-.586l-.828-.828A2 2 0 0 0 9.172 2H6.828a2 2 0 0 0-1.414.586l-.828.828A2 2 0 0 1 3.172 4zm.5 2a.5.5 0 1 1 0-1 .5.5 0 0 1 0 1m9 2.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0"/>
+                                                        </svg>
                                                         <span>{{ trans('Take Snapshot') }}</span>
                                                     </button>
-                                                    <button type="button" class="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center gap-1" id="btn-toggle-cam-preview">
-                                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-eye" id="btn-preview-icon" viewBox="0 0 16 16"><path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z"/><path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0"/></svg>
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center gap-1"
+                                                            id="btn-toggle-cam-preview">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                                             fill="currentColor" class="bi bi-eye" id="btn-preview-icon"
+                                                             viewBox="0 0 16 16">
+                                                            <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z"/>
+                                                            <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0"/>
+                                                        </svg>
                                                         <span id="cam-preview-btn-text">{{ trans('Show Preview') }}</span>
                                                     </button>
                                                 </div>
@@ -269,11 +339,21 @@
                                         </div>
                                         <div class="mt-3 pt-3 border-top">
                                             <button class="btn btn-sm btn-link text-decoration-none p-0 d-inline-flex align-items-center gap-1 text-body-secondary fw-semibold"
-                                                    type="button" data-bs-toggle="collapse" data-bs-target="#collapse-interval-cam" aria-expanded="false" aria-controls="collapse-interval-cam">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-clock-history text-primary" viewBox="0 0 16 16"><path d="M8.515 1.019A7 7 0 0 0 8 1V0a8 8 0 0 1 .589.022zm2.004.45a7 7 0 0 0-.985-.299l.219-.976q.576.129 1.126.342zm1.37.71a7 7 0 0 0-.439-.27l.493-.87a8 8 0 0 1 .979.654l-.615.789a7 7 0 0 0-.418-.302zm1.834 1.79a7 7 0 0 0-.653-.796l.724-.69q.406.429.747.91zm.744 1.352a7 7 0 0 0-.214-.468l.893-.45a8 8 0 0 1 .45 1.088l-.95.313a7 7 0 0 0-.179-.483m.53 2.507a7 7 0 0 0-.1-1.025l.985-.17q.1.58.116 1.17zm-.131 1.538q.05-.254.081-.51l.993.123a8 8 0 0 1-.23 1.155l-.964-.267q.069-.247.12-.501m-.952 2.379q.276-.436.486-.908l.914.405q-.24.54-.555 1.038zm-.964 1.205q.183-.183.35-.378l.758.653a8 8 0 0 1-.401.432z"/><path d="M8 1a7 7 0 1 0 4.95 11.95l.707.707A8.001 8.001 0 1 1 8 0z"/><path d="M7.5 3a.5.5 0 0 1 .5.5v5.21l3.248 1.856a.5.5 0 0 1-.496.868l-3.5-2A.5.5 0 0 1 7 9V3.5a.5.5 0 0 1 .5-.5"/></svg>
+                                                    type="button" data-bs-toggle="collapse"
+                                                    data-bs-target="#collapse-interval-cam" aria-expanded="false"
+                                                    aria-controls="collapse-interval-cam">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                                     fill="currentColor" class="bi bi-clock-history text-primary"
+                                                     viewBox="0 0 16 16">
+                                                    <path d="M8.515 1.019A7 7 0 0 0 8 1V0a8 8 0 0 1 .589.022zm2.004.45a7 7 0 0 0-.985-.299l.219-.976q.576.129 1.126.342zm1.37.71a7 7 0 0 0-.439-.27l.493-.87a8 8 0 0 1 .979.654l-.615.789a7 7 0 0 0-.418-.302zm1.834 1.79a7 7 0 0 0-.653-.796l.724-.69q.406.429.747.91zm.744 1.352a7 7 0 0 0-.214-.468l.893-.45a8 8 0 0 1 .45 1.088l-.95.313a7 7 0 0 0-.179-.483m.53 2.507a7 7 0 0 0-.1-1.025l.985-.17q.1.58.116 1.17zm-.131 1.538q.05-.254.081-.51l.993.123a8 8 0 0 1-.23 1.155l-.964-.267q.069-.247.12-.501m-.952 2.379q.276-.436.486-.908l.914.405q-.24.54-.555 1.038zm-.964 1.205q.183-.183.35-.378l.758.653a8 8 0 0 1-.401.432z"/>
+                                                    <path d="M8 1a7 7 0 1 0 4.95 11.95l.707.707A8.001 8.001 0 1 1 8 0z"/>
+                                                    <path d="M7.5 3a.5.5 0 0 1 .5.5v5.21l3.248 1.856a.5.5 0 0 1-.496.868l-3.5-2A.5.5 0 0 1 7 9V3.5a.5.5 0 0 1 .5-.5"/>
+                                                </svg>
                                                 <span>{{ trans('Automatic Periodic Capture (Interval shooting)') }}</span>
                                                 <span class="badge text-bg-primary d-none ms-2" id="interval-cam-badge">
-                                                    {{ trans('Capturing') }}: <span id="interval-cam-count">0</span> / <span id="interval-cam-max">-</span>
+                                                    {{ trans('Capturing') }}: <span
+                                                        id="interval-cam-count">0</span> / <span
+                                                        id="interval-cam-max">-</span>
                                                 </span>
                                             </button>
                                             <div class="collapse mt-2" id="collapse-interval-cam">
@@ -282,24 +362,42 @@
                                                         <div class="col-sm-3 col-6">
                                                             <div class="input-group input-group-sm">
                                                                 <span class="input-group-text">{{ trans('Every') }}</span>
-                                                                <input type="number" class="form-control" id="interval-sec" value="3.0" min="0.5" step="0.5" title="{{ trans('Interval in seconds') }}">
+                                                                <input type="number" class="form-control"
+                                                                       id="interval-sec" value="3.0" min="0.5"
+                                                                       step="0.5"
+                                                                       title="{{ trans('Interval in seconds') }}">
                                                                 <span class="input-group-text">{{ trans('sec') }}</span>
                                                             </div>
                                                         </div>
                                                         <div class="col-sm-3 col-6">
                                                             <div class="input-group input-group-sm">
                                                                 <span class="input-group-text">{{ trans('Max') }}</span>
-                                                                <input type="number" class="form-control" id="interval-max-frames" value="30" min="1" max="500" title="{{ trans('Maximum frames to capture') }}">
+                                                                <input type="number" class="form-control"
+                                                                       id="interval-max-frames" value="30" min="1"
+                                                                       max="500"
+                                                                       title="{{ trans('Maximum frames to capture') }}">
                                                                 <span class="input-group-text">{{ trans('frames') }}</span>
                                                             </div>
                                                         </div>
                                                         <div class="col-sm-6 col-12 d-flex gap-2">
-                                                            <button type="button" class="btn btn-sm btn-success flex-grow-1 text-white shadow-sm d-flex align-items-center justify-content-center gap-1" id="btn-start-interval-cam">
-                                                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-play-fill" viewBox="0 0 16 16"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"/></svg>
+                                                            <button type="button"
+                                                                    class="btn btn-sm btn-success flex-grow-1 text-white shadow-sm d-flex align-items-center justify-content-center gap-1"
+                                                                    id="btn-start-interval-cam">
+                                                                <svg xmlns="http://www.w3.org/2000/svg" width="14"
+                                                                     height="14" fill="currentColor"
+                                                                     class="bi bi-play-fill" viewBox="0 0 16 16">
+                                                                    <path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"/>
+                                                                </svg>
                                                                 <span>{{ trans('Start Periodic Capture') }}</span>
                                                             </button>
-                                                            <button type="button" class="btn btn-sm btn-danger flex-grow-1 text-white shadow-sm d-none d-flex align-items-center justify-content-center gap-1" id="btn-stop-interval-cam">
-                                                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-stop-fill" viewBox="0 0 16 16"><path d="M5 3.5h6A1.5 1.5 0 0 1 12.5 5v6a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 11V5A1.5 1.5 0 0 1 5 3.5"/></svg>
+                                                            <button type="button"
+                                                                    class="btn btn-sm btn-danger flex-grow-1 text-white shadow-sm d-none d-flex align-items-center justify-content-center gap-1"
+                                                                    id="btn-stop-interval-cam">
+                                                                <svg xmlns="http://www.w3.org/2000/svg" width="14"
+                                                                     height="14" fill="currentColor"
+                                                                     class="bi bi-stop-fill" viewBox="0 0 16 16">
+                                                                    <path d="M5 3.5h6A1.5 1.5 0 0 1 12.5 5v6a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 11V5A1.5 1.5 0 0 1 5 3.5"/>
+                                                                </svg>
                                                                 <span>{{ trans('Stop Periodic Capture') }}</span>
                                                             </button>
                                                         </div>
@@ -312,24 +410,41 @@
                                                 <div class="card-header bg-black bg-opacity-75 border-0 d-flex align-items-center justify-content-between py-2 px-3">
                                                     <div class="d-flex align-items-center gap-2">
                                                         <span class="badge bg-danger text-uppercase px-2 py-1 d-inline-flex align-items-center gap-1 fs-2xs badge-letter-spacing">
-                                                            <span class="spinner-grow spinner-grow-sm spinner-grow-xs" role="status"></span>
+                                                            <span class="spinner-grow spinner-grow-sm spinner-grow-xs"
+                                                                  role="status"></span>
                                                             <span>{{ trans('Live') }}</span>
                                                         </span>
-                                                        <span class="small fw-semibold text-light text-truncate cam-title-truncate" id="cam-preview-title">-</span>
+                                                        <span class="small fw-semibold text-light text-truncate cam-title-truncate"
+                                                              id="cam-preview-title">-</span>
                                                     </div>
-                                                    <button type="button" class="btn btn-sm btn-outline-light border-0 py-0 px-2" id="btn-close-cam-preview" title="{{ trans('Hide Preview') }}">✕</button>
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-outline-light border-0 py-0 px-2"
+                                                            id="btn-close-cam-preview"
+                                                            title="{{ trans('Hide Preview') }}">✕
+                                                    </button>
                                                 </div>
                                                 <div class="position-relative d-flex align-items-center justify-content-center bg-black cam-preview-viewport">
-                                                    <div id="cam-preview-loading" class="position-absolute top-50 start-50 translate-middle text-center text-light z-2">
-                                                        <div class="spinner-border text-primary mb-2" role="status"></div>
+                                                    <div id="cam-preview-loading"
+                                                         class="position-absolute top-50 start-50 translate-middle text-center text-light z-2">
+                                                        <div class="spinner-border text-primary mb-2"
+                                                             role="status"></div>
                                                         <div class="small text-secondary">{{ trans('Loading preview...') }}</div>
                                                     </div>
-                                                    <div id="cam-preview-error" class="position-absolute top-50 start-50 translate-middle text-center text-light z-2 d-none">
-                                                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" class="bi bi-exclamation-triangle-fill text-warning mb-2" viewBox="0 0 16 16"><path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/></svg>
-                                                        <div class="small text-light mb-2" id="cam-preview-error-msg">{{ trans('Failed to load camera stream') }}</div>
-                                                        <button type="button" class="btn btn-sm btn-outline-warning" id="btn-cam-preview-retry">{{ trans('Retry') }}</button>
+                                                    <div id="cam-preview-error"
+                                                         class="position-absolute top-50 start-50 translate-middle text-center text-light z-2 d-none">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"
+                                                             fill="currentColor"
+                                                             class="bi bi-exclamation-triangle-fill text-warning mb-2"
+                                                             viewBox="0 0 16 16">
+                                                            <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/>
+                                                        </svg>
+                                                        <div class="small text-light mb-2"
+                                                             id="cam-preview-error-msg">{{ trans('Failed to load camera stream') }}</div>
+                                                        <button type="button" class="btn btn-sm btn-outline-warning"
+                                                                id="btn-cam-preview-retry">{{ trans('Retry') }}</button>
                                                     </div>
-                                                    <img id="cam-preview-img" src="" alt="" class="w-100 h-100 cam-preview-img">
+                                                    <img id="cam-preview-img" src="" alt=""
+                                                         class="w-100 h-100 cam-preview-img">
                                                 </div>
                                             </div>
                                         </div>
@@ -342,22 +457,33 @@
                                         </p>
                                         <div class="row g-2 align-items-end mb-3">
                                             <div class="col-sm-8">
-                                                <label class="form-label small mb-1" for="import-location">{{ trans('Camera / Location') }}</label>
-                                                <select class="form-select" id="import-location" aria-describedby="import-location-hint">
+                                                <label class="form-label small mb-1"
+                                                       for="import-location">{{ trans('Camera / Location') }}</label>
+                                                <select class="form-select" id="import-location"
+                                                        aria-describedby="import-location-hint">
                                                     <option value="">{{ trans('All locations') }}</option>
                                                     {% for loc in saved_locations %}
-                                                        <option value="{{ loc.location }}">{{ loc.location }} ({{ loc.count }})</option>
+                                                        <option value="{{ loc.location }}">{{ loc.location }}
+                                                            ({{ loc.count }})
+                                                        </option>
                                                     {% endfor %}
                                                 </select>
                                             </div>
                                             <div class="col-sm-4">
-                                                <button type="button" class="btn btn-primary w-100 shadow-sm d-inline-flex align-items-center justify-content-center gap-1" id="btn-import-camera">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-download" viewBox="0 0 16 16"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/></svg>
+                                                <button type="button"
+                                                        class="btn btn-primary w-100 shadow-sm d-inline-flex align-items-center justify-content-center gap-1"
+                                                        id="btn-import-camera">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                                         fill="currentColor" class="bi bi-download" viewBox="0 0 16 16">
+                                                        <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/>
+                                                        <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/>
+                                                    </svg>
                                                     <span>{{ trans('Import') }}</span>
                                                 </button>
                                             </div>
                                         </div>
-                                        <div class="form-text small" id="import-location-hint">{{ trans('Frames stay in inbox until you move or auto-split them.') }}</div>
+                                        <div class="form-text small"
+                                             id="import-location-hint">{{ trans('Frames stay in inbox until you move or auto-split them.') }}</div>
                                     </div>
 
                                     <!-- Source 3: From recordings -->
@@ -366,7 +492,8 @@
                                             {{ trans('Extract frames from videos in storage/saved_recordings.') }}
                                         </p>
                                         <div class="mb-3">
-                                            <label class="form-label small mb-1" for="import-recording">{{ trans('Select recording') }}</label>
+                                            <label class="form-label small mb-1"
+                                                   for="import-recording">{{ trans('Select recording') }}</label>
                                             <select class="form-select" id="import-recording">
                                                 <option value="">{{ trans('Select recording') }}</option>
                                                 {% for rec in recordings %}
@@ -376,16 +503,27 @@
                                         </div>
                                         <div class="row g-2 align-items-end">
                                             <div class="col-sm-4 col-6">
-                                                <label class="form-label small mb-1" for="rec-every-n">{{ trans('every N') }}</label>
-                                                <input type="number" class="form-control" id="rec-every-n" value="10" min="1" title="{{ trans('Take every N-th frame from the video.') }}">
+                                                <label class="form-label small mb-1"
+                                                       for="rec-every-n">{{ trans('every N') }}</label>
+                                                <input type="number" class="form-control" id="rec-every-n" value="10"
+                                                       min="1"
+                                                       title="{{ trans('Take every N-th frame from the video.') }}">
                                             </div>
                                             <div class="col-sm-4 col-6">
-                                                <label class="form-label small mb-1" for="rec-max">{{ trans('max') }}</label>
-                                                <input type="number" class="form-control" id="rec-max" value="200" min="1" title="{{ trans('Stop after this many extracted frames.') }}">
+                                                <label class="form-label small mb-1"
+                                                       for="rec-max">{{ trans('max') }}</label>
+                                                <input type="number" class="form-control" id="rec-max" value="200"
+                                                       min="1"
+                                                       title="{{ trans('Stop after this many extracted frames.') }}">
                                             </div>
                                             <div class="col-sm-4 col-12">
-                                                <button type="button" class="btn btn-primary w-100 shadow-sm d-inline-flex align-items-center justify-content-center gap-1" id="btn-import-recording">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-film" viewBox="0 0 16 16"><path d="M0 1a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1zm4 0v6h8V1zm8 8H4v6h8zM1 1v2h2V1zm2 3H1v2h2zm-2 3v2h2V7zm2 3H1v2h2zm-2 3v2h2v-2zM15 1h-2v2h2zm-2 3v2h2V4zm2 3h-2v2h2zm-2 3v2h2v-2zm2 3h-2v2h2z"/></svg>
+                                                <button type="button"
+                                                        class="btn btn-primary w-100 shadow-sm d-inline-flex align-items-center justify-content-center gap-1"
+                                                        id="btn-import-recording">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                                         fill="currentColor" class="bi bi-film" viewBox="0 0 16 16">
+                                                        <path d="M0 1a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1zm4 0v6h8V1zm8 8H4v6h8zM1 1v2h2V1zm2 3H1v2h2zm-2 3v2h2V7zm2 3H1v2h2zm-2 3v2h2v-2zM15 1h-2v2h2zm-2 3v2h2V4zm2 3h-2v2h2zm-2 3v2h2v-2zm2 3h-2v2h2z"/>
+                                                    </svg>
                                                     <span>{{ trans('Extract frames') }}</span>
                                                 </button>
                                             </div>
@@ -410,19 +548,29 @@
                                     <p class="small text-body-secondary mb-3">
                                         {{ trans('Recommended before training: keep most images in train, a smaller share in val.') }}
                                     </p>
-                                    <button type="button" class="btn btn-sm {% if dataset.by_split.inbox and dataset.by_split.inbox > 0 %}btn-primary{% else %}btn-outline-secondary{% endif %} w-100 d-flex align-items-center justify-content-center gap-1" id="btn-auto-split">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-shuffle" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M0 3.5A.5.5 0 0 1 .5 3H1c2.202 0 3.827 1.24 4.874 2.418.49.552.865 1.102 1.126 1.532.26-.43.636-.98 1.126-1.532C9.173 4.24 10.798 3 13 3v1c-1.798 0-3.173 1.01-4.126 2.082A9.6 9.6 0 0 0 7.556 8a9.6 9.6 0 0 0 1.317 1.918C9.828 10.99 11.204 12 13 12v1c-2.202 0-3.827-1.24-4.874-2.418A10.6 10.6 0 0 1 7 9.05c-.26.43-.636.98-1.126 1.532C4.827 11.76 3.202 13 1 13H.5a.5.5 0 0 1 0-1H1c1.798 0 3.173-1.01 4.126-2.082A9.6 9.6 0 0 0 6.444 8a9.6 9.6 0 0 0-1.317-1.918C4.172 5.01 2.796 4 1 4H.5a.5.5 0 0 1-.5-.5"/><path d="M13 5.466V1.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384l-2.36 1.966a.25.25 0 0 1-.41-.192m0 9v-3.932a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384l-2.36 1.966a.25.25 0 0 1-.41-.192"/></svg>
+                                    <button type="button"
+                                            class="btn btn-sm {% if dataset.by_split.inbox and dataset.by_split.inbox > 0 %}btn-primary{% else %}btn-outline-secondary{% endif %} w-100 d-flex align-items-center justify-content-center gap-1"
+                                            id="btn-auto-split">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
+                                             fill="currentColor" class="bi bi-shuffle" viewBox="0 0 16 16">
+                                            <path fill-rule="evenodd"
+                                                  d="M0 3.5A.5.5 0 0 1 .5 3H1c2.202 0 3.827 1.24 4.874 2.418.49.552.865 1.102 1.126 1.532.26-.43.636-.98 1.126-1.532C9.173 4.24 10.798 3 13 3v1c-1.798 0-3.173 1.01-4.126 2.082A9.6 9.6 0 0 0 7.556 8a9.6 9.6 0 0 0 1.317 1.918C9.828 10.99 11.204 12 13 12v1c-2.202 0-3.827-1.24-4.874-2.418A10.6 10.6 0 0 1 7 9.05c-.26.43-.636.98-1.126 1.532C4.827 11.76 3.202 13 1 13H.5a.5.5 0 0 1 0-1H1c1.798 0 3.173-1.01 4.126-2.082A9.6 9.6 0 0 0 6.444 8a9.6 9.6 0 0 0-1.317-1.918C4.172 5.01 2.796 4 1 4H.5a.5.5 0 0 1-.5-.5"/>
+                                            <path d="M13 5.466V1.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384l-2.36 1.966a.25.25 0 0 1-.41-.192m0 9v-3.932a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384l-2.36 1.966a.25.25 0 0 1-.41-.192"/>
+                                        </svg>
                                         <span>{{ trans('Auto split now') }}</span>
                                     </button>
-                                    <button type="button" class="btn btn-warning d-none" id="btn-quick-split">{{ trans('Auto split inbox') }}</button>
+                                    <button type="button" class="btn btn-warning d-none"
+                                            id="btn-quick-split">{{ trans('Auto split inbox') }}</button>
                                 </div>
 
                                 <details class="border-top pt-2 small">
-                                    <summary class="text-body-secondary cursor-pointer user-select-none">{{ trans('Advanced') }}</summary>
+                                    <summary
+                                            class="text-body-secondary cursor-pointer user-select-none">{{ trans('Advanced') }}</summary>
                                     <div class="pt-2 d-flex flex-column gap-2">
                                         <div class="input-group input-group-sm">
                                             <span class="input-group-text">val</span>
-                                            <input type="number" class="form-control" id="val-ratio" value="0.2" min="0.05"
+                                            <input type="number" class="form-control" id="val-ratio" value="0.2"
+                                                   min="0.05"
                                                    max="0.5" step="0.05"
                                                    title="{{ trans('Fraction of images moved to val (e.g. 0.2 = 20%).') }}"
                                                    aria-label="{{ trans('Val ratio') }}">
@@ -430,8 +578,11 @@
                                         <div>
                                             <div class="text-body-secondary mb-1 fs-xs">{{ trans('Inbox folder on disk') }}</div>
                                             <div class="input-group input-group-sm">
-                                                <code class="form-control font-monospace text-truncate fs-2xs" id="inbox-path-text" title="{{ dataset.inbox_path }}">{{ dataset.inbox_path }}</code>
-                                                <button type="button" class="btn btn-outline-secondary" id="btn-copy-inbox">{{ trans('Copy') }}</button>
+                                                <code class="form-control font-monospace text-truncate fs-2xs"
+                                                      id="inbox-path-text"
+                                                      title="{{ dataset.inbox_path }}">{{ dataset.inbox_path }}</code>
+                                                <button type="button" class="btn btn-outline-secondary"
+                                                        id="btn-copy-inbox">{{ trans('Copy') }}</button>
                                             </div>
                                         </div>
                                     </div>
@@ -450,62 +601,105 @@
                     <div class="card-header dataset-images-toolbar d-flex flex-wrap gap-2 align-items-center bg-body-tertiary py-3">
                         <div class="input-group input-group-sm dataset-filter-search">
                             <span class="input-group-text">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-search" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/></svg>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor"
+                                     class="bi bi-search" viewBox="0 0 16 16"><path
+                                        d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/></svg>
                             </span>
-                            <input type="text" class="form-control" id="images-search-input" placeholder="{{ trans('Search') }}..." aria-label="{{ trans('Search') }}">
+                            <input type="text" class="form-control" id="images-search-input"
+                                   placeholder="{{ trans('Search') }}..." aria-label="{{ trans('Search') }}">
                         </div>
-                        <select class="form-select form-select-sm dataset-filter-select" id="filter-split" aria-label="{{ trans('Split') }}">
+                        <select class="form-select form-select-sm dataset-filter-select" id="filter-split"
+                                aria-label="{{ trans('Split') }}">
                             <option value="">{{ trans('All splits') }}</option>
                             <option value="inbox">inbox</option>
                             <option value="train">train</option>
                             <option value="val">val</option>
                         </select>
-                        <select class="form-select form-select-sm dataset-filter-select" id="filter-labeled" aria-label="{{ trans('Status') }}">
+                        <select class="form-select form-select-sm dataset-filter-select" id="filter-labeled"
+                                aria-label="{{ trans('Status') }}">
                             <option value="">{{ trans('All status') }}</option>
                             <option value="0">{{ trans('Unlabeled') }}</option>
                             <option value="1">{{ trans('Labeled') }}</option>
                         </select>
-                        <select class="form-select form-select-sm dataset-filter-select" id="filter-class" aria-label="{{ trans('Class') }}">
+                        <select class="form-select form-select-sm dataset-filter-select" id="filter-class"
+                                aria-label="{{ trans('Class') }}">
                             <option value="">{{ trans('All classes') }}</option>
                             {% for c in dataset.classes %}
                                 <option value="{{ c }}">{{ c }}</option>
                             {% endfor %}
                         </select>
                         <div class="btn-group btn-group-sm" role="group" aria-label="{{ trans('View mode') }}">
-                            <button type="button" class="btn btn-outline-secondary active" id="btn-view-table" title="{{ trans('Table view') }}">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-list-ul" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M5 11.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m-3 1a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2"/></svg>
+                            <button type="button" class="btn btn-outline-secondary active" id="btn-view-table"
+                                    title="{{ trans('Table view') }}">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor"
+                                     class="bi bi-list-ul" viewBox="0 0 16 16">
+                                    <path fill-rule="evenodd"
+                                          d="M5 11.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m-3 1a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2"/>
+                                </svg>
                             </button>
-                            <button type="button" class="btn btn-outline-secondary" id="btn-view-grid" title="{{ trans('Grid view') }}">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-grid" viewBox="0 0 16 16"><path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5zM2.5 2a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5zm6.5.5A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5zM1 10.5A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5zm6.5.5A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5z"/></svg>
+                            <button type="button" class="btn btn-outline-secondary" id="btn-view-grid"
+                                    title="{{ trans('Grid view') }}">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor"
+                                     class="bi bi-grid" viewBox="0 0 16 16">
+                                    <path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5zM2.5 2a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5zm6.5.5A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5zM1 10.5A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5zm6.5.5A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5z"/>
+                                </svg>
                             </button>
                         </div>
                         <div class="vr d-none d-md-block"></div>
-                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle d-none" id="selected-counter">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-check-circle me-1" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="m10.97 4.97-.02.022-3.473 4.425-2.093-2.094a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05"/></svg>
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle d-none"
+                              id="selected-counter">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor"
+                                 class="bi bi-check-circle me-1" viewBox="0 0 16 16"><path
+                                    d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path
+                                    d="m10.97 4.97-.02.022-3.473 4.425-2.093-2.094a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05"/></svg>
                             <span id="selected-counter-num">0</span> {{ trans('Selected') }}
                         </span>
                         <div class="btn-group btn-group-sm" role="group">
-                            <button type="button" class="btn btn-outline-primary d-inline-flex align-items-center" id="btn-move-train" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ trans('Move selected images to the train split.') }}">
+                            <button type="button" class="btn btn-outline-primary d-inline-flex align-items-center"
+                                    id="btn-move-train" data-bs-toggle="tooltip" data-bs-placement="top"
+                                    data-bs-title="{{ trans('Move selected images to the train split.') }}">
                                 <span>{{ trans('→ train') }}</span>
                             </button>
-                            <button type="button" class="btn btn-outline-success d-inline-flex align-items-center" id="btn-move-val" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ trans('Move selected images to the val split.') }}">
+                            <button type="button" class="btn btn-outline-success d-inline-flex align-items-center"
+                                    id="btn-move-val" data-bs-toggle="tooltip" data-bs-placement="top"
+                                    data-bs-title="{{ trans('Move selected images to the val split.') }}">
                                 <span>{{ trans('→ val') }}</span>
                             </button>
-                            <button type="button" class="btn btn-outline-secondary d-inline-flex align-items-center" id="btn-move-inbox" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ trans('Move selected images to the inbox split.') }}">
+                            <button type="button" class="btn btn-outline-secondary d-inline-flex align-items-center"
+                                    id="btn-move-inbox" data-bs-toggle="tooltip" data-bs-placement="top"
+                                    data-bs-title="{{ trans('Move selected images to the inbox split.') }}">
                                 <span>{{ trans('→ inbox') }}</span>
                             </button>
                         </div>
-                        <button type="button" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center" id="btn-delete-images" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ trans('Permanently delete selected images and their annotations.') }}">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-trash me-1" viewBox="0 0 16 16"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/></svg>
+                        <button type="button" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center"
+                                id="btn-delete-images" data-bs-toggle="tooltip" data-bs-placement="top"
+                                data-bs-title="{{ trans('Permanently delete selected images and their annotations.') }}">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor"
+                                 class="bi bi-trash me-1" viewBox="0 0 16 16">
+                                <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
+                                <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
+                            </svg>
                             <span>{{ trans('Delete') }}</span>
                         </button>
                         <div class="ms-md-auto d-flex gap-2">
-                            <button type="button" class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1" id="btn-autolabel" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ trans('Run Auto-label model on selected (or unlabeled) images.') }}">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-magic" viewBox="0 0 16 16"><path d="M9.5 2.672a.5.5 0 1 0 1 0V.843a.5.5 0 0 0-1 0zm4.5.035A.5.5 0 0 0 13.293 2L12 3.293a.5.5 0 1 0 .707.707zM7.293 4A.5.5 0 1 0 8 3.293L6.707 2A.5.5 0 0 0 6 2.707zm-.621 2.5a.5.5 0 1 0 0-1H4.843a.5.5 0 1 0 0 1zm8.485 0a.5.5 0 1 0 0-1h-1.829a.5.5 0 0 0 0 1zM13.293 10A.5.5 0 1 0 14 9.293L12.707 8a.5.5 0 1 0-.707.707zM9.5 11.157a.5.5 0 0 0 1 0V9.328a.5.5 0 0 0-1 0zm1.854-5.097a.5.5 0 0 0 0-.706l-.708-.708a.5.5 0 0 0-.707 0L8.646 5.94a.5.5 0 0 0 0 .707l.708.708a.5.5 0 0 0 .707 0l1.293-1.293Zm-3 3a.5.5 0 0 0 0-.706l-.708-.708a.5.5 0 0 0-.707 0L.646 13.94a.5.5 0 0 0 0 .707l.708.708a.5.5 0 0 0 .707 0z"/></svg>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1"
+                                    id="btn-autolabel" data-bs-toggle="tooltip" data-bs-placement="top"
+                                    data-bs-title="{{ trans('Run Auto-label model on selected (or unlabeled) images.') }}">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor"
+                                     class="bi bi-magic" viewBox="0 0 16 16">
+                                    <path d="M9.5 2.672a.5.5 0 1 0 1 0V.843a.5.5 0 0 0-1 0zm4.5.035A.5.5 0 0 0 13.293 2L12 3.293a.5.5 0 1 0 .707.707zM7.293 4A.5.5 0 1 0 8 3.293L6.707 2A.5.5 0 0 0 6 2.707zm-.621 2.5a.5.5 0 1 0 0-1H4.843a.5.5 0 1 0 0 1zm8.485 0a.5.5 0 1 0 0-1h-1.829a.5.5 0 0 0 0 1zM13.293 10A.5.5 0 1 0 14 9.293L12.707 8a.5.5 0 1 0-.707.707zM9.5 11.157a.5.5 0 0 0 1 0V9.328a.5.5 0 0 0-1 0zm1.854-5.097a.5.5 0 0 0 0-.706l-.708-.708a.5.5 0 0 0-.707 0L8.646 5.94a.5.5 0 0 0 0 .707l.708.708a.5.5 0 0 0 .707 0l1.293-1.293Zm-3 3a.5.5 0 0 0 0-.706l-.708-.708a.5.5 0 0 0-.707 0L.646 13.94a.5.5 0 0 0 0 .707l.708.708a.5.5 0 0 0 .707 0z"/>
+                                </svg>
                                 <span id="btn-autolabel-text">{{ trans('Auto-label') }}</span>
                             </button>
-                            <a class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 shadow-sm" href="{{ url_for('datasets.dataset_annotate', name=dataset.name) }}">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-pencil-square" viewBox="0 0 16 16"><path d="M15.502 1.94a.5.5 0 0 1 0 .706L14.459 3.69l-2-2L13.502.646a.5.5 0 0 1 .707 0l1.293 1.293zm-1.75 2.456-2-2L4.939 9.21a.5.5 0 0 0-.121.196l-.805 2.414a.25.25 0 0 0 .316.316l2.414-.805a.5.5 0 0 0 .196-.12l6.8-6.8z"/><path fill-rule="evenodd" d="M1 13.5A1.5 1.5 0 0 0 2.5 15h11a1.5 1.5 0 0 0 1.5-1.5v-6a.5.5 0 0 0-1 0v6a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5H9a.5.5 0 0 0 0-1H2.5A1.5 1.5 0 0 0 1 2.5z"/></svg>
+                            <a class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 shadow-sm"
+                               href="{{ url_for('datasets.dataset_annotate', name=dataset.name) }}">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor"
+                                     class="bi bi-pencil-square" viewBox="0 0 16 16">
+                                    <path d="M15.502 1.94a.5.5 0 0 1 0 .706L14.459 3.69l-2-2L13.502.646a.5.5 0 0 1 .707 0l1.293 1.293zm-1.75 2.456-2-2L4.939 9.21a.5.5 0 0 0-.121.196l-.805 2.414a.25.25 0 0 0 .316.316l2.414-.805a.5.5 0 0 0 .196-.12l6.8-6.8z"/>
+                                    <path fill-rule="evenodd"
+                                          d="M1 13.5A1.5 1.5 0 0 0 2.5 15h11a1.5 1.5 0 0 0 1.5-1.5v-6a.5.5 0 0 0-1 0v6a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5H9a.5.5 0 0 0 0-1H2.5A1.5 1.5 0 0 0 1 2.5z"/>
+                                </svg>
                                 <span>{{ trans('Annotate editor') }}</span>
                             </a>
                         </div>
@@ -516,7 +710,9 @@
                         <table class="table table-modern table-sm table-hover mb-0 align-middle">
                             <thead>
                             <tr>
-                                <th class="table-col-check"><input type="checkbox" id="check-all-images" class="form-check-input" aria-label="{{ trans('All') }}"></th>
+                                <th class="table-col-check"><input type="checkbox" id="check-all-images"
+                                                                   class="form-check-input"
+                                                                   aria-label="{{ trans('All') }}"></th>
                                 <th class="table-col-thumb">{{ trans('Preview') }}</th>
                                 <th>{{ trans('Image') }}</th>
                                 <th class="table-col-split">{{ trans('Split') }}</th>
@@ -530,13 +726,17 @@
                                 <tr data-name="{{ img.name }}" data-split="{{ img.split }}"
                                     data-labeled="{{ 1 if img.labeled else 0 }}"
                                     data-labels="{{ (img.labels or [])|join(',') }}">
-                                    <td><input type="checkbox" class="form-check-input img-check" value="{{ img.name }}"></td>
+                                    <td><input type="checkbox" class="form-check-input img-check"
+                                               value="{{ img.name }}"></td>
                                     <td>
                                         <img src="{{ url_for('datasets.api_image_file', name=dataset.name, image_name=img.name) }}"
                                              alt="" loading="lazy" class="rounded border dataset-thumb-table">
                                     </td>
-                                    <td class="text-truncate dataset-images-name table-max-w-16rem" title="{{ img.name }}">{{ img.name }}</td>
-                                    <td><span class="badge bg-body-secondary text-body font-monospace">{{ img.split }}</span></td>
+                                    <td class="text-truncate dataset-images-name table-max-w-16rem"
+                                        title="{{ img.name }}">{{ img.name }}</td>
+                                    <td><span
+                                            class="badge bg-body-secondary text-body font-monospace">{{ img.split }}</span>
+                                    </td>
                                     <td>
                                         {% if img.labeled %}
                                             <span class="badge text-bg-success">{{ trans('Labeled') }}</span>
@@ -555,9 +755,12 @@
                                         <div class="d-flex align-items-center justify-content-end gap-1">
                                             <a class="btn btn-sm btn-outline-primary"
                                                href="{{ url_for('datasets.dataset_annotate', name=dataset.name) }}?image={{ img.name }}">{{ trans('Edit') }}</a>
-                                            <button type="button" class="btn btn-sm btn-outline-danger btn-delete-single-image"
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-danger btn-delete-single-image"
                                                     data-name="{{ img.name }}" title="{{ trans('Delete image') }}">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16" aria-hidden="true">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
+                                                     fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16"
+                                                     aria-hidden="true">
                                                     <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
                                                     <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
                                                 </svg>
@@ -567,7 +770,8 @@
                                 </tr>
                             {% else %}
                                 <tr>
-                                    <td colspan="7" class="text-center py-4 text-body-secondary">{{ trans('No images in dataset yet. Go to step 1 to collect frames.') }}</td>
+                                    <td colspan="7"
+                                        class="text-center py-4 text-body-secondary">{{ trans('No images in dataset yet. Go to step 1 to collect frames.') }}</td>
                                 </tr>
                             {% endfor %}
                             </tbody>
@@ -583,16 +787,23 @@
                                      data-labeled="{{ 1 if img.labeled else 0 }}"
                                      data-labels="{{ (img.labels or [])|join(',') }}">
                                     <div class="card h-100 overflow-hidden shadow-sm position-relative border">
-                                        <input type="checkbox" class="form-check-input img-check position-absolute top-0 start-0 m-2 z-2" value="{{ img.name }}">
-                                        <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-2 z-2 p-1 py-0 shadow-sm opacity-75 hover-opacity-100 btn-delete-single-image lh-1"
+                                        <input type="checkbox"
+                                               class="form-check-input img-check position-absolute top-0 start-0 m-2 z-2"
+                                               value="{{ img.name }}">
+                                        <button type="button"
+                                                class="btn btn-sm btn-danger position-absolute top-0 end-0 m-2 z-2 p-1 py-0 shadow-sm opacity-75 hover-opacity-100 btn-delete-single-image lh-1"
                                                 data-name="{{ img.name }}" title="{{ trans('Delete image') }}">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16" aria-hidden="true">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11"
+                                                 fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16"
+                                                 aria-hidden="true">
                                                 <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
                                                 <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
                                             </svg>
                                         </button>
-                                        <a href="{{ url_for('datasets.dataset_annotate', name=dataset.name) }}?image={{ img.name }}" class="d-block bg-dark dataset-thumb-card">
-                                            <img src="{{ url_for('datasets.api_image_file', name=dataset.name, image_name=img.name) }}" alt="" loading="lazy" class="w-100 h-100 dataset-thumb-card-img">
+                                        <a href="{{ url_for('datasets.dataset_annotate', name=dataset.name) }}?image={{ img.name }}"
+                                           class="d-block bg-dark dataset-thumb-card">
+                                            <img src="{{ url_for('datasets.api_image_file', name=dataset.name, image_name=img.name) }}"
+                                                 alt="" loading="lazy" class="w-100 h-100 dataset-thumb-card-img">
                                         </a>
                                         <div class="card-body p-2 d-flex flex-column gap-1">
                                             <div class="small text-truncate" title="{{ img.name }}">{{ img.name }}</div>
@@ -619,9 +830,12 @@
                         <div class="d-flex align-items-center gap-2">
                             <span class="small text-body-secondary">{{ trans('Page') }}</span>
                             <div class="btn-group btn-group-sm">
-                                <button type="button" class="btn btn-outline-secondary" id="btn-page-prev" disabled>‹</button>
-                                <span class="btn btn-outline-secondary disabled fw-semibold" id="page-current-num">1</span>
-                                <button type="button" class="btn btn-outline-secondary" id="btn-page-next" disabled>›</button>
+                                <button type="button" class="btn btn-outline-secondary" id="btn-page-prev" disabled>‹
+                                </button>
+                                <span class="btn btn-outline-secondary disabled fw-semibold"
+                                      id="page-current-num">1</span>
+                                <button type="button" class="btn btn-outline-secondary" id="btn-page-next" disabled>›
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -639,11 +853,15 @@
                             <div class="card-body">
                                 <!-- Training provider selection -->
                                 <div class="mb-3">
-                                    <label class="form-label fw-semibold mb-1" for="train-provider">{{ trans('Training provider') }}</label>
+                                    <label class="form-label fw-semibold mb-1"
+                                           for="train-provider">{{ trans('Training provider') }}</label>
                                     <select class="form-select shadow-sm" id="train-provider">
                                         {% for p in training_providers %}
-                                            <option value="{{ p.id }}" {% if p.id == training_provider_id %}selected{% endif %}>
-                                                {{ p.id }}{% if not p.capabilities.supports_training %} — {{ trans('training not implemented yet') }}{% elif not p.available %} — {{ trans('dependencies missing') }}{% endif %}
+                                            <option value="{{ p.id }}"
+                                                    {% if p.id == training_provider_id %}selected{% endif %}>
+                                                {{ p.id }}{% if not p.capabilities.supports_training %} —
+                                                    {{ trans('training not implemented yet') }}{% elif not p.available %}
+                                                    — {{ trans('dependencies missing') }}{% endif %}
                                             </option>
                                         {% endfor %}
                                     </select>
@@ -674,31 +892,44 @@
                                 <!-- Base model selection -->
                                 <div class="mb-3">
                                     <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <label class="form-label mb-0 fw-semibold" for="train-base-model">{{ trans('Base model') }}</label>
-                                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="btn-download-base-model" {% if training_catalog_error or (not available_base_models and not base_models and not default_base_model) %}disabled{% endif %}>
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-download me-1" viewBox="0 0 16 16"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/></svg>
+                                        <label class="form-label mb-0 fw-semibold"
+                                               for="train-base-model">{{ trans('Base model') }}</label>
+                                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none"
+                                                id="btn-download-base-model"
+                                                {% if training_catalog_error or (not available_base_models and not base_models and not default_base_model) %}disabled{% endif %}>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
+                                                 fill="currentColor" class="bi bi-download me-1" viewBox="0 0 16 16">
+                                                <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/>
+                                                <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/>
+                                            </svg>
                                             <span id="btn-download-base-label">{{ trans('Download model') }}</span>
                                         </button>
                                     </div>
-                                    <select class="form-select shadow-sm" id="train-base-model" {% if training_catalog_error and not available_base_models %}disabled{% endif %}>
+                                    <select class="form-select shadow-sm" id="train-base-model"
+                                            {% if training_catalog_error and not available_base_models %}disabled{% endif %}>
                                         {% if available_base_models %}
                                             <optgroup label="{{ trans('Installed models') }}">
                                                 {% for m in available_base_models if m.installed %}
-                                                    <option value="{{ m.name }}" data-installed="true" {% if m.name == default_base_model %}selected{% endif %}>
-                                                        {{ m.name }} ({{ m.task_type or m.task }}{% if m.size_mb %}, {{ m.size_mb }} MB{% endif %}) ✓
+                                                    <option value="{{ m.name }}" data-installed="true"
+                                                            {% if m.name == default_base_model %}selected{% endif %}>
+                                                        {{ m.name }} ({{ m.task_type or m.task }}{% if m.size_mb %},
+                                                        {{ m.size_mb }} MB{% endif %}) ✓
                                                     </option>
                                                 {% endfor %}
                                             </optgroup>
                                             <optgroup label="{{ trans('Available to download') }}">
                                                 {% for m in available_base_models if not m.installed %}
-                                                    <option value="{{ m.name }}" data-installed="false" {% if m.name == default_base_model and not (available_base_models|selectattr('installed')|list) %}selected{% endif %}>
-                                                        {{ m.name }} ({{ m.task_type or m.task }}{% if m.size_mb %}, ~{{ m.size_mb }} MB{% endif %}) [⬇ {{ trans('will download') }}]
+                                                    <option value="{{ m.name }}" data-installed="false"
+                                                            {% if m.name == default_base_model and not (available_base_models|selectattr('installed')|list) %}selected{% endif %}>
+                                                        {{ m.name }} ({{ m.task_type or m.task }}{% if m.size_mb %}, ~
+                                                        {{ m.size_mb }} MB{% endif %}) [⬇ {{ trans('will download') }}]
                                                     </option>
                                                 {% endfor %}
                                             </optgroup>
                                         {% else %}
                                             {% for m in base_models %}
-                                                <option value="{{ m }}" {% if m == default_base_model %}selected{% endif %}>{{ m }}</option>
+                                                <option value="{{ m }}"
+                                                        {% if m == default_base_model %}selected{% endif %}>{{ m }}</option>
                                             {% else %}
                                                 {% if default_base_model %}
                                                     <option value="{{ default_base_model }}">{{ default_base_model }}</option>
@@ -715,7 +946,8 @@
                                             <span id="base-model-download-pct">0%</span>
                                         </div>
                                         <div class="progress progress--thin">
-                                            <div class="progress-bar progress-bar-striped progress-bar-animated bg-info" id="base-model-download-bar" style="width: 0%"></div>
+                                            <div class="progress-bar progress-bar-striped progress-bar-animated bg-info"
+                                                 id="base-model-download-bar" style="width: 0%"></div>
                                         </div>
                                     </div>
                                 </div>
@@ -724,30 +956,50 @@
                                 <div class="mb-3">
                                     <label class="form-label fw-semibold mb-2">{{ trans('Training preset') }}</label>
                                     <div class="d-flex flex-column gap-2" id="training-presets-container">
-                                        <div class="card border p-2 cursor-pointer transition-card train-preset-card" data-epochs="30" data-imgsz="640">
+                                        <div class="card border p-2 cursor-pointer transition-card train-preset-card"
+                                             data-epochs="30" data-imgsz="640">
                                             <div class="d-flex justify-content-between align-items-center">
                                                 <div class="fw-bold small text-body d-inline-flex align-items-center gap-1">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-lightning-charge-fill text-warning" viewBox="0 0 16 16"><path d="M11.251.068a.5.5 0 0 1 .227.58L9.677 6.5H13a.5.5 0 0 1 .364.843l-8 8.5a.5.5 0 0 1-.842-.49L6.323 9.5H3a.5.5 0 0 1-.364-.843l8-8.5a.5.5 0 0 1 .615-.09z"/></svg>
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
+                                                         fill="currentColor"
+                                                         class="bi bi-lightning-charge-fill text-warning"
+                                                         viewBox="0 0 16 16">
+                                                        <path d="M11.251.068a.5.5 0 0 1 .227.58L9.677 6.5H13a.5.5 0 0 1 .364.843l-8 8.5a.5.5 0 0 1-.842-.49L6.323 9.5H3a.5.5 0 0 1-.364-.843l8-8.5a.5.5 0 0 1 .615-.09z"/>
+                                                    </svg>
                                                     <span>{{ trans('Quick test') }}</span>
                                                 </div>
                                                 <span class="badge text-bg-secondary">30 {{ trans('epochs') }}</span>
                                             </div>
                                             <div class="text-body-secondary fs-xs">{{ trans('Fast check in 2-5 minutes to verify annotation quality.') }}</div>
                                         </div>
-                                        <div class="card border border-primary bg-primary-subtle bg-opacity-25 p-2 cursor-pointer transition-card train-preset-card" data-epochs="100" data-imgsz="640">
+                                        <div class="card border border-primary bg-primary-subtle bg-opacity-25 p-2 cursor-pointer transition-card train-preset-card"
+                                             data-epochs="100" data-imgsz="640">
                                             <div class="d-flex justify-content-between align-items-center">
                                                 <div class="fw-bold small text-body d-inline-flex align-items-center gap-1">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-sliders text-primary" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M11.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M9.05 3a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0V3zM4.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M2.05 8a2.5 2.5 0 0 1 4.9 0H16v1H6.95a2.5 2.5 0 0 1-4.9 0H0V8zm9.45 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m-2.45 1a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0v-1z"/></svg>
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
+                                                         fill="currentColor" class="bi bi-sliders text-primary"
+                                                         viewBox="0 0 16 16">
+                                                        <path fill-rule="evenodd"
+                                                              d="M11.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M9.05 3a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0V3zM4.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M2.05 8a2.5 2.5 0 0 1 4.9 0H16v1H6.95a2.5 2.5 0 0 1-4.9 0H0V8zm9.45 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m-2.45 1a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0v-1z"/>
+                                                    </svg>
                                                     <span>{{ trans('Balanced (Recommended)') }}</span>
                                                 </div>
                                                 <span class="badge text-bg-primary">100 {{ trans('epochs') }}</span>
                                             </div>
                                             <div class="text-body-secondary fs-xs">{{ trans('Optimal trade-off between training time and detection accuracy.') }}</div>
                                         </div>
-                                        <div class="card border p-2 cursor-pointer transition-card train-preset-card" data-epochs="300" data-imgsz="640">
+                                        <div class="card border p-2 cursor-pointer transition-card train-preset-card"
+                                             data-epochs="300" data-imgsz="640">
                                             <div class="d-flex justify-content-between align-items-center">
                                                 <div class="fw-bold small text-body d-inline-flex align-items-center gap-1">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-bullseye text-success" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="M8 13A5 5 0 1 1 8 3a5 5 0 0 1 0 10m0 1A6 6 0 1 0 8 2a6 6 0 0 0 0 12"/><path d="M8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6m0 1a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/><path d="M9.5 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0"/></svg>
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
+                                                         fill="currentColor" class="bi bi-bullseye text-success"
+                                                         viewBox="0 0 16 16">
+                                                        <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
+                                                        <path d="M8 13A5 5 0 1 1 8 3a5 5 0 0 1 0 10m0 1A6 6 0 1 0 8 2a6 6 0 0 0 0 12"/>
+                                                        <path d="M8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6m0 1a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/>
+                                                        <path d="M9.5 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0"/>
+                                                    </svg>
                                                     <span>{{ trans('Maximum Accuracy') }}</span>
                                                 </div>
                                                 <span class="badge text-bg-success">300 {{ trans('epochs') }}</span>
@@ -760,8 +1012,13 @@
                                 <!-- Advanced Settings Accordion -->
                                 <div class="mb-3">
                                     <button class="btn btn-sm btn-link text-decoration-none p-0 d-inline-flex align-items-center gap-1 text-body-secondary fw-semibold"
-                                            type="button" data-bs-toggle="collapse" data-bs-target="#advanced-train-collapse" aria-expanded="false">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-sliders" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M11.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M9.05 3a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0V3zM4.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M2.05 8a2.5 2.5 0 0 1 4.9 0H16v1H6.95a2.5 2.5 0 0 1-4.9 0H0V8zm9.45 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m-2.45 1a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0v-1z"/></svg>
+                                            type="button" data-bs-toggle="collapse"
+                                            data-bs-target="#advanced-train-collapse" aria-expanded="false">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
+                                             fill="currentColor" class="bi bi-sliders" viewBox="0 0 16 16">
+                                            <path fill-rule="evenodd"
+                                                  d="M11.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M9.05 3a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0V3zM4.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M2.05 8a2.5 2.5 0 0 1 4.9 0H16v1H6.95a2.5 2.5 0 0 1-4.9 0H0V8zm9.45 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m-2.45 1a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0v-1z"/>
+                                        </svg>
                                         <span>{{ trans('Advanced training parameters...') }}</span>
                                     </button>
 
@@ -769,25 +1026,35 @@
                                         <div class="p-3 bg-body-tertiary rounded border small">
                                             <div class="row g-2 mb-2">
                                                 <div class="col-4">
-                                                    <label class="form-label small mb-1" for="train-epochs">{{ trans('Epochs') }}</label>
-                                                    <input type="number" class="form-control form-control-sm" id="train-epochs" value="{{ default_epochs }}" min="1">
+                                                    <label class="form-label small mb-1"
+                                                           for="train-epochs">{{ trans('Epochs') }}</label>
+                                                    <input type="number" class="form-control form-control-sm"
+                                                           id="train-epochs" value="{{ default_epochs }}" min="1">
                                                 </div>
                                                 <div class="col-4">
-                                                    <label class="form-label small mb-1" for="train-imgsz">{{ trans('imgsz') }}</label>
-                                                    <input type="number" class="form-control form-control-sm" id="train-imgsz" value="{{ default_imgsz }}">
+                                                    <label class="form-label small mb-1"
+                                                           for="train-imgsz">{{ trans('imgsz') }}</label>
+                                                    <input type="number" class="form-control form-control-sm"
+                                                           id="train-imgsz" value="{{ default_imgsz }}">
                                                 </div>
                                                 <div class="col-4">
-                                                    <label class="form-label small mb-1" for="train-batch">{{ trans('batch') }}</label>
-                                                    <input type="number" class="form-control form-control-sm" id="train-batch" value="-1" title="{{ trans('-1 = auto batch size') }}">
+                                                    <label class="form-label small mb-1"
+                                                           for="train-batch">{{ trans('batch') }}</label>
+                                                    <input type="number" class="form-control form-control-sm"
+                                                           id="train-batch" value="-1"
+                                                           title="{{ trans('-1 = auto batch size') }}">
                                                 </div>
                                             </div>
                                             <div class="row g-2 mb-2">
                                                 <div class="col-6">
-                                                    <label class="form-label small mb-1" for="train-device">{{ trans('device') }}</label>
-                                                    <input class="form-control form-control-sm" id="train-device" value="auto">
+                                                    <label class="form-label small mb-1"
+                                                           for="train-device">{{ trans('device') }}</label>
+                                                    <input class="form-control form-control-sm" id="train-device"
+                                                           value="auto">
                                                 </div>
                                                 <div class="col-6">
-                                                    <label class="form-label small mb-1" for="train-export">{{ trans('Export') }}</label>
+                                                    <label class="form-label small mb-1"
+                                                           for="train-export">{{ trans('Export') }}</label>
                                                     <select class="form-select form-select-sm" id="train-export">
                                                         <option value="">{{ trans('None') }}</option>
                                                         {% for fmt in training_provider.capabilities.export_formats %}
@@ -798,18 +1065,26 @@
                                             </div>
                                             <div class="form-check mt-2">
                                                 <input class="form-check-input" type="checkbox" id="train-dedupe">
-                                                <label class="form-check-label small" for="train-dedupe">{{ trans('Dedupe val from train') }}</label>
+                                                <label class="form-check-label small"
+                                                       for="train-dedupe">{{ trans('Dedupe val from train') }}</label>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
 
                                 <div class="d-flex flex-wrap gap-2 mt-auto pt-2">
-                                    <button type="button" class="btn btn-primary flex-grow-1 shadow-sm d-flex align-items-center justify-content-center gap-1" id="btn-start-train" {% if not training_provider.available or not training_provider.capabilities.supports_training or training_catalog_error %}disabled{% endif %}>
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-play-fill" viewBox="0 0 16 16"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"/></svg>
+                                    <button type="button"
+                                            class="btn btn-primary flex-grow-1 shadow-sm d-flex align-items-center justify-content-center gap-1"
+                                            id="btn-start-train"
+                                            {% if not training_provider.available or not training_provider.capabilities.supports_training or training_catalog_error %}disabled{% endif %}>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                             fill="currentColor" class="bi bi-play-fill" viewBox="0 0 16 16">
+                                            <path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"/>
+                                        </svg>
                                         <span>{{ trans('Start training') }}</span>
                                     </button>
-                                    <button type="button" class="btn btn-outline-warning" id="btn-cancel-train">{{ trans('Cancel') }}</button>
+                                    <button type="button" class="btn btn-outline-warning"
+                                            id="btn-cancel-train">{{ trans('Cancel') }}</button>
                                 </div>
                             </div>
                         </div>
@@ -826,7 +1101,8 @@
                                 <span class="badge text-bg-secondary" id="train-status-badge">{{ trans('idle') }}</span>
                             </div>
                             <div class="progress progress--hairline d-none" id="train-progress-bar">
-                                <div class="progress-bar progress-bar-striped progress-bar-animated bg-success" style="width: 0%"></div>
+                                <div class="progress-bar progress-bar-striped progress-bar-animated bg-success"
+                                     style="width: 0%"></div>
                             </div>
                             <div class="card-body p-0">
                                 <pre class="training-log cv-training-log mb-0" id="training-log"></pre>
@@ -845,7 +1121,10 @@
                         <div class="cv-card shadow-sm border-0">
                             <div class="card-header bg-body-tertiary d-flex align-items-center gap-2 py-3">
                                 <div class="p-2 rounded bg-success-subtle text-success">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" class="bi bi-cpu" viewBox="0 0 16 16"><path d="M5 0a.5.5 0 0 1 .5.5V2h1V.5a.5.5 0 0 1 1 0V2h1V.5a.5.5 0 0 1 1 0V2h1V.5a.5.5 0 0 1 1 0V2A2.5 2.5 0 0 1 14 4.5h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14a2.5 2.5 0 0 1-2.5 2.5v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14A2.5 2.5 0 0 1 2 11.5H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2A2.5 2.5 0 0 1 4.5 2V.5A.5.5 0 0 1 5 0m-.5 3A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13h7a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 11.5 3zM5 6.5A1.5 1.5 0 0 1 6.5 5h3A1.5 1.5 0 0 1 11 6.5v3A1.5 1.5 0 0 1 9.5 11h-3A1.5 1.5 0 0 1 5 9.5zM6.5 6a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5z"/></svg>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor"
+                                         class="bi bi-cpu" viewBox="0 0 16 16">
+                                        <path d="M5 0a.5.5 0 0 1 .5.5V2h1V.5a.5.5 0 0 1 1 0V2h1V.5a.5.5 0 0 1 1 0V2h1V.5a.5.5 0 0 1 1 0V2A2.5 2.5 0 0 1 14 4.5h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14v1h1.5a.5.5 0 0 1 0 1H14a2.5 2.5 0 0 1-2.5 2.5v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14h-1v1.5a.5.5 0 0 1-1 0V14A2.5 2.5 0 0 1 2 11.5H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2v-1H.5a.5.5 0 0 1 0-1H2A2.5 2.5 0 0 1 4.5 2V.5A.5.5 0 0 1 5 0m-.5 3A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13h7a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 11.5 3zM5 6.5A1.5 1.5 0 0 1 6.5 5h3A1.5 1.5 0 0 1 11 6.5v3A1.5 1.5 0 0 1 9.5 11h-3A1.5 1.5 0 0 1 5 9.5zM6.5 6a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5z"/>
+                                    </svg>
                                 </div>
                                 <div>
                                     <h5 class="fw-bold mb-0">{{ trans('Apply weights to counter detector') }}</h5>
@@ -854,13 +1133,17 @@
                             </div>
                             <div class="card-body p-4">
                                 <div class="mb-4">
-                                    <label class="form-label fw-semibold" for="apply-location">{{ trans('Target Counter / Camera Location') }}</label>
+                                    <label class="form-label fw-semibold"
+                                           for="apply-location">{{ trans('Target Counter / Camera Location') }}</label>
                                     <select class="form-select form-select-lg fs-6 shadow-sm mb-2" id="apply-location">
                                         {% for loc in counter_locations %}
                                             {% set label = counter_cameras.get(loc, loc) if counter_cameras is defined else loc %}
-                                            <option value="{{ loc }}">{% if label and label != loc %}{{ label }} ({{ loc }}){% else %}{{ loc }}{% endif %}</option>
+                                            <option value="{{ loc }}">
+                                                {% if label and label != loc %}{{ label }} ({{ loc }}){% else %}
+                                                    {{ loc }}{% endif %}</option>
                                         {% else %}
-                                            <option value="" disabled>{{ trans('No counter locations configured') }}</option>
+                                            <option value=""
+                                                    disabled>{{ trans('No counter locations configured') }}</option>
                                         {% endfor %}
                                     </select>
                                     <div class="form-text">{{ trans('Select which camera counter should run this neural network model.') }}</div>
@@ -868,15 +1151,22 @@
 
                                 <div class="mb-4">
                                     <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <label class="form-label fw-semibold mb-0" for="select-available-weights">{{ trans('Model weights') }}</label>
-                                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none d-none" id="btn-fill-best-weights">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" class="bi bi-magic me-1" viewBox="0 0 16 16"><path d="M9.5 2.672a.5.5 0 1 0 1 0V.843a.5.5 0 0 0-1 0zm4.5.035A.5.5 0 0 0 13.293 2L12 3.293a.5.5 0 1 0 .707.707zM7.293 4A.5.5 0 1 0 8 3.293L6.707 2A.5.5 0 0 0 6 2.707zm-.621 2.5a.5.5 0 1 0 0-1H4.843a.5.5 0 1 0 0 1zm8.485 0a.5.5 0 1 0 0-1h-1.829a.5.5 0 0 0 0 1zM13.293 10A.5.5 0 1 0 14 9.293L12.707 8a.5.5 0 1 0-.707.707zM9.5 11.157a.5.5 0 0 0 1 0V9.328a.5.5 0 0 0-1 0zm1.854-5.097a.5.5 0 0 0 0-.706l-.708-.708a.5.5 0 0 0-.707 0L8.646 5.94a.5.5 0 0 0 0 .707l.708.708a.5.5 0 0 0 .707 0l1.293-1.293Zm-3 3a.5.5 0 0 0 0-.706l-.708-.708a.5.5 0 0 0-.707 0L.646 13.94a.5.5 0 0 0 0 .707l.708.708a.5.5 0 0 0 .707 0z"/></svg>
+                                        <label class="form-label fw-semibold mb-0"
+                                               for="select-available-weights">{{ trans('Model weights') }}</label>
+                                        <button type="button"
+                                                class="btn btn-link btn-sm p-0 text-decoration-none d-none"
+                                                id="btn-fill-best-weights">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
+                                                 fill="currentColor" class="bi bi-magic me-1" viewBox="0 0 16 16">
+                                                <path d="M9.5 2.672a.5.5 0 1 0 1 0V.843a.5.5 0 0 0-1 0zm4.5.035A.5.5 0 0 0 13.293 2L12 3.293a.5.5 0 1 0 .707.707zM7.293 4A.5.5 0 1 0 8 3.293L6.707 2A.5.5 0 0 0 6 2.707zm-.621 2.5a.5.5 0 1 0 0-1H4.843a.5.5 0 1 0 0 1zm8.485 0a.5.5 0 1 0 0-1h-1.829a.5.5 0 0 0 0 1zM13.293 10A.5.5 0 1 0 14 9.293L12.707 8a.5.5 0 1 0-.707.707zM9.5 11.157a.5.5 0 0 0 1 0V9.328a.5.5 0 0 0-1 0zm1.854-5.097a.5.5 0 0 0 0-.706l-.708-.708a.5.5 0 0 0-.707 0L8.646 5.94a.5.5 0 0 0 0 .707l.708.708a.5.5 0 0 0 .707 0l1.293-1.293Zm-3 3a.5.5 0 0 0 0-.706l-.708-.708a.5.5 0 0 0-.707 0L.646 13.94a.5.5 0 0 0 0 .707l.708.708a.5.5 0 0 0 .707 0z"/>
+                                            </svg>
                                             <span>{{ trans('Use trained weights') }}</span>
                                         </button>
                                     </div>
                                     <div class="mb-2">
                                         <select class="form-select shadow-sm" id="select-available-weights">
-                                            <option value="" selected>{{ trans('-- Select existing model weights or enter path manually below --') }}</option>
+                                            <option value=""
+                                                    selected>{{ trans('-- Select existing model weights or enter path manually below --') }}</option>
                                             {% if available_weights %}
                                                 <optgroup label="🏆 {{ trans('Trained weights (runs)') }}">
                                                     {% for w in available_weights if w.category == 'trained_runs' %}
@@ -895,23 +1185,35 @@
                                         </select>
                                     </div>
                                     <div class="mt-2">
-                                        <label class="form-label small text-body-secondary mb-1" for="apply-weights">{{ trans('Or specify / edit path manually:') }}</label>
+                                        <label class="form-label small text-body-secondary mb-1"
+                                               for="apply-weights">{{ trans('Or specify / edit path manually:') }}</label>
                                         <div class="input-group">
-                                            <input class="form-control font-monospace" id="apply-weights" placeholder="{{ trans('path to best.pt (e.g. storage/runs/train/.../weights/best.pt)') }}">
+                                            <input class="form-control font-monospace" id="apply-weights"
+                                                   placeholder="{{ trans('path to best.pt (e.g. storage/runs/train/.../weights/best.pt)') }}">
                                         </div>
                                         <div class="form-text">{{ trans('Relative path from training run or absolute file path under the project.') }}</div>
                                     </div>
                                 </div>
 
                                 <div class="alert alert-info py-3 px-3 small d-flex align-items-center gap-3 mb-4 rounded-3">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-info-circle flex-shrink-0 text-info" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/></svg>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor"
+                                         class="bi bi-info-circle flex-shrink-0 text-info" viewBox="0 0 16 16">
+                                        <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
+                                        <path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/>
+                                    </svg>
                                     <div>
                                         <strong>{{ trans('Automatic synchronization') }}:</strong> {{ trans('When applied, detector weights path and dataset class names are synchronized automatically into the counter detection configuration.') }}
                                     </div>
                                 </div>
 
-                                <button type="button" class="btn btn-success btn-lg w-100 shadow-sm d-flex align-items-center justify-content-center gap-2" id="btn-apply-weights">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" class="bi bi-check-circle" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="m10.97 4.97-.02.022-3.473 4.425-2.093-2.094a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05"/></svg>
+                                <button type="button"
+                                        class="btn btn-success btn-lg w-100 shadow-sm d-flex align-items-center justify-content-center gap-2"
+                                        id="btn-apply-weights">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor"
+                                         class="bi bi-check-circle" viewBox="0 0 16 16">
+                                        <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
+                                        <path d="m10.97 4.97-.02.022-3.473 4.425-2.093-2.094a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05"/>
+                                    </svg>
                                     <span>{{ trans('Apply weights to counter') }}</span>
                                 </button>
                             </div>
@@ -932,31 +1234,39 @@
                             <div class="card-body">
                                 <div class="row g-3">
                                     <div class="col-md-6">
-                                        <label class="form-label" for="meta-display-name">{{ trans('Display name') }}</label>
-                                        <input class="form-control" id="meta-display-name" value="{{ dataset.display_name }}">
+                                        <label class="form-label"
+                                               for="meta-display-name">{{ trans('Display name') }}</label>
+                                        <input class="form-control" id="meta-display-name"
+                                               value="{{ dataset.display_name }}">
                                         <div class="form-text">{{ trans('Human-readable title shown in the UI. Folder id stays the same.') }}</div>
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label" for="meta-task">{{ trans('Task') }}</label>
                                         <select class="form-select" id="meta-task">
                                             {% for t in ['detect', 'segment', 'classify', 'pose'] %}
-                                                <option value="{{ t }}" {% if dataset.task == t %}selected{% endif %}>{{ t }}</option>
+                                                <option value="{{ t }}"
+                                                        {% if dataset.task == t %}selected{% endif %}>{{ t }}</option>
                                             {% endfor %}
                                         </select>
                                         <div class="form-text">{{ trans('Changes annotation tools and format.') }}</div>
                                     </div>
                                     <div class="col-12">
                                         <label class="form-label" for="meta-classes">{{ trans('Classes') }}</label>
-                                        <input class="form-control" id="meta-classes" value="{{ dataset.classes|join(', ') }}">
+                                        <input class="form-control" id="meta-classes"
+                                               value="{{ dataset.classes|join(', ') }}">
                                         <div class="form-text">{{ trans('Comma-separated list of target classes.') }}</div>
                                     </div>
                                     <div class="col-md-12">
-                                        <label class="form-label" for="meta-autolabel-detector">{{ trans('Auto-label model') }}</label>
+                                        <label class="form-label"
+                                               for="meta-autolabel-detector">{{ trans('Auto-label model') }}</label>
                                         <select class="form-select" id="meta-autolabel-detector">
                                             <option value="">{{ trans('Default (first detector)') }}</option>
                                             {% for m in detector_models %}
-                                                <option value="{{ m.location }}" {% if dataset.autolabel_detector == m.location %}selected{% endif %} {% if not m.exists %}disabled{% endif %}>
-                                                    {{ m.label }}{% if not m.exists %} - {{ trans('missing') }}{% endif %}
+                                                <option value="{{ m.location }}"
+                                                        {% if dataset.autolabel_detector == m.location %}selected{% endif %}
+                                                        {% if not m.exists %}disabled{% endif %}>
+                                                    {{ m.label }}{% if not m.exists %} -
+                                                        {{ trans('missing') }}{% endif %}
                                                 </option>
                                             {% else %}
                                                 <option value="" disabled>{{ trans('No detector models') }}</option>
@@ -965,33 +1275,47 @@
                                         <div class="form-text">{{ trans('Counter detector used for Auto-label and Active learning ranking.') }}</div>
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label" for="meta-attributes">{{ trans('Attributes schema (JSON)') }}</label>
-                                        <textarea class="form-control font-monospace" id="meta-attributes" rows="3" placeholder='[{"name":"occluded","type":"bool"}]'>{{ dataset.attributes|tojson }}</textarea>
+                                        <label class="form-label"
+                                               for="meta-attributes">{{ trans('Attributes schema (JSON)') }}</label>
+                                        <textarea class="form-control font-monospace" id="meta-attributes" rows="3"
+                                                  placeholder='[{"name":"occluded","type":"bool"}]'>{{ dataset.attributes|tojson }}</textarea>
                                         <div class="form-text">{{ trans('Optional per-shape fields in annotator.') }}</div>
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label" for="meta-keypoints">{{ trans('Keypoints schema (JSON)') }}</label>
-                                        <textarea class="form-control font-monospace" id="meta-keypoints" rows="3" placeholder='["nose","left_eye"]'>{{ dataset.keypoints_schema|tojson }}</textarea>
+                                        <label class="form-label"
+                                               for="meta-keypoints">{{ trans('Keypoints schema (JSON)') }}</label>
+                                        <textarea class="form-control font-monospace" id="meta-keypoints" rows="3"
+                                                  placeholder='["nose","left_eye"]'>{{ dataset.keypoints_schema|tojson }}</textarea>
                                         <div class="form-text">{{ trans('Used for pose task: ordered keypoint names.') }}</div>
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label" for="merge-source">{{ trans('Merge from dataset') }}</label>
+                                        <label class="form-label"
+                                               for="merge-source">{{ trans('Merge from dataset') }}</label>
                                         <div class="input-group">
-                                            <input class="form-control" id="merge-source" placeholder="{{ trans('other-dataset') }}">
-                                            <button type="button" class="btn btn-outline-secondary" id="btn-merge" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ trans('Copy images and annotations from another dataset into this one.') }}">{{ trans('Merge') }}</button>
+                                            <input class="form-control" id="merge-source"
+                                                   placeholder="{{ trans('other-dataset') }}">
+                                            <button type="button" class="btn btn-outline-secondary" id="btn-merge"
+                                                    data-bs-toggle="tooltip" data-bs-placement="top"
+                                                    data-bs-title="{{ trans('Copy images and annotations from another dataset into this one.') }}">{{ trans('Merge') }}</button>
                                         </div>
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label">{{ trans('Reassign class') }}</label>
                                         <div class="input-group">
-                                            <input class="form-control" id="reassign-from" placeholder="{{ trans('from') }}" aria-label="{{ trans('From class') }}">
-                                            <input class="form-control" id="reassign-to" placeholder="{{ trans('to') }}" aria-label="{{ trans('To class') }}">
-                                            <button type="button" class="btn btn-outline-secondary" id="btn-reassign" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="{{ trans('Rename a class on all shapes.') }}">{{ trans('Reassign') }}</button>
+                                            <input class="form-control" id="reassign-from"
+                                                   placeholder="{{ trans('from') }}"
+                                                   aria-label="{{ trans('From class') }}">
+                                            <input class="form-control" id="reassign-to" placeholder="{{ trans('to') }}"
+                                                   aria-label="{{ trans('To class') }}">
+                                            <button type="button" class="btn btn-outline-secondary" id="btn-reassign"
+                                                    data-bs-toggle="tooltip" data-bs-placement="top"
+                                                    data-bs-title="{{ trans('Rename a class on all shapes.') }}">{{ trans('Reassign') }}</button>
                                         </div>
                                     </div>
                                 </div>
                                 <div class="mt-3">
-                                    <button type="button" class="btn btn-primary shadow-sm" id="btn-save-meta">{{ trans('Save settings') }}</button>
+                                    <button type="button" class="btn btn-primary shadow-sm"
+                                            id="btn-save-meta">{{ trans('Save settings') }}</button>
                                 </div>
                             </div>
                         </div>
@@ -1004,12 +1328,24 @@
                             <div class="card-header fw-semibold">{{ trans('Quality Assurance (QA)') }}</div>
                             <div class="card-body">
                                 <div class="d-flex flex-wrap gap-2 mb-3">
-                                    <button type="button" class="btn btn-outline-primary d-inline-flex align-items-center" id="btn-run-qa">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-clipboard-pulse me-1" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M10 1.5a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5zm-5 0A1.5 1.5 0 0 1 6.5 0h3A1.5 1.5 0 0 1 11 1.5v1A1.5 1.5 0 0 1 9.5 4h-3A1.5 1.5 0 0 1 5 2.5zm-2 0h1v1H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V3.5a1 1 0 0 0-1-1h-1v-1h1a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3.5a2 2 0 0 1 2-2m6.979 6.856a.5.5 0 0 0-.968.04L7.92 10.49l-.94-3.135a.5.5 0 0 0-.926-.08L4.69 10H3.5a.5.5 0 0 0 0 1h1.5a.5.5 0 0 0 .468-.324l.643-1.784.829 2.763a.5.5 0 0 0 .948.065l1.196-2.585.502.836A.5.5 0 0 0 10 11h2.5a.5.5 0 0 0 0-1h-2.128z"/></svg>
+                                    <button type="button"
+                                            class="btn btn-outline-primary d-inline-flex align-items-center"
+                                            id="btn-run-qa">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                             fill="currentColor" class="bi bi-clipboard-pulse me-1" viewBox="0 0 16 16">
+                                            <path fill-rule="evenodd"
+                                                  d="M10 1.5a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5zm-5 0A1.5 1.5 0 0 1 6.5 0h3A1.5 1.5 0 0 1 11 1.5v1A1.5 1.5 0 0 1 9.5 4h-3A1.5 1.5 0 0 1 5 2.5zm-2 0h1v1H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V3.5a1 1 0 0 0-1-1h-1v-1h1a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3.5a2 2 0 0 1 2-2m6.979 6.856a.5.5 0 0 0-.968.04L7.92 10.49l-.94-3.135a.5.5 0 0 0-.926-.08L4.69 10H3.5a.5.5 0 0 0 0 1h1.5a.5.5 0 0 0 .468-.324l.643-1.784.829 2.763a.5.5 0 0 0 .948.065l1.196-2.585.502.836A.5.5 0 0 0 10 11h2.5a.5.5 0 0 0 0-1h-2.128z"/>
+                                        </svg>
                                         <span>{{ trans('Run QA') }}</span>
                                     </button>
-                                    <button type="button" class="btn btn-outline-secondary d-inline-flex align-items-center" id="btn-active-learning">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-graph-up-arrow me-1" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M0 0h1v15h15v1H0zm10 3.5a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V4.9l-3.613 4.417a.5.5 0 0 1-.74.037L7.06 6.767l-3.656 5.027a.5.5 0 0 1-.808-.588l4-5.5a.5.5 0 0 1 .758-.06l2.609 2.61L13.445 4H10.5a.5.5 0 0 1-.5-.5"/></svg>
+                                    <button type="button"
+                                            class="btn btn-outline-secondary d-inline-flex align-items-center"
+                                            id="btn-active-learning">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                             fill="currentColor" class="bi bi-graph-up-arrow me-1" viewBox="0 0 16 16">
+                                            <path fill-rule="evenodd"
+                                                  d="M0 0h1v15h15v1H0zm10 3.5a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V4.9l-3.613 4.417a.5.5 0 0 1-.74.037L7.06 6.767l-3.656 5.027a.5.5 0 0 1-.808-.588l4-5.5a.5.5 0 0 1 .758-.06l2.609 2.61L13.445 4H10.5a.5.5 0 0 1-.5-.5"/>
+                                        </svg>
                                         <span>{{ trans('Active learning rank') }}</span>
                                     </button>
                                 </div>
@@ -1033,7 +1369,8 @@
                                         </div>
                                     </div>
                                 </div>
-                                <pre class="qa-output cv-qa-output mb-0 rounded p-2 bg-body-tertiary border small font-monospace" id="qa-output">{{ trans('No report yet') }}</pre>
+                                <pre class="qa-output cv-qa-output mb-0 rounded p-2 bg-body-tertiary border small font-monospace"
+                                     id="qa-output">{{ trans('No report yet') }}</pre>
                             </div>
                         </div>
 
@@ -1042,8 +1379,14 @@
                             <div class="card-header bg-danger-subtle text-danger fw-semibold">{{ trans('Danger zone') }}</div>
                             <div class="card-body">
                                 <p class="small text-body-secondary mb-3">{{ trans('Permanently remove this dataset and all associated frames and annotations from disk.') }}</p>
-                                <button type="button" class="btn btn-outline-danger w-100 d-flex align-items-center justify-content-center gap-2" id="btn-delete-dataset">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/></svg>
+                                <button type="button"
+                                        class="btn btn-outline-danger w-100 d-flex align-items-center justify-content-center gap-2"
+                                        id="btn-delete-dataset">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                                         class="bi bi-trash" viewBox="0 0 16 16">
+                                        <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
+                                        <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
+                                    </svg>
                                     <span>{{ trans('Delete this dataset permanently') }}</span>
                                 </button>
                             </div>

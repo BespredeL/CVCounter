@@ -1,7 +1,7 @@
 {
     "id": "license_plate",
     "name": "License plate recognition",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "api_version": 1,
     "entrypoint": "extensions.license_plate.extension:LicensePlateExtension",
     "routes": "extensions.license_plate.routes:bp",
@@ -130,6 +130,15 @@
                 "scope": "camera_default",
                 "tab": "camera_default",
                 "default": false
+            },
+            {
+                "key": "fallback_camera",
+                "label": "Fallback camera or stream",
+                "type": "camera",
+                "scope": "camera",
+                "tab": "camera",
+                "default": null,
+                "help": "Select another configured camera or enter a stream URL (RTSP/HTTP/HLS), video file path, or device index for a third-party camera used only for plate recognition. Recognized plates stay attributed to this camera."
             },
             {
                 "key": "min_plate_width",

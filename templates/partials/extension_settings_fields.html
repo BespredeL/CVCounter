@@ -75,6 +75,18 @@
                                     {% if field.value|string == option %}selected{% endif %}>{{ translations.get('extension.' ~ field.extension_id ~ '.' ~ option, option) }}</option>
                         {% endfor %}
                     </select>
+                {% elif field.type == 'camera' %}
+                    <input class="form-control cv-form-control"
+                           id="{{ field.name }}" name="{{ field.name }}"
+                           type="text" list="{{ field.name }}__options"
+                           value="{{ field.value if field.value is not none else '' }}"
+                           placeholder="{{ translations.get('extension.' ~ field.extension_id ~ '.Camera ID or stream URL', 'Camera ID or stream URL') }}"
+                           autocomplete="off">
+                    <datalist id="{{ field.name }}__options">
+                        {% for option in field.options %}
+                            <option value="{{ option }}">{{ field.option_labels.get(option, option) if field.option_labels is defined else option }}</option>
+                        {% endfor %}
+                    </datalist>
                 {% elif field.type == 'textarea' %}
                     <textarea class="form-control cv-form-control cv-form-control--textarea"
                               id="{{ field.name }}" name="{{ field.name }}"

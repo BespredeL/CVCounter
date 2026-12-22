@@ -95,6 +95,7 @@ def _start_enabled_extension(manager, extension_id: str):
     except Exception:
         return _error_response("extension_start_failed", "Extension was enabled but could not be started", 500)
     manager.publish_event("extension.start_requested", {"extension_id": extension_id})
+    _ensure_linked_counters()
     return jsonify({"success": True, "data": {"id": extension_id, "enabled": True, "status": "starting"}}), 202
 
 
@@ -157,7 +158,14 @@ def start_extension(extension_id: str):
     except Exception:
         return _error_response("extension_start_failed", "Extension could not be started", 500)
     manager.publish_event("extension.start_requested", {"extension_id": extension_id})
+    _ensure_linked_counters()
     return jsonify({"success": True, "data": {"id": extension_id, "status": "starting"}}), 202
+
+
+def _ensure_linked_counters():
+    """Start linked frame-source counters for running counters after extension start."""
+    from system.services.counter_runtime import ensure_linked_counters_for_running
+    ensure_linked_counters_for_running()
 
 
 @api_v1_bp.route("/extensions/<string:extension_id>/stop", methods=["POST"])
@@ -199,6 +207,7 @@ def restart_extension(extension_id: str):
     except Exception:
         return _error_response("extension_restart_failed", "Extension could not be restarted", 500)
     manager.publish_event("extension.restart_requested", {"extension_id": extension_id})
+    _ensure_linked_counters()
     return jsonify({"success": True, "data": {"id": extension_id, "status": "starting"}}), 202
 
 

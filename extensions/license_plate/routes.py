@@ -39,6 +39,11 @@ def status():
         for camera_id, cam_cfg in camera_settings.items()
         if cam_cfg.get("enabled", False)
     )
+    fallback_cameras = {
+        camera_id: str(camera_settings[camera_id].get("fallback_camera") or "").strip()
+        for camera_id in enabled_cameras
+        if str(camera_settings[camera_id].get("fallback_camera") or "").strip()
+    }
 
     return jsonify({
         "id": "license_plate",
@@ -46,4 +51,5 @@ def status():
         "status": info.get("status", "unknown"),
         "frame_stats": manager.frame_stats().get("license_plate"),
         "cameras": enabled_cameras,
+        "fallback_cameras": fallback_cameras,
     })

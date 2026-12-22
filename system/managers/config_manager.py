@@ -355,7 +355,7 @@ class ConfigManager:
                     is_string_field = (
                             keys[0] in self._STRING_ONLY_KEYS
                             or keys[-1] in self._STRING_ONLY_KEYS
-                            or extension_field_type in ('text', 'textarea', 'select')
+                            or extension_field_type in ('text', 'textarea', 'select', 'camera')
                     )
                     if isinstance(value, str) and not is_string_field:
                         try:

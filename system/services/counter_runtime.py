@@ -44,6 +44,56 @@ def require_detection_location(location: str) -> None:
 _COUNTER_INIT_LOCKS: dict[str, Lock] = {}
 
 
+def _linked_frame_cameras(location: str) -> list[str]:
+    """
+    Return extra cameras whose frames enabled extensions need for one camera.
+
+    Args:
+        location: Main detection location identifier.
+
+    Returns:
+        list[str]: Linked camera IDs.
+    """
+    context = get_app_context()
+    manager = context.get('extension_manager')
+    if manager is None or not hasattr(manager, 'linked_frame_cameras'):
+        return []
+    try:
+        return list(manager.linked_frame_cameras(location))
+    except Exception as exc:
+        Logger().warning(f"Could not resolve linked frame cameras for {location}: {exc}")
+        return []
+
+
+def _ensure_linked_counters(location: str, visited: set[str]) -> None:
+    """
+    Start counter threads for cameras linked to an extension's main camera.
+
+    Args:
+        location: Main detection location identifier.
+        visited: Locations already started in this traversal.
+
+    Returns:
+        None
+    """
+    context = get_app_context()
+    locations = context.get('locations') or []
+    for linked_location in _linked_frame_cameras(location):
+        if (
+                linked_location in visited
+                or linked_location == location
+                or linked_location not in locations
+        ):
+            continue
+        visited.add(linked_location)
+        try:
+            ensure_counter_running(linked_location, _linked_visited=visited)
+        except Exception as exc:
+            Logger().warning(
+                f"Linked camera '{linked_location}' could not be started for {location}: {exc}"
+            )
+
+
 def init_object_detector(location: str):
     """
     Initialize an object detector for a specific location.
@@ -209,7 +259,32 @@ def _schedule_counter_preview_capture(location: str) -> None:
     ).start()
 
 
-def ensure_counter_running(location: str) -> dict:
+def ensure_linked_counters_for_running() -> None:
+    """
+    Start linked frame-source counters for every currently running counter.
+
+    Called after extension settings change so a newly selected fallback camera
+    begins publishing frames without waiting for the main counter to restart.
+
+    Returns:
+        None
+    """
+    context = get_app_context()
+    thread_manager = context.get('thread_manager')
+    if thread_manager is None:
+        return
+    object_counters = context.get('object_counters') or {}
+    running = [
+        str(location)
+        for location in (context.get('locations') or [])
+        if location in object_counters and thread_manager.has_thread(str(location))
+    ]
+    visited = set(running)
+    for location in running:
+        _ensure_linked_counters(location, visited)
+
+
+def ensure_counter_running(location: str, *, _linked_visited: set[str] | None = None) -> dict:
     """
     Initialize ObjectCounter and start its thread when not already running.
 
@@ -217,6 +292,7 @@ def ensure_counter_running(location: str) -> dict:
 
     Args:
         location: Detection location identifier.
+        _linked_visited: Internal set of locations already visited for linked counters.
 
     Returns:
         dict: Keys started_new (bool), preview_ts (int | None).
@@ -236,6 +312,10 @@ def ensure_counter_running(location: str) -> dict:
     preview_ts = None
     if started_new:
         _schedule_counter_preview_capture(location)
+
+    visited = set(_linked_visited) if _linked_visited else set()
+    visited.add(location)
+    _ensure_linked_counters(location, visited)
 
     return {'started_new': started_new, 'preview_ts': preview_ts}
 
@@ -360,6 +440,10 @@ def start_counters_for_locations(locations_list: list[str]) -> None:
         init_object_detector(location)
         if location in object_counters:
             thread_manager.start_thread(location, object_counters[location].run_frames)
+
+    visited = set(locations_list)
+    for location in locations_list:
+        _ensure_linked_counters(location, visited)
 
 
 def counter_status(location: str) -> str:

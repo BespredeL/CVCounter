@@ -351,6 +351,8 @@ def counter_settings_save(location: str = None):
         ]
         if extension_warnings:
             Logger().warning("Extension lifecycle sync warning: " + "; ".join(extension_warnings))
+        from system.services.counter_runtime import ensure_linked_counters_for_running
+        ensure_linked_counters_for_running()
 
     counter = object_counters.get(location)
     if counter is not None:

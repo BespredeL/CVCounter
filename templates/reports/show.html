@@ -277,7 +277,7 @@
 
         <div class="row g-4">
             <!-- Left Column: Class Distribution & Timeline -->
-            <div class="col-12 col-lg-7">
+            <div class="col-12 col-lg-6">
                 <!-- Class Distribution Card -->
                 {% set class_counts = json.loads(counter.class_counts) if counter.class_counts else [] %}
                 {% if class_counts %}
@@ -386,7 +386,7 @@
             </div>
 
             <!-- Right Column: Timeline & Custom Secondary Fields -->
-            <div class="col-12 col-lg-5">
+            <div class="col-12 col-lg-6">
                 <!-- Timeline & Session Details Card -->
                 <div class="cv-card p-3 p-md-4 mb-4 shadow-sm">
                     <h5 class="fw-semibold mb-3 d-flex align-items-center gap-2">

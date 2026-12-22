@@ -272,6 +272,60 @@ class ExtensionManager:
         return result
 
     @staticmethod
+    def _camera_reference_keys(descriptor: ExtensionDescriptor) -> list[str]:
+        """
+        Return camera-scoped settings keys that reference another camera.
+
+        Args:
+            descriptor: The extension descriptor.
+
+        Returns:
+            A list of field keys with the camera reference type.
+        """
+        schema = descriptor.manifest.settings_schema
+        fields = schema.get("fields", []) if isinstance(schema, Mapping) else []
+        if not isinstance(fields, list):
+            return []
+        keys: list[str] = []
+        for field in fields:
+            if not isinstance(field, Mapping):
+                continue
+            if field.get("type") != "camera" or field.get("scope") != "camera":
+                continue
+            key = field.get("key")
+            if isinstance(key, str) and key:
+                keys.append(key)
+        return keys
+
+    def linked_frame_cameras(self, camera_id: str) -> list[str]:
+        """
+        Return additional cameras whose frames enabled extensions need for one camera.
+
+        Args:
+            camera_id: The main camera ID.
+
+        Returns:
+            Sorted list of referenced camera IDs.
+        """
+        camera_key = str(camera_id)
+        result: set[str] = set()
+        for extension_id, descriptor in sorted(self._extensions.items()):
+            if not self.is_enabled(extension_id):
+                continue
+            keys = self._camera_reference_keys(descriptor)
+            if not keys:
+                continue
+            _, camera_settings = self.settings_registry.runtime_settings(extension_id, self._config)
+            current = camera_settings.get(camera_key)
+            if not isinstance(current, Mapping) or not current.get("enabled", False):
+                continue
+            for key in keys:
+                target = str(current.get(key) or "").strip()
+                if target and target != camera_key and target in camera_settings:
+                    result.add(target)
+        return sorted(result)
+
+    @staticmethod
     def _counter_field_template(descriptor: ExtensionDescriptor, template: Any) -> str | None:
         """
         Resolve a safe extension-owned counter field template.
@@ -459,10 +513,21 @@ class ExtensionManager:
                     for camera_id, values in camera_settings.items()
                     if values.get("enabled", False)
                 }
+                referenced_cameras: set[str] = set()
+                camera_reference_keys = self._camera_reference_keys(descriptor)
+                for enabled_camera_id in enabled_cameras:
+                    values = camera_settings.get(enabled_camera_id, {})
+                    if not isinstance(values, Mapping):
+                        continue
+                    for key in camera_reference_keys:
+                        target = str(values.get(key) or "").strip()
+                        if target and target != enabled_camera_id and target in camera_settings:
+                            referenced_cameras.add(target)
+                subscribed_cameras = enabled_cameras | referenced_cameras
                 cameras = (
-                    [str(camera_id) for camera_id in cameras if str(camera_id) in enabled_cameras]
+                    [str(camera_id) for camera_id in cameras if str(camera_id) in subscribed_cameras]
                     if cameras is not None
-                    else sorted(enabled_cameras)
+                    else sorted(subscribed_cameras)
                 )
 
             frame_queue = self.frame_broker.subscribe(

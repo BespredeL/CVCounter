@@ -62,9 +62,10 @@ The ID is 2–48 characters, starts with a lowercase Latin letter, and continues
 | `range` | Slider | Number |
 | `checkbox` | Toggle | Boolean |
 | `select` | Dropdown | One of the `options` strings |
+| `camera` | Text input with camera suggestions | A configured camera ID, custom source string, or empty string |
 | `zone` | Polygon editor | Normalized zone coordinates |
 
-A `select` requires a non-empty string array `options`. The numeric types accept numeric `min`, `max`, and `step`; `step` must be positive and `min` cannot exceed `max`.
+A `select` requires a non-empty string array `options`. A camera-scoped `camera` field renders a text input with a datalist of configured camera IDs (excluding the owning camera), so it accepts either one of those IDs or a free-form external source. When the value matches another configured camera ID, that camera is added to the frame subscription and linked frame source; other values are passed to the extension as-is. The numeric types accept numeric `min`, `max`, and `step`; `step` must be positive and `min` cannot exceed `max`.
 
 ## 📌 Field properties
 

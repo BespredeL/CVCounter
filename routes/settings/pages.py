@@ -117,6 +117,8 @@ def settings_save():
             details = "; ".join(f"{extension_id}: {message}" for extension_id, message in extension_errors.items())
             Logger().warning(f"Extension lifecycle sync warning: {details}")
             flash(translate('Some extensions could not be started or stopped: {details}', details=details), 'warning')
+        from system.services.counter_runtime import ensure_linked_counters_for_running
+        ensure_linked_counters_for_running()
 
     # Re-apply telemetry settings after save
     get_telemetry().configure(config, runtime_context=context)
