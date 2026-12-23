@@ -11,6 +11,10 @@ import re
 from collections.abc import Mapping
 from typing import Any
 from system.extensions.registry import ExtensionDescriptor
+from system.extensions.runtime.schema import (
+    build_camera_enabled_field,
+    build_extension_runtime_fields,
+)
 from system.utils.recognition_zone import ZoneValidationError, parse_normalized_zone
 
 _KEY_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
@@ -80,16 +84,6 @@ class ExtensionSettingsRegistry:
                 self._extensions[extension_id] = normalized
             except Exception as exc:
                 self.settings_errors[extension_id] = str(exc)
-
-    @staticmethod
-    def frame_field_type(key: str) -> str | None:
-        """Return the coerced type for built-in ``extensions.<id>.frames.<key>`` fields."""
-        return {
-            "workers_mode": "select",
-            "workers": "integer",
-            "queue_size": "integer",
-            "max_fps": "number",
-        }.get(str(key))
 
     def field_type(self, extension_id: str, key: str, scope: str) -> str | None:
         """
@@ -483,6 +477,7 @@ class ExtensionSettingsRegistry:
         camera_fields: list[dict[str, Any]] = []
         camera_default_fields: list[dict[str, Any]] = []
         tabs: list[dict[str, Any]] = []
+        extensions: list[dict[str, Any]] = []
         extension_configs = self._mapping(config.get("extensions", {}))
         camera_extensions = self._mapping(self._mapping(camera_config).get("extensions", {}))
         default_extensions = self._mapping(self._mapping(config.get("detection_default", {})).get("extensions", {}))
@@ -493,6 +488,7 @@ class ExtensionSettingsRegistry:
             extension_values = self._mapping(extension_config.get("settings", {}))
             camera_values = self._mapping(camera_extensions.get(extension_id, {}))
             default_values = self._mapping(default_extensions.get(extension_id, {}))
+            general_fields: list[dict[str, Any]] = []
 
             for field in declaration["fields"]:
                 if field["scope"] == "extension":
@@ -503,7 +499,10 @@ class ExtensionSettingsRegistry:
                         camera_options=camera_options
                     )
                     if field["tab"] in _BUILTIN_TABS:
-                        global_fields.setdefault(field["tab"], []).append(rendered)
+                        if field["tab"] == "general":
+                            general_fields.append(rendered)
+                        else:
+                            global_fields.setdefault(field["tab"], []).append(rendered)
                 elif field["scope"] == "camera":
                     name = f"detections-{camera_id}-extensions-{extension_id}-{field['key']}" if camera_id else ""
                     camera_fields.append(
@@ -528,6 +527,7 @@ class ExtensionSettingsRegistry:
                         )
                     )
 
+            extension_tabs: list[dict[str, Any]] = []
             for tab in declaration["tabs"]:
                 tab_fields = [
                     self._render_field(
@@ -539,119 +539,27 @@ class ExtensionSettingsRegistry:
                     for field in declaration["fields"]
                     if field["scope"] == "extension" and field["tab"] == tab["id"]
                 ]
-                tabs.append({**tab, "extension_id": extension_id, "fields": tab_fields})
+                extension_tabs.append({**tab, "fields": tab_fields})
+                tabs.append({**tab, "extension_id": extension_id, "fields": list(tab_fields)})
 
-            enabled_field = {
-                "key": "enabled",
-                "label": "Enable extension",
-                "type": "checkbox",
-                "scope": "extension",
-                "tab": declaration["tabs"][0]["id"] if declaration["tabs"] else "general",
-                "group": "",
-                "help": "Turns the extension on and starts its worker immediately. Turning it off stops the worker without restarting the application.",
-                "default": False,
-                "required": False,
-                "options": [],
-                "extension_id": extension_id,
-                "name": f"extensions-{extension_id}-enabled",
-                "value": bool(extension_config.get("enabled", False)),
-            }
-            runtime_fields: list[dict[str, Any]] = [enabled_field]
-            frame_capabilities = {"frame_consumer", "video_processor", "detection", "recognition"}
-            if frame_capabilities.intersection(declaration.get("capabilities", ())):
-                frame_cfg = self._mapping(extension_config.get("frames", {}))
-                manifest_workers = declaration.get("workers", "single")
-                if isinstance(manifest_workers, int):
-                    default_mode = "fixed"
-                    default_workers = manifest_workers
-                elif manifest_workers == "per_camera":
-                    default_mode = "per_camera"
-                    default_workers = 1
-                else:
-                    default_mode = "single"
-                    default_workers = 1
-                raw_mode = frame_cfg.get("workers_mode")
-                if raw_mode not in {"single", "per_camera", "fixed"}:
-                    if isinstance(frame_cfg.get("workers"), int) and frame_cfg.get("workers") > 1:
-                        raw_mode = "fixed"
-                    else:
-                        raw_mode = default_mode
-                tab_id = declaration["tabs"][0]["id"] if declaration["tabs"] else "general"
-                runtime_fields.extend([
-                    {
-                        "key": "frames_workers_mode",
-                        "label": "Worker scaling mode",
-                        "type": "select",
-                        "scope": "extension",
-                        "tab": tab_id,
-                        "group": "Performance",
-                        "help": "single = one shared worker; per_camera = one worker per enabled camera; fixed = custom worker count.",
-                        "default": default_mode,
-                        "required": False,
-                        "options": ["single", "per_camera", "fixed"],
-                        "extension_id": extension_id,
-                        "name": f"extensions-{extension_id}-frames-workers_mode",
-                        "value": raw_mode,
-                    },
-                    {
-                        "key": "frames_workers",
-                        "label": "Worker count (fixed mode)",
-                        "type": "integer",
-                        "scope": "extension",
-                        "tab": tab_id,
-                        "group": "",
-                        "help": "Number of workers when scaling mode is set to 'fixed' (capped at the number of enabled cameras).",
-                        "default": default_workers,
-                        "required": False,
-                        "options": [],
-                        "min": 1,
-                        "max": 16,
-                        "step": 1,
-                        "extension_id": extension_id,
-                        "name": f"extensions-{extension_id}-frames-workers",
-                        "value": frame_cfg.get("workers", default_workers),
-                    },
-                    {
-                        "key": "frames_queue_size",
-                        "label": "Frame queue size",
-                        "type": "integer",
-                        "scope": "extension",
-                        "tab": tab_id,
-                        "group": "",
-                        "help": "Maximum buffered frame descriptors per worker queue.",
-                        "default": 2,
-                        "required": False,
-                        "options": [],
-                        "min": 1,
-                        "max": 64,
-                        "step": 1,
-                        "extension_id": extension_id,
-                        "name": f"extensions-{extension_id}-frames-queue_size",
-                        "value": frame_cfg.get("queue_size", 2),
-                    },
-                    {
-                        "key": "frames_max_fps",
-                        "label": "Total FPS limit (0 = auto)",
-                        "type": "number",
-                        "scope": "extension",
-                        "tab": tab_id,
-                        "group": "",
-                        "help": "Global FPS ceiling across all cameras for this extension. 0 uses each camera's process_fps automatically.",
-                        "default": 0,
-                        "required": False,
-                        "options": [],
-                        "min": 0,
-                        "max": 120,
-                        "step": 1,
-                        "extension_id": extension_id,
-                        "name": f"extensions-{extension_id}-frames-max_fps",
-                        "value": frame_cfg.get("max_fps", 0),
-                    },
-                ])
+            tab_id = declaration["tabs"][0]["id"] if declaration["tabs"] else "general"
+            runtime_fields = build_extension_runtime_fields(
+                extension_id,
+                capabilities=declaration.get("capabilities", ()),
+                manifest_workers=declaration.get("workers", "single"),
+                extension_config=extension_config,
+                tab_id=tab_id,
+            )
             if declaration["tabs"]:
+                # Keep the legacy flat tab list complete for API consumers.
                 tabs[-len(declaration["tabs"])]["fields"][0:0] = runtime_fields
-            else:
-                global_fields.setdefault("general", []).extend(runtime_fields)
+            extensions.append({
+                "id": extension_id,
+                "name": declaration.get("name", extension_id),
+                "runtime_fields": runtime_fields,
+                "general_fields": general_fields,
+                "tabs": extension_tabs,
+            })
 
         camera_fields_by_id = self._build_camera_extension_cards(
             self._mapping(config.get("detections", {})),
@@ -661,6 +569,7 @@ class ExtensionSettingsRegistry:
         return {
             "global_fields": global_fields,
             "tabs": tabs,
+            "extensions": extensions,
             "camera_fields": camera_fields,
             "camera_default_fields": camera_default_fields,
             "camera_fields_by_id": camera_fields_by_id,
@@ -711,20 +620,13 @@ class ExtensionSettingsRegistry:
                     ),
                     False,
                 )
-                enabled_field = {
-                    "key": "enabled",
-                    "label": "Enable extension for this camera",
-                    "type": "checkbox",
-                    "scope": "camera",
-                    "group": "",
-                    "help": "",
-                    "options": [],
-                    "extension_id": extension_id,
-                    "name": f"detections-{camera_id_str}-extensions-{extension_id}-enabled",
-                    "value": bool(
+                enabled_field = build_camera_enabled_field(
+                    extension_id,
+                    camera_id_str,
+                    value=bool(
                         extension_values.get("enabled", default_values.get("enabled", camera_enabled_default))
                     ),
-                }
+                )
                 extension_fields = [enabled_field, *camera_fields_for_extension]
                 extension_cards.append({
                     "extension_id": extension_id,

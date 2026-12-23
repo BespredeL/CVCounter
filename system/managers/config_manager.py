@@ -16,6 +16,7 @@ import threading
 from typing import Any, Dict, Optional, Union
 
 from system.detection.registry import get_supported_architectures
+from system.extensions.runtime.schema import frame_field_type
 from system.utils.config_validator import validate_config
 from system.utils.exception_handler import ConfigError, ConfigNotFoundError, InvalidConfigError
 from system.utils.paths import project_root_from_config_path, resolve_project_path, set_project_root, \
@@ -404,7 +405,7 @@ class ConfigManager:
                                 keys[1], keys[3], 'extension'
                             )
                         elif keys[0] == 'extensions' and keys[2] == 'frames':
-                            extension_field_type = extension_manager.settings_registry.frame_field_type(keys[3])
+                            extension_field_type = frame_field_type(keys[3])
                         elif keys[0] == 'detections' and len(keys) >= 5 and keys[2] == 'extensions':
                             extension_field_type = extension_manager.settings_registry.field_type(
                                 keys[3], keys[4], 'camera'

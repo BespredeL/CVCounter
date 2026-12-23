@@ -48,7 +48,8 @@ CVCounter remains responsible for camera connections, video streams, counting, a
 | ExtensionSupervisor | Starts and supervises workers. |
 | FrameBroker | Delivers frames asynchronously through bounded queues. |
 | EventBus | Keeps recent in-memory events and exposes them to consumers. |
-| ExtensionSettingsRegistry | Validates settings declarations and prepares UI fields. |
+| ExtensionSettingsRegistry | Validates settings declarations from manifests and prepares UI fields. |
+| Runtime settings schema | Builds host-owned runtime fields (enable toggle, worker scaling, queue size, FPS limit) for every extension. |
 
 ## 🧩 2. Where to put an extension
 

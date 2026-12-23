@@ -1,12 +1,13 @@
 {# Restricted declarative extension settings renderer. No plugin HTML is evaluated. #}
 <div class="cv-extension-settings-grid">
+    {% set group_state = namespace(current='') %}
     {% for field in fields %}
+        {% if field.group and field.group != group_state.current %}
+            <div class="cv-extension-setting__group">{{ translations.get('extension.' ~ field.extension_id ~ '.' ~ field.group, trans(field.group)) }}</div>
+        {% endif %}
+        {% set group_state.current = field.group %}
         <div class="cv-form-field cv-extension-setting {% if field.type == 'checkbox' %}cv-extension-setting--toggle{% endif %}"
              data-extension-setting="{{ field.extension_id }}.{{ field.key }}">
-            {% if field.group %}
-                <div class="cv-extension-setting__group">{{ translations.get('extension.' ~ field.extension_id ~ '.' ~ field.group, trans(field.group)) }}</div>
-            {% endif %}
-
             {% if field.type == 'checkbox' %}
                 <span class="cv-form-label">{{ translations.get('extension.' ~ field.extension_id ~ '.' ~ field.label, trans(field.label)) }}</span>
                 <div class="cv-form-toggle" role="group"

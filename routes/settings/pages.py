@@ -46,7 +46,7 @@ def settings() -> str:
         available_models=available_models,
         allow_web_control=config.get('server.allow_web_control', True),
         install_id=get_telemetry().install_id,
-        extension_settings=(context.get('extension_manager').get_settings_ui(raw_config) if context.get('extension_manager') else {"global_fields": {}, "tabs": [], "camera_fields": [], "camera_default_fields": [], "camera_fields_by_id": {}}),
+        extension_settings=(context.get('extension_manager').get_settings_ui(raw_config) if context.get('extension_manager') else {"global_fields": {}, "tabs": [], "extensions": [], "camera_fields": [], "camera_default_fields": [], "camera_fields_by_id": {}}),
     )
 
 

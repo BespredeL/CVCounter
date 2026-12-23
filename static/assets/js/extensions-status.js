@@ -218,7 +218,7 @@
 
     function renderDetails(extension) {
         const description = extension.description
-            ? `<p class="small text-body-secondary mb-2">${escapeHtml(extension.description)}</p>`
+            ? `<p class="small text-body-secondary mb-2">${escapeHtml(translate(extension.description))}</p>`
             : '';
         const author = extension.author
             ? `<span class="ext-meta-item">${escapeHtml(translate('Author'))}: <strong>${escapeHtml(extension.author)}</strong></span>`
@@ -583,7 +583,7 @@
 
     async function fetchExtensionStatus(extensionId, statusUrl) {
         const prev = statusCache.get(extensionId) || {};
-        statusCache.set(extensionId, { ...prev, loading: true, error: null });
+        statusCache.set(extensionId, {...prev, loading: true, error: null});
         rerenderPanel(extensionId);
 
         try {
@@ -813,7 +813,9 @@
             await navigator.clipboard.writeText(text);
             const original = button.innerHTML;
             button.innerHTML = `${ICONS.check}<span>${escapeHtml(translate('Copied'))}</span>`;
-            window.setTimeout(() => { button.innerHTML = original; }, 1400);
+            window.setTimeout(() => {
+                button.innerHTML = original;
+            }, 1400);
         } catch (error) {
             console.error('[Extensions Monitor] Copy failed', error);
         }

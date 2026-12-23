@@ -345,6 +345,257 @@
             }
         });
 
+        // Extension hub: collapsible extension cards and runtime start/stop controls
+        var extensionStatusMeta = {
+            running: { label: 'Running', badge: 'bg-success-subtle text-success-emphasis border-success-subtle' },
+            stopped: { label: 'Stopped', badge: 'bg-secondary-subtle text-secondary-emphasis border-secondary-subtle' },
+            disabled: { label: 'Disabled', badge: 'bg-secondary-subtle text-secondary-emphasis border-secondary-subtle' },
+            discovered: { label: 'Discovered', badge: 'bg-info-subtle text-info-emphasis border-info-subtle' },
+            starting: { label: 'Starting', badge: 'bg-warning-subtle text-warning-emphasis border-warning-subtle' },
+            stopping: { label: 'Stopping', badge: 'bg-warning-subtle text-warning-emphasis border-warning-subtle' },
+            failed: { label: 'Failed', badge: 'bg-danger-subtle text-danger-emphasis border-danger-subtle' }
+        };
+        var extensionControlIcons = {
+            start: '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"/></svg>',
+            stop: '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="M5 6.5A1.5 1.5 0 0 1 6.5 5h3A1.5 1.5 0 0 1 11 6.5v3A1.5 1.5 0 0 1 9.5 11h-3A1.5 1.5 0 0 1 5 9.5z"/></svg>'
+        };
+        var extensionRefreshTimers = {};
+
+        function extensionStatusInfo(status) {
+            return extensionStatusMeta[status] || extensionStatusMeta.discovered;
+        }
+
+        function syncExtensionCollapseState(collapseEl, expanded) {
+            var card = collapseEl.closest('.cv-extension-hub-card');
+            if (!card) return;
+            var header = card.querySelector('.cv-extension-hub-card__header');
+            var toggle = card.querySelector('[data-extension-collapse-toggle]');
+            if (header) {
+                header.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+                header.classList.toggle('collapsed', !expanded);
+            }
+            if (toggle) {
+                toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+            }
+        }
+
+        function toggleExtensionCollapse(header) {
+            var targetSelector = header.getAttribute('data-bs-target');
+            var collapseEl = targetSelector ? document.querySelector(targetSelector) : null;
+            if (collapseEl && window.bootstrap && window.bootstrap.Collapse) {
+                window.bootstrap.Collapse.getOrCreateInstance(collapseEl, { toggle: false }).toggle();
+            }
+        }
+
+        document.addEventListener('click', function (e) {
+            var toggleBtn = e.target.closest('[data-extension-collapse-toggle]');
+            if (toggleBtn) {
+                var card = toggleBtn.closest('.cv-extension-hub-card');
+                var header = card ? card.querySelector('.cv-extension-hub-card__header') : null;
+                if (header) toggleExtensionCollapse(header);
+                return;
+            }
+            var extHeader = e.target.closest('.cv-extension-hub-card__header');
+            if (!extHeader) return;
+            if (e.target.closest('button, a, input, select, textarea, label')) return;
+            toggleExtensionCollapse(extHeader);
+        });
+
+        document.addEventListener('show.bs.collapse', function (e) {
+            if (e.target.classList.contains('cv-extension-hub-card__collapse')) {
+                syncExtensionCollapseState(e.target, true);
+            }
+        });
+        document.addEventListener('hide.bs.collapse', function (e) {
+            if (e.target.classList.contains('cv-extension-hub-card__collapse')) {
+                syncExtensionCollapseState(e.target, false);
+            }
+        });
+
+        function renderExtensionActionButton(button, extension) {
+            var status = extension.status || 'discovered';
+            var enabled = !!extension.enabled;
+            var busy = status === 'starting' || status === 'stopping';
+            var running = status === 'running' || status === 'starting';
+            var action = running ? 'stop' : 'start';
+            var disabled = running ? busy : (!enabled || busy);
+            var title = '';
+            if (!enabled) title = t('Enable extension to start');
+            else if (busy) title = t(extensionStatusInfo(status).label);
+            else title = t(running ? 'Stop extension' : 'Start extension');
+
+            button.setAttribute('data-settings-extension-action', action);
+            button.disabled = disabled;
+            button.title = title;
+            button.className = 'btn btn-sm d-inline-flex align-items-center gap-1 py-1 px-2 ' +
+                (running ? 'btn-outline-danger' : 'btn-success');
+            button.innerHTML = extensionControlIcons[action] +
+                '<span>' + escapeHtml(t(action === 'stop' ? 'Stop' : 'Start')) + '</span>';
+        }
+
+        function applyExtensionRuntimeState(card, extension) {
+            if (!card || !extension) return;
+            var status = extension.status || 'discovered';
+            var info = extensionStatusInfo(status);
+            card.setAttribute('data-extension-status', status);
+            card.setAttribute('data-extension-enabled', extension.enabled ? '1' : '0');
+            var badgeHost = card.querySelector('[data-settings-extension-status]');
+            if (badgeHost) {
+                badgeHost.innerHTML = '<span class="badge border d-inline-flex align-items-center gap-1 ' +
+                    info.badge + '">' + escapeHtml(t(info.label)) + '</span>';
+            }
+            var actionBtn = card.querySelector('[data-settings-extension-action]');
+            if (actionBtn) renderExtensionActionButton(actionBtn, extension);
+        }
+
+        function restoreExtensionActionButton(card) {
+            if (!card) return;
+            var actionBtn = card.querySelector('[data-settings-extension-action]');
+            if (!actionBtn) return;
+            renderExtensionActionButton(actionBtn, {
+                enabled: card.getAttribute('data-extension-enabled') === '1',
+                status: card.getAttribute('data-extension-status') || 'discovered'
+            });
+        }
+
+        function scheduleExtensionStatusRefresh(extensionId, attempt) {
+            if (extensionRefreshTimers[extensionId]) {
+                window.clearTimeout(extensionRefreshTimers[extensionId]);
+                delete extensionRefreshTimers[extensionId];
+            }
+            if (attempt > 10) return;
+            extensionRefreshTimers[extensionId] = window.setTimeout(function () {
+                delete extensionRefreshTimers[extensionId];
+                refreshExtensionCardStatus(extensionId, attempt);
+            }, 1500);
+        }
+
+        async function refreshExtensionCardStatus(extensionId, attempt) {
+            var cards = document.querySelectorAll('.cv-extension-hub-card');
+            var card = null;
+            for (var i = 0; i < cards.length; i++) {
+                if (cards[i].getAttribute('data-extension-id') === extensionId) {
+                    card = cards[i];
+                    break;
+                }
+            }
+            if (!card) return;
+
+            try {
+                var response = await fetch('/settings/api/extensions/status', {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    cache: 'no-store',
+                    credentials: 'same-origin'
+                });
+                if (!response.ok) {
+                    restoreExtensionActionButton(card);
+                    return;
+                }
+                var result = await response.json();
+                if (!result.success || !result.data || !Array.isArray(result.data.extensions)) {
+                    restoreExtensionActionButton(card);
+                    return;
+                }
+                var extension = null;
+                for (var j = 0; j < result.data.extensions.length; j++) {
+                    if (result.data.extensions[j].id === extensionId) {
+                        extension = result.data.extensions[j];
+                        break;
+                    }
+                }
+                if (!extension) {
+                    restoreExtensionActionButton(card);
+                    return;
+                }
+                applyExtensionRuntimeState(card, extension);
+                var status = extension.status || 'discovered';
+                if (status === 'starting' || status === 'stopping') {
+                    scheduleExtensionStatusRefresh(extensionId, (attempt || 0) + 1);
+                }
+            } catch (error) {
+                console.warn('[Extensions Settings] Failed to refresh extension status', error);
+                restoreExtensionActionButton(card);
+            }
+        }
+
+        function extensionActionCopy(action, name) {
+            if (action === 'stop') {
+                return {
+                    title: t('Stop extension'),
+                    message: t('Stop {name}? Counting continues. This extension stops processing until you start it again.', { name: name }),
+                    confirmText: t('Stop'),
+                    tone: 'danger'
+                };
+            }
+            return {
+                title: t('Start extension'),
+                message: t('Start {name}? Its worker will run until you stop it or turn the extension off.', { name: name }),
+                confirmText: t('Start'),
+                tone: 'primary'
+            };
+        }
+
+        document.addEventListener('click', async function (e) {
+            var btn = e.target.closest('[data-settings-extension-action]');
+            if (!btn) return;
+            e.preventDefault();
+            var card = btn.closest('.cv-extension-hub-card');
+            if (!card) return;
+            var extensionId = btn.getAttribute('data-extension-id') || card.getAttribute('data-extension-id');
+            var action = btn.getAttribute('data-settings-extension-action');
+            if (!extensionId || !action || btn.disabled) return;
+
+            var titleEl = card.querySelector('.cv-extension-hub-card__title');
+            var name = titleEl ? titleEl.textContent.trim() : extensionId;
+            var copy = extensionActionCopy(action, name);
+            var confirmed = typeof window.appConfirm === 'function'
+                ? await window.appConfirm(copy)
+                : window.confirm(copy.message);
+            if (!confirmed) return;
+
+            btn.disabled = true;
+            try {
+                var response = await fetch('/settings/api/extensions/' + encodeURIComponent(extensionId) + '/' + action, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: '{}',
+                    credentials: 'same-origin'
+                });
+                var result = await response.json().catch(function () { return {}; });
+                if (!response.ok || result.success === false) {
+                    var message = (result.error && result.error.message) || result.error || result.message || t('Extension action failed.');
+                    throw new Error(message);
+                }
+                if (typeof window.showToast === 'function') {
+                    window.showToast(t(action === 'stop' ? 'Extension stopped' : 'Extension started'), 'success');
+                }
+                if (card) {
+                    card.setAttribute('data-extension-status', action === 'stop' ? 'stopped' : 'starting');
+                }
+                refreshExtensionCardStatus(extensionId, 0);
+            } catch (error) {
+                console.error('[Extensions Settings]', error);
+                var errorMessage = (error && error.message) || t('Extension action failed.');
+                if (typeof window.showToast === 'function') {
+                    window.showToast(errorMessage, 'danger');
+                } else if (typeof window.appAlert === 'function') {
+                    window.appAlert(errorMessage, { title: t('Error'), tone: 'danger' });
+                } else {
+                    window.alert(errorMessage);
+                }
+                restoreExtensionActionButton(card);
+                refreshExtensionCardStatus(extensionId, 0);
+            }
+        });
+
         // Add new camera handler
         var formAddCamera = document.getElementById('form-add-camera');
         var modalAddCameraEl = document.getElementById('addCameraModal');
@@ -926,6 +1177,14 @@
                             var collapseEl = parentCameraCard.querySelector('.cv-camera-card__collapse');
                             if (collapseEl) {
                                 bootstrap.Collapse.getOrCreateInstance(collapseEl, {toggle: false}).show();
+                            }
+                        }
+                        // Auto expand extension card if matched inside
+                        var parentExtensionCard = el.closest('.cv-extension-hub-card');
+                        if (parentExtensionCard) {
+                            var extCollapseEl = parentExtensionCard.querySelector('.cv-extension-hub-card__collapse');
+                            if (extCollapseEl) {
+                                bootstrap.Collapse.getOrCreateInstance(extCollapseEl, {toggle: false}).show();
                             }
                         }
                     }

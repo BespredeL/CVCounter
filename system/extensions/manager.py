@@ -127,7 +127,57 @@ class ExtensionManager:
         Returns:
             A dictionary of settings UI data.
         """
-        return self.settings_registry.ui_data(config, camera_id=camera_id, camera_config=camera_config)
+        ui_data = self.settings_registry.ui_data(
+            config, camera_id=camera_id, camera_config=camera_config
+        )
+        extension_cards = ui_data.setdefault("extensions", [])
+        runtime_by_id = {item.get("id"): item for item in self.list_extensions()}
+        metadata_keys = (
+            "name",
+            "version",
+            "author",
+            "description",
+            "capabilities",
+            "execution",
+            "frame_delivery",
+            "workers",
+            "active_workers",
+            "enabled",
+            "status",
+            "error",
+            "settings_error",
+            "route_error",
+        )
+        listed_ids: set[str] = set()
+        for card in extension_cards:
+            extension_id = card.get("id")
+            listed_ids.add(extension_id)
+            runtime = runtime_by_id.get(extension_id)
+            if not runtime:
+                card.setdefault("enabled", False)
+                card.setdefault("status", "disabled")
+                continue
+            for key in metadata_keys:
+                if key in runtime:
+                    card[key] = runtime[key]
+            card["enabled"] = bool(runtime.get("enabled", False))
+        # Keep extensions with invalid settings declarations visible in the hub
+        # even though they have no renderable fields.
+        for extension_id, runtime in runtime_by_id.items():
+            if extension_id in listed_ids:
+                continue
+            card = {
+                "id": extension_id,
+                "name": runtime.get("name") or str(extension_id),
+                "runtime_fields": [],
+                "general_fields": [],
+                "tabs": [],
+            }
+            for key in metadata_keys:
+                if key in runtime:
+                    card[key] = runtime[key]
+            extension_cards.append(card)
+        return ui_data
 
     def frontend_assets(self) -> list[dict[str, Any]]:
         """

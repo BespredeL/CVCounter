@@ -80,6 +80,11 @@
             <path d="M0 8a4 4 0 0 1 7.465-2H14a.5.5 0 0 1 .354.146l1.5 1.5a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0L13 9.207l-.646.647a.5.5 0 0 1-.708 0L11 9.207l-.646.647a.5.5 0 0 1-.708 0L9 9.207l-.646.647A.5.5 0 0 1 8 10h-.535A4 4 0 0 1 0 8m4-3a3 3 0 1 0 2.712 4.285A.5.5 0 0 1 7.163 9h.63l.853-.854a.5.5 0 0 1 .708 0l.646.647.646-.647a.5.5 0 0 1 .708 0l.646.647.793-.793-1-1H7.163a.5.5 0 0 1-.45-.285A3 3 0 0 0 4 5"/>
             <path d="M4 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/>
         </svg>
+    {% elif key == 'extensions' %}
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+             class="bi bi-puzzle-fill flex-shrink-0" viewBox="0 0 16 16">
+            <path d="M3.112 3.645A1.5 1.5 0 0 1 4.605 2H7a.5.5 0 0 1 .5.5v.382c0 .696-.497 1.182-.872 1.469a.5.5 0 0 0-.115.118l-.012.025L6.5 4.5v.003l.003.01q.005.015.036.053a.9.9 0 0 0 .27.194C7.09 4.9 7.51 5 8 5c.492 0 .912-.1 1.19-.24a.9.9 0 0 0 .271-.194.2.2 0 0 0 .036-.054l.003-.01v-.008l-.012-.025a.5.5 0 0 0-.115-.118c-.375-.287-.872-.773-.872-1.469V2.5A.5.5 0 0 1 9 2h2.395a1.5 1.5 0 0 1 1.493 1.645L12.645 6.5h.237c.195 0 .42-.147.675-.48.21-.274.528-.52.943-.52.568 0 .947.447 1.154.862C15.877 6.807 16 7.387 16 8s-.123 1.193-.346 1.638c-.207.415-.586.862-1.154.862-.415 0-.733-.246-.943-.52-.255-.333-.48-.48-.675-.48h-.237l.243 2.855A1.5 1.5 0 0 1 11.395 14H9a.5.5 0 0 1-.5-.5v-.382c0-.696.497-1.182.872-1.469a.5.5 0 0 0 .115-.118l.012-.025.001-.006v-.003l-.003-.01a.2.2 0 0 0-.036-.053.9.9 0 0 0-.27-.194C8.91 11.1 8.49 11 8 11s-.912.1-1.19.24a.9.9 0 0 0-.271.194.2.2 0 0 0-.036.054l-.003.01v.002l.001.006.012.025c.016.027.05.068.115.118.375.287.872.773.872 1.469v.382a.5.5 0 0 1-.5.5H4.605a1.5 1.5 0 0 1-1.493-1.645L3.356 9.5h-.238c-.195 0-.42.147-.675.48-.21.274-.528.52-.943.52-.568 0-.947-.447-1.154-.862C.123 9.193 0 8.613 0 8s.123-1.193.346-1.638C.553 5.947.932 5.5 1.5 5.5c.415 0 .733.246.943.52.255.333.48.48.675.48h.238z"/>
+        </svg>
     {% else %}
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
              class="bi bi-gear flex-shrink-0" viewBox="0 0 16 16">
@@ -110,8 +115,65 @@
         {{ trans('Configured camera locations, video sources and counting rules.') }}
     {% elif key == 'api' %}
         {{ trans('REST API v1 settings, programmatic access keys and role management.') }}
+    {% elif key == 'extensions' %}
+        {{ trans('Installed extensions, runtime status and extension parameters.') }}
     {% else %}
         {{ trans('Configure application parameters, hardware, detection extensions, and security.') }}
+    {% endif %}
+{% endmacro %}
+
+{% macro extension_status_badge(status) %}
+    {% set status_labels = {
+        'running': 'Running',
+        'stopped': 'Stopped',
+        'disabled': 'Disabled',
+        'discovered': 'Discovered',
+        'starting': 'Starting',
+        'stopping': 'Stopping',
+        'failed': 'Failed'
+    } %}
+    {% set status_classes = {
+        'running': 'bg-success-subtle text-success-emphasis border-success-subtle',
+        'stopped': 'bg-secondary-subtle text-secondary-emphasis border-secondary-subtle',
+        'disabled': 'bg-secondary-subtle text-secondary-emphasis border-secondary-subtle',
+        'discovered': 'bg-info-subtle text-info-emphasis border-info-subtle',
+        'starting': 'bg-warning-subtle text-warning-emphasis border-warning-subtle',
+        'stopping': 'bg-warning-subtle text-warning-emphasis border-warning-subtle',
+        'failed': 'bg-danger-subtle text-danger-emphasis border-danger-subtle'
+    } %}
+    <span class="badge border d-inline-flex align-items-center gap-1 {{ status_classes.get(status, status_classes['discovered']) }}">
+        {{ trans(status_labels.get(status, 'Discovered')) }}
+    </span>
+{% endmacro %}
+
+{% macro extension_control_button(extension) %}
+    {% if is_admin %}
+        {% set ext_status = extension.status or 'discovered' %}
+        {% set ext_enabled = extension.enabled|default(false) %}
+        {% set ext_busy = ext_status in ('starting', 'stopping') %}
+        {% set ext_running = ext_status in ('running', 'starting') %}
+        {% set ext_action = 'stop' if ext_running else 'start' %}
+        {% set ext_disabled = ext_busy if ext_running else ((not ext_enabled) or ext_busy) %}
+        <button type="button"
+                class="btn btn-sm d-inline-flex align-items-center gap-1 py-1 px-2 {% if ext_running %}btn-outline-danger{% else %}btn-success{% endif %}"
+                data-settings-extension-action="{{ ext_action }}"
+                data-extension-id="{{ extension.id }}"
+                {% if ext_disabled %}disabled{% endif %}
+                title="{% if not ext_enabled %}{{ trans('Enable extension to start') }}{% elif ext_busy %}{{ trans(ext_status|capitalize) }}{% elif ext_running %}{{ trans('Stop extension') }}{% else %}{{ trans('Start extension') }}{% endif %}">
+            {% if ext_running %}
+                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor"
+                     viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
+                    <path d="M5 6.5A1.5 1.5 0 0 1 6.5 5h3A1.5 1.5 0 0 1 11 6.5v3A1.5 1.5 0 0 1 9.5 11h-3A1.5 1.5 0 0 1 5 9.5z"/>
+                </svg>
+            {% else %}
+                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor"
+                     viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"/>
+                </svg>
+            {% endif %}
+            <span>{{ trans('Stop') if ext_running else trans('Start') }}</span>
+        </button>
     {% endif %}
 {% endmacro %}
 
@@ -135,7 +197,7 @@
                             <span class="fw-semibold text-body fs-6">{{ trans('Configuration') }}</span>
                             <span class="badge bg-secondary-subtle text-secondary-emphasis font-monospace"
                                   title="{{ trans('Configuration sections') }}">
-                                {{ _config|length }} {{ trans('sections') }}
+                                {{ (_config|length) + 1 }} {{ trans('sections') }}
                             </span>
                         </div>
                         <p class="text-body-secondary small mb-0">
@@ -178,7 +240,7 @@
                 <div class="list-group settings-layout__nav" id="pills-tab" role="tablist">
                     <div class="d-none d-md-flex align-items-center justify-content-between px-2 pb-2 mb-2 border-bottom">
                         <span class="small text-uppercase fw-bold text-body-secondary fs-2xs badge-letter-spacing">{{ trans('Sections') }}</span>
-                        <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill fs-2xs">{{ _config|length }}</span>
+                        <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill fs-2xs">{{ (_config|length) + 1 }}</span>
                     </div>
                     {% for key, value in _config.items() if key not in ('onboarding', 'extensions') %}
                         <button class="list-group-item list-group-item-action border-0 d-flex align-items-center justify-content-between gap-2 py-2 px-3 {% if loop.first %}active{% endif %}"
@@ -197,18 +259,17 @@
                             {% endif %}
                         </button>
                     {% endfor %}
-                    {% for tab in extension_settings.tabs %}
-                        <button class="list-group-item list-group-item-action border-0 d-flex align-items-center gap-2 py-2 px-3"
-                                id="pills-extension-{{ tab.extension_id }}-{{ tab.id }}-tab"
-                                data-bs-toggle="pill"
-                                data-bs-target="#pills-extension-{{ tab.extension_id }}-{{ tab.id }}"
-                                role="tab" data-section-key="extension-{{ tab.extension_id }}-{{ tab.id }}"
-                                aria-controls="pills-extension-{{ tab.extension_id }}-{{ tab.id }}"
-                                aria-selected="false">
-                            <span class="settings-nav-icon">{{ section_icon('extension') }}</span>
-                            <span class="text-truncate fw-medium">{{ translations.get('extension.' ~ tab.extension_id ~ '.' ~ tab.title, tab.title) }}</span>
-                        </button>
-                    {% endfor %}
+                    <button class="list-group-item list-group-item-action border-0 d-flex align-items-center justify-content-between gap-2 py-2 px-3"
+                            id="pills-extensions-tab" data-bs-toggle="pill" data-bs-target="#pills-extensions"
+                            role="tab"
+                            data-section-key="extensions"
+                            aria-controls="pills-extensions" aria-selected="false">
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                            <span class="settings-nav-icon">{{ section_icon('extensions') }}</span>
+                            <span class="text-truncate fw-medium">{{ trans('Extensions') }}</span>
+                        </div>
+                        <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill px-2 py-1 font-monospace fs-3xs">{{ extension_settings.extensions|length }}</span>
+                    </button>
                 </div>
             </div>
 
@@ -1064,7 +1125,7 @@ curl -X DELETE -H "X-API-Key: YOUR_KEY" {{ request.host_url }}api/v1/reports/REP
                                             {% for sub_key, sub_value in value.items() if not (key == 'detection_default' and sub_key == 'extensions') %}
                                                 {{ forms.generate_form_fields(sub_key, sub_value, key ~ '-') }}
                                             {% endfor %}
-                                            {% if extension_settings.global_fields.get(key) %}
+                                            {% if key != 'general' and extension_settings.global_fields.get(key) %}
                                                 {% set fields = extension_settings.global_fields.get(key) %}
                                                 {% include 'partials/extension_settings_fields.html' %}
                                             {% endif %}
@@ -1076,23 +1137,145 @@ curl -X DELETE -H "X-API-Key: YOUR_KEY" {{ request.host_url }}api/v1/reports/REP
                                     {% endif %}
                                 </div>
                             {% endfor %}
-                            {% for tab in extension_settings.tabs %}
-                                <div class="tab-pane fade" id="pills-extension-{{ tab.extension_id }}-{{ tab.id }}"
-                                     role="tabpanel"
-                                     aria-labelledby="pills-extension-{{ tab.extension_id }}-{{ tab.id }}-tab"
-                                     tabindex="0" data-section-key="extension-{{ tab.extension_id }}-{{ tab.id }}">
-                                    <div class="settings-pane-header pb-2 mb-3">
-                                        <h4 class="fw-bold mb-1 fs-6">{{ translations.get('extension.' ~ tab.extension_id ~ '.' ~ tab.title, tab.title) }}</h4>
-                                        {% if tab.description %}
-                                            <span class="text-body-secondary small">{{ translations.get('extension.' ~ tab.extension_id ~ '.' ~ tab.description, tab.description) }}</span>
-                                        {% endif %}
+                            <div class="tab-pane fade" id="pills-extensions" role="tabpanel"
+                                 aria-labelledby="pills-extensions-tab" tabindex="0"
+                                 data-section-key="extensions">
+                                <div class="settings-pane-header d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 mb-3">
+                                    <div class="d-flex align-items-center gap-2 min-w-0">
+                                        <span class="fs-5 text-primary">{{ section_icon('extensions') }}</span>
+                                        <div class="min-w-0">
+                                            <h4 class="fw-bold mb-0 fs-6">{{ trans('Extensions') }}</h4>
+                                            <span class="text-body-secondary small">{{ section_description('extensions') }}</span>
+                                        </div>
                                     </div>
-                                    <div class="cv-form-panel">
-                                        {% set fields = tab.fields %}
-                                        {% include 'partials/extension_settings_fields.html' %}
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <a href="{{ url_for('settings.system_info') }}#extensions-status-card"
+                                           class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 py-1 px-3 shadow-xs">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
+                                                 fill="currentColor" class="bi bi-activity" viewBox="0 0 16 16">
+                                                <path fill-rule="evenodd"
+                                                      d="M6 2a.5.5 0 0 1 .47.33L10 12.036l1.53-4.208A.5.5 0 0 1 12 7.5h3.5a.5.5 0 0 1 0 1h-3.15l-1.88 5.17a.5.5 0 0 1-.94 0L6 3.964 4.47 8.171A.5.5 0 0 1 4 8.5H.5a.5.5 0 0 1 0-1h3.15l1.88-5.17A.5.5 0 0 1 6 2"/>
+                                            </svg>
+                                            <span>{{ trans('Open diagnostics') }}</span>
+                                        </a>
                                     </div>
                                 </div>
-                            {% endfor %}
+                                <div class="cv-form-panel">
+                                    {% if extension_settings.extensions %}
+                                        <div class="cv-extension-hub">
+                                            {% for extension in extension_settings.extensions %}
+                                                <section class="cv-extension-hub-card"
+                                                         id="extension-{{ extension.id }}"
+                                                         data-extension-id="{{ extension.id }}"
+                                                         data-extension-enabled="{{ '1' if extension.enabled else '0' }}"
+                                                         data-extension-status="{{ extension.status or 'discovered' }}">
+                                                    <div class="cv-extension-hub-card__header collapsed"
+                                                         data-bs-target="#extension-{{ extension.id }}-settings"
+                                                         aria-expanded="false"
+                                                         aria-controls="extension-{{ extension.id }}-settings">
+                                                        <div class="d-flex align-items-start gap-3 min-w-0">
+                                                            <div class="min-w-0">
+                                                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                                                    <h5 class="cv-extension-hub-card__title">
+                                                                        {{ translations.get('extension.' ~ extension.id ~ '.' ~ extension.name, extension.name) }}
+                                                                    </h5>
+                                                                    {% if extension.version %}
+                                                                        <span class="badge bg-body-tertiary border text-body-secondary fw-normal">v{{ extension.version }}</span>
+                                                                    {% endif %}
+                                                                    <code class="small text-body-secondary">{{ extension.id }}</code>
+                                                                </div>
+                                                                {% if extension.description %}
+                                                                    <p class="cv-extension-hub-card__description">
+                                                                        {{ translations.get('extension.' ~ extension.id ~ '.' ~ extension.description, extension.description) }}
+                                                                    </p>
+                                                                {% endif %}
+                                                                {% if extension.author %}
+                                                                    <div class="cv-extension-hub-card__meta">
+                                                                        <span><span class="fw-semibold">{{ trans('Author') }}:</span> {{ extension.author }}</span>
+                                                                    </div>
+                                                                {% endif %}
+                                                            </div>
+                                                        </div>
+                                                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                                                            <span data-settings-extension-status="{{ extension.id }}"
+                                                                  class="d-inline-flex">
+                                                                {{ extension_status_badge(extension.status or 'discovered') }}
+                                                            </span>
+                                                            {{ extension_control_button(extension) }}
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="13"
+                                                                     height="13" fill="currentColor"
+                                                                     class="cv-extension-hub-card__chevron"
+                                                                     viewBox="0 0 16 16" aria-hidden="true">
+                                                                    <path fill-rule="evenodd"
+                                                                          d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708"/>
+                                                                </svg>
+                                                        </div>
+                                                    </div>
+                                                    <div id="extension-{{ extension.id }}-settings"
+                                                         class="collapse cv-extension-hub-card__collapse">
+                                                        <div class="cv-extension-hub-card__body">
+                                                        {% if extension.error or extension.route_error %}
+                                                            <div class="alert alert-danger py-2 px-3 mb-0 small" role="alert">
+                                                                {% if extension.error %}
+                                                                    <div>{{ extension.error }}</div>
+                                                                {% endif %}
+                                                                {% if extension.route_error and extension.route_error != extension.error %}
+                                                                    <div>{{ extension.route_error }}</div>
+                                                                {% endif %}
+                                                            </div>
+                                                        {% endif %}
+                                                        {% if extension.runtime_fields or extension.general_fields %}
+                                                            <section class="cv-extension-hub-section">
+                                                                <div class="cv-extension-hub-section__header">
+                                                                    <h6 class="cv-extension-hub-section__title">{{ trans('General') }}</h6>
+                                                                </div>
+                                                                <div class="cv-extension-hub-section__body">
+                                                                    {% if extension.runtime_fields %}
+                                                                        {% set fields = extension.runtime_fields %}
+                                                                        {% include 'partials/extension_settings_fields.html' %}
+                                                                    {% endif %}
+                                                                    {% if extension.general_fields %}
+                                                                        {% set fields = extension.general_fields %}
+                                                                        {% include 'partials/extension_settings_fields.html' %}
+                                                                    {% endif %}
+                                                                </div>
+                                                            </section>
+                                                        {% endif %}
+                                                        {% for tab in extension.tabs %}
+                                                            <section class="cv-extension-hub-section"
+                                                                     id="extension-{{ extension.id }}-{{ tab.id }}"
+                                                                     data-extension-tab="{{ tab.id }}">
+                                                                <div class="cv-extension-hub-section__header">
+                                                                    <h6 class="cv-extension-hub-section__title">
+                                                                        {{ translations.get('extension.' ~ extension.id ~ '.' ~ tab.title, tab.title) }}
+                                                                    </h6>
+                                                                    {% if tab.description %}
+                                                                        <p class="cv-extension-hub-section__description">
+                                                                            {{ translations.get('extension.' ~ extension.id ~ '.' ~ tab.description, tab.description) }}
+                                                                        </p>
+                                                                    {% endif %}
+                                                                </div>
+                                                                <div class="cv-extension-hub-section__body">
+                                                                    {% set fields = tab.fields %}
+                                                                    {% include 'partials/extension_settings_fields.html' %}
+                                                                </div>
+                                                            </section>
+                                                        {% endfor %}
+                                                        {% if not extension.error and not extension.route_error and not extension.runtime_fields and not extension.general_fields and not extension.tabs %}
+                                                            <p class="text-body-secondary small mb-0">{{ trans('This extension has no configurable settings.') }}</p>
+                                                        {% endif %}
+                                                        </div>
+                                                    </div>
+                                                </section>
+                                            {% endfor %}
+                                        </div>
+                                    {% else %}
+                                        <div class="cv-card p-4 text-center text-body-secondary border bg-body-tertiary">
+                                            <p class="mb-0">{{ trans('No extensions discovered.') }}</p>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </form>
