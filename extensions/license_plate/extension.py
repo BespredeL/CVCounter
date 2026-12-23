@@ -11,13 +11,20 @@ import queue
 import re
 import threading
 import time
+from collections import deque
 from collections.abc import Callable, Mapping
+import hashlib
 from typing import Any
 
 import numpy as np
 
 from extensions.license_plate.backends import FastALPRBackend
-from system.extensions.contracts import FramePacket, ExtensionContext
+from system.extensions.contracts import (
+    FramePacket,
+    ExtensionContext,
+    ack_frame_packet,
+    attach_frame_packet,
+)
 from system.utils.recognition_zone import (
     ZoneValidationError,
     normalized_zone_to_crop_box,
@@ -63,6 +70,7 @@ class LicensePlateExtension:
         self._clock = clock
         self._last_seen: dict[tuple[str, str], float] = {}
         self._cooldown = 2.0
+        self._max_cooldown = 2.0
         self._min_ocr_confidence = 0.0
         self._detect_every_n_frames = 1
         self._processed_frames: dict[str, int] = {}
@@ -91,8 +99,9 @@ class LicensePlateExtension:
         self.context = context
         settings = dict(context.config)
         self._cooldown = max(0.0, float(settings.get("duplicate_cooldown", 3.0)))
+        self._max_cooldown = self._cooldown
         self._min_ocr_confidence = min(1.0, max(0.0, float(settings.get("min_ocr_confidence", 0.25))))
-        self._detect_every_n_frames = max(1, min(1, int(settings.get("detect_every_n_frames", 1))))
+        self._detect_every_n_frames = max(1, min(300, int(settings.get("detect_every_n_frames", 1))))
         self._process_fps = max(1.0, min(30.0, float(settings.get("process_fps", 1))))
         self._plate_validation_pattern = str(settings.get("plate_validation_pattern") or "").strip()
         self._pattern_cache.clear()
@@ -101,10 +110,18 @@ class LicensePlateExtension:
         self._external_streams = {}
         with self._external_lock:
             self._external_latest.clear()
+
+        url_to_source_key: dict[str, str] = {}
         for camera_id, raw_values in context.camera_settings.items():
             if not isinstance(raw_values, Mapping) or not raw_values.get("enabled", False):
                 continue
             main_id = str(camera_id)
+            cam_cooldown = raw_values.get("duplicate_cooldown")
+            if cam_cooldown is not None:
+                try:
+                    self._max_cooldown = max(self._max_cooldown, float(cam_cooldown))
+                except (TypeError, ValueError):
+                    pass
             fallback = str(raw_values.get("fallback_camera") or "").strip()
             if not fallback or fallback == main_id:
                 continue
@@ -113,10 +130,30 @@ class LicensePlateExtension:
             else:
                 # Anything that is not a configured camera ID is treated as
                 # an external stream URL, file path, or device index.
-                source_key = f"{_EXTERNAL_SOURCE_PREFIX}{main_id}"
+                # Deduplicate identical stream sources so multiple cameras do
+                # not open duplicate VideoCapture readers.
+                normalized_source = fallback.strip()
+                source_key = url_to_source_key.get(normalized_source)
+                if source_key is None:
+                    digest = hashlib.sha1(normalized_source.encode("utf-8")).hexdigest()[:10]
+                    source_key = f"{_EXTERNAL_SOURCE_PREFIX}{digest}"
+                    url_to_source_key[normalized_source] = source_key
+                    self._external_streams[source_key] = normalized_source
+                    self._source_settings[source_key] = dict(raw_values)
+                else:
+                    # Shared external stream: use the highest process_fps required by any camera.
+                    existing_cfg = self._source_settings.get(source_key, {})
+                    try:
+                        existing_fps = float(existing_cfg.get("process_fps", self._process_fps))
+                    except (TypeError, ValueError):
+                        existing_fps = self._process_fps
+                    try:
+                        candidate_fps = float(raw_values.get("process_fps", self._process_fps))
+                    except (TypeError, ValueError):
+                        candidate_fps = self._process_fps
+                    if candidate_fps > existing_fps:
+                        existing_cfg["process_fps"] = candidate_fps
                 self._fallback_targets.setdefault(source_key, []).append(main_id)
-                self._external_streams[source_key] = fallback
-                self._source_settings[source_key] = dict(raw_values)
         for targets in self._fallback_targets.values():
             targets.sort()
 
@@ -128,9 +165,111 @@ class LicensePlateExtension:
                 confidence=float(settings.get("min_confidence", 0.25)),
             )
 
+    def _camera_process_fps(self, source_camera_id: str) -> float:
+        """Resolve effective process_fps for one source camera."""
+        if self.context is None:
+            return self._process_fps
+        settings = self._source_settings.get(source_camera_id)
+        if not isinstance(settings, Mapping):
+            settings = self.context.camera_settings.get(source_camera_id, {})
+        if isinstance(settings, Mapping) and settings.get("process_fps") is not None:
+            try:
+                return max(1.0, min(30.0, float(settings.get("process_fps"))))
+            except (TypeError, ValueError):
+                pass
+        return self._process_fps
+
+    def _camera_cooldown(self, camera_id: str) -> float:
+        """Resolve duplicate suppression interval for one target camera."""
+        if self.context is None:
+            return self._cooldown
+        settings = self.context.camera_settings.get(camera_id, {})
+        if isinstance(settings, Mapping) and settings.get("duplicate_cooldown") is not None:
+            try:
+                return max(0.0, float(settings.get("duplicate_cooldown")))
+            except (TypeError, ValueError):
+                pass
+        return self._cooldown
+
+    def _drain_pending_packets(
+            self,
+            pending: dict[str, FramePacket],
+            rr_order: deque[str],
+            last_external_sequence: dict[str, int],
+    ) -> None:
+        """Non-blockingly drain broker and external frames, keeping latest per camera."""
+        if self.context is not None and self.context.frames is not None:
+            while True:
+                try:
+                    packet = self.context.frames.get_nowait()
+                except queue.Empty:
+                    break
+                if packet is None:
+                    continue
+                cam_id = str(packet.camera_id)
+                previous = pending.get(cam_id)
+                if previous is not None:
+                    ack_frame_packet(previous)
+                pending[cam_id] = packet
+                if cam_id not in rr_order:
+                    rr_order.append(cam_id)
+
+        if self._external_streams:
+            for source_key in list(self._external_streams):
+                with self._external_lock:
+                    latest = self._external_latest.get(source_key)
+                if latest is None:
+                    continue
+                sequence, timestamp, frame = latest
+                if sequence <= last_external_sequence.get(source_key, 0):
+                    continue
+                last_external_sequence[source_key] = sequence
+                pending[source_key] = FramePacket(
+                    camera_id=source_key,
+                    sequence=sequence,
+                    timestamp=timestamp,
+                    frame=frame,
+                    frame_type="fallback",
+                )
+                if source_key not in rr_order:
+                    rr_order.append(source_key)
+
+    def _select_next_packet(
+            self,
+            pending: dict[str, FramePacket],
+            rr_order: deque[str],
+            now: float,
+    ) -> tuple[FramePacket | None, float]:
+        """
+        Pick the next ready packet using fair round-robin ordering.
+
+        Returns ``(packet, sleep_hint_seconds)``.
+        """
+        if not pending:
+            return None, 0.05 if self._external_streams else 0.25
+
+        nearest_wait = 0.05 if self._external_streams else 0.25
+        checked = len(rr_order)
+        for _ in range(checked):
+            cam_id = rr_order.popleft()
+            packet = pending.get(cam_id)
+            if packet is None:
+                continue
+            interval = 1.0 / self._camera_process_fps(cam_id)
+            last_at = self._last_detection_at.get(cam_id)
+            if last_at is None or (now - last_at) >= interval:
+                rr_order.append(cam_id)
+                pending.pop(cam_id, None)
+                return packet, 0.0
+            remaining = interval - (now - last_at)
+            if remaining < nearest_wait:
+                nearest_wait = max(0.005, remaining)
+            rr_order.append(cam_id)
+        return None, nearest_wait
+
     def run(self, stop_event: Any, emit: Callable[[dict[str, Any]], None]) -> None:
         """
-        Run the LicensePlateExtension.
+        Run the LicensePlateExtension with fair round-robin camera scheduling.
 
         Args:
             stop_event: The event to use for stopping the extension.
@@ -153,13 +292,13 @@ class LicensePlateExtension:
 
         self._start_external_streams(emit)
         last_external_sequence: dict[str, int] = {}
-        timeout = 0.05 if self._external_streams else 0.25
+        pending: dict[str, FramePacket] = {}
+        rr_order: deque[str] = deque()
         try:
             while not stop_event.is_set():
-                try:
-                    packet = self.context.frames.get(timeout=timeout)
-                except queue.Empty:
-                    packet = None
+                self._drain_pending_packets(pending, rr_order, last_external_sequence)
+                now = self._clock()
+                packet, wait_seconds = self._select_next_packet(pending, rr_order, now)
                 if packet is not None:
                     try:
                         self.process_packet(packet, emit)
@@ -170,34 +309,23 @@ class LicensePlateExtension:
                             "sequence": getattr(packet, "sequence", None),
                             "error": f"{type(exc).__name__}: {exc}",
                         })
-
-                if not self._external_streams:
                     continue
-                for source_key in list(self._external_streams):
-                    with self._external_lock:
-                        latest = self._external_latest.get(source_key)
-                    if latest is None:
-                        continue
-                    sequence, timestamp, frame = latest
-                    if sequence <= last_external_sequence.get(source_key, 0):
-                        continue
-                    last_external_sequence[source_key] = sequence
-                    external_packet = FramePacket(
-                        camera_id=source_key,
-                        sequence=sequence,
-                        timestamp=timestamp,
-                        frame=frame,
-                        frame_type="fallback",
-                    )
+
+                if not pending:
                     try:
-                        self.process_packet(external_packet, emit)
-                    except Exception as exc:
-                        emit({
-                            "type": "processing_error",
-                            "camera_id": source_key,
-                            "sequence": sequence,
-                            "error": f"{type(exc).__name__}: {exc}",
-                        })
+                        incoming = self.context.frames.get(timeout=wait_seconds)
+                    except queue.Empty:
+                        continue
+                    if incoming is not None:
+                        cam_id = str(incoming.camera_id)
+                        previous = pending.get(cam_id)
+                        if previous is not None:
+                            ack_frame_packet(previous)
+                        pending[cam_id] = incoming
+                        if cam_id not in rr_order:
+                            rr_order.append(cam_id)
+                else:
+                    stop_event.wait(min(wait_seconds, 0.05))
         finally:
             self._stop_external_streams()
 
@@ -367,107 +495,127 @@ class LicensePlateExtension:
             if target_camera_id != source_camera_id and target_camera_id not in target_cameras:
                 target_cameras.append(target_camera_id)
         if not target_cameras:
+            ack_frame_packet(packet)
             return 0
 
-        frame = packet.frame
-        if not isinstance(frame, np.ndarray) or frame.ndim < 2 or frame.size == 0:
+        # Check FPS pacing BEFORE advancing detect_every_n_frames so dropped
+        # frames do not consume frame-stride slots.
+        process_fps = self._camera_process_fps(source_camera_id)
+        now = self._clock()
+        interval = 1.0 / process_fps
+        last_detection = self._last_detection_at.get(source_camera_id)
+        if last_detection is not None and now - last_detection < interval:
+            ack_frame_packet(packet)
             return 0
 
         frame_number = self._processed_frames.get(source_camera_id, 0) + 1
         self._processed_frames[source_camera_id] = frame_number
         detect_every_n_frames = max(
             1,
-            min(1, int(camera_settings.get("detect_every_n_frames", self._detect_every_n_frames)))
+            min(300, int(camera_settings.get("detect_every_n_frames", self._detect_every_n_frames)))
         )
         if (frame_number - 1) % detect_every_n_frames:
+            ack_frame_packet(packet)
             return 0
 
-        height, width = frame.shape[:2]
-        min_width = max(1, int(camera_settings.get("min_plate_width", 80)))
-        camera_pattern = str(camera_settings.get("plate_validation_pattern") or "").strip()
-        validation_regex = self._compiled_pattern(camera_pattern or self._plate_validation_pattern)
+        frame, close_frame = attach_frame_packet(packet)
         try:
-            normalized_zone = parse_normalized_zone(camera_settings.get("recognition_zone"))
-        except ZoneValidationError:
-            normalized_zone = []
-        zone_points = normalized_zone_to_pixels(normalized_zone, width, height)
-        crop_box = normalized_zone_to_crop_box(normalized_zone, width, height)
-        emitted = 0
-
-        process_fps = max(1.0, min(30.0, float(camera_settings.get("process_fps", self._process_fps))))
-        now = self._clock()
-        interval = 1.0 / process_fps
-        last_detection = self._last_detection_at.get(source_camera_id)
-        if last_detection is not None and now - last_detection < interval:
-            return 0
-        self._last_detection_at[source_camera_id] = now
-
-        crop_left = 0
-        crop_top = 0
-        detection_frame = frame
-        if crop_box is not None:
-            crop_left, crop_top, crop_right, crop_bottom = crop_box
-            if crop_right <= crop_left or crop_bottom <= crop_top:
+            if not isinstance(frame, np.ndarray) or frame.ndim < 2 or frame.size == 0:
                 return 0
-            if crop_left != 0 or crop_top != 0 or crop_right != width or crop_bottom != height:
-                detection_frame = np.ascontiguousarray(frame[crop_top:crop_bottom, crop_left:crop_right])
 
-        for result in self.backend.detect(detection_frame):
-            x1, y1, x2, y2 = result["bbox"]
-            left = max(0, min(width, int(x1) + crop_left))
-            top = max(0, min(height, int(y1) + crop_top))
-            right = max(0, min(width, int(x2) + crop_left))
-            bottom = max(0, min(height, int(y2) + crop_top))
-            if right <= left or bottom <= top or right - left < min_width:
-                continue
-            if zone_points is not None:
-                center_x = (left + right) / 2.0
-                center_y = (top + bottom) / 2.0
-                if not point_in_polygon(center_x, center_y, zone_points):
+            height, width = frame.shape[:2]
+            # Geometry settings (zone and minimum plate width) belong to the
+            # physical source camera (including a secondary fallback_camera).
+            min_width = max(1, int(camera_settings.get("min_plate_width", 80)))
+            try:
+                normalized_zone = parse_normalized_zone(camera_settings.get("recognition_zone"))
+            except ZoneValidationError:
+                normalized_zone = []
+            zone_points = normalized_zone_to_pixels(normalized_zone, width, height)
+            crop_box = normalized_zone_to_crop_box(normalized_zone, width, height)
+            emitted = 0
+
+            crop_left = 0
+            crop_top = 0
+            detection_frame = frame
+            if crop_box is not None:
+                crop_left, crop_top, crop_right, crop_bottom = crop_box
+                if crop_right <= crop_left or crop_bottom <= crop_top:
+                    return 0
+                if crop_left != 0 or crop_top != 0 or crop_right != width or crop_bottom != height:
+                    detection_frame = np.ascontiguousarray(frame[crop_top:crop_bottom, crop_left:crop_right])
+
+            for result in self.backend.detect(detection_frame):
+                x1, y1, x2, y2 = result["bbox"]
+                left = max(0, min(width, int(x1) + crop_left))
+                top = max(0, min(height, int(y1) + crop_top))
+                right = max(0, min(width, int(x2) + crop_left))
+                bottom = max(0, min(height, int(y2) + crop_top))
+                if right <= left or bottom <= top or right - left < min_width:
+                    continue
+                if zone_points is not None:
+                    center_x = (left + right) / 2.0
+                    center_y = (top + bottom) / 2.0
+                    if not point_in_polygon(center_x, center_y, zone_points):
+                        continue
+
+                plate = normalize_plate_text(result.get("text", ""))
+                ocr_confidence = float(result.get("ocr_confidence", 0.0))
+                detector_confidence = float(result.get("detector_confidence", 0.0))
+                if len(plate) < 4 or ocr_confidence < self._min_ocr_confidence:
                     continue
 
-            plate = normalize_plate_text(result.get("text", ""))
-            ocr_confidence = float(result.get("ocr_confidence", 0.0))
-            detector_confidence = float(result.get("detector_confidence", 0.0))
-            if len(plate) < 4 or ocr_confidence < self._min_ocr_confidence:
-                continue
-            if validation_regex is not None and validation_regex.fullmatch(plate) is None:
-                continue
+                now = self._clock()
+                for target_camera_id in target_cameras:
+                    target_settings = self.context.camera_settings.get(target_camera_id, {})
+                    if not isinstance(target_settings, Mapping):
+                        target_settings = {}
+                    # Event validation & duplicate suppression are scoped to each target camera.
+                    target_pattern = str(
+                        target_settings.get("plate_validation_pattern") or ""
+                    ).strip() or str(
+                        camera_settings.get("plate_validation_pattern") or ""
+                    ).strip() or self._plate_validation_pattern
+                    validation_regex = self._compiled_pattern(target_pattern)
+                    if validation_regex is not None and validation_regex.fullmatch(plate) is None:
+                        continue
 
-            now = self._clock()
-            for target_camera_id in target_cameras:
-                identity = (target_camera_id, plate)
-                previous = self._last_seen.get(identity)
-                if previous is not None and now - previous < self._cooldown:
-                    continue
-                self._last_seen[identity] = now
+                    cooldown = self._camera_cooldown(target_camera_id)
+                    identity = (target_camera_id, plate)
+                    previous = self._last_seen.get(identity)
+                    if previous is not None and now - previous < cooldown:
+                        continue
+                    self._last_seen[identity] = now
 
-                event: dict[str, Any] = {
-                    "type": "license_plate_recognized",
-                    "camera_id": target_camera_id,
-                    "sequence": int(packet.sequence),
-                    "timestamp": float(packet.timestamp),
-                    "plate": plate,
-                    "detector_confidence": detector_confidence,
-                    "ocr_confidence": ocr_confidence,
-                    "bbox": [left, top, right, bottom],
-                    # Generic counter-field update contract. The core only applies
-                    # values explicitly whitelisted by the extension manifest.
-                    "field_values": {"plate": plate},
+                    event: dict[str, Any] = {
+                        "type": "license_plate_recognized",
+                        "camera_id": target_camera_id,
+                        "sequence": int(packet.sequence),
+                        "timestamp": float(packet.timestamp),
+                        "plate": plate,
+                        "detector_confidence": detector_confidence,
+                        "ocr_confidence": ocr_confidence,
+                        "bbox": [left, top, right, bottom],
+                        # Generic counter-field update contract. The core only applies
+                        # values explicitly whitelisted by the extension manifest.
+                        "field_values": {"plate": plate},
+                    }
+                    if target_camera_id != source_camera_id:
+                        event["source_camera_id"] = source_camera_id
+                        event["fallback"] = True
+                    emit(event)
+                    emitted += 1
+
+            if len(self._last_seen) > 5000:
+                cutoff = self._clock() - max(self._max_cooldown, 60.0)
+                self._last_seen = {
+                    key: seen_at for key, seen_at in self._last_seen.items()
+                    if seen_at >= cutoff
                 }
-                if target_camera_id != source_camera_id:
-                    event["source_camera_id"] = source_camera_id
-                    event["fallback"] = True
-                emit(event)
-                emitted += 1
-
-        if len(self._last_seen) > 5000:
-            cutoff = self._clock() - max(self._cooldown, 60.0)
-            self._last_seen = {
-                key: seen_at for key, seen_at in self._last_seen.items()
-                if seen_at >= cutoff
-            }
-        return emitted
+            return emitted
+        finally:
+            self._last_detection_at[source_camera_id] = self._clock()
+            close_frame()
 
     def stop(self) -> None:
         """The run loop observes the supervisor's cooperative stop event."""

@@ -5,6 +5,7 @@
     "entrypoint": "extensions.license_plate.extension:LicensePlateExtension",
     "execution": "process",
     "frame_delivery": "latest",
+    "workers": "single",
     "description": "Recognizes vehicle registration plates from frames supplied by CVCounter.",
     "author": "Aleksandr Kireev",
     "dependencies": {

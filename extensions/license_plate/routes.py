@@ -9,6 +9,7 @@ from __future__ import annotations
 from flask import Blueprint, jsonify
 from system.auth import login_required
 from system.utils.app_context import get_app_context
+from system.utils.redact import mask_url
 
 bp = Blueprint("license_plate", __name__)
 
@@ -40,7 +41,7 @@ def status():
         if cam_cfg.get("enabled", False)
     )
     fallback_cameras = {
-        camera_id: str(camera_settings[camera_id].get("fallback_camera") or "").strip()
+        camera_id: mask_url(str(camera_settings[camera_id].get("fallback_camera") or "").strip())
         for camera_id in enabled_cameras
         if str(camera_settings[camera_id].get("fallback_camera") or "").strip()
     }

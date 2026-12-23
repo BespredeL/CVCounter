@@ -4,6 +4,7 @@
 
 {% block head_assets %}
     <link href="{{ url_for('static', filename='assets/css/modules/settings.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='assets/css/modules/extensions-status.css') }}" rel="stylesheet">
 {% endblock %}
 
 {% block header %}
@@ -128,68 +129,77 @@
                     <div>
                         <h2 class="h5 mb-1 d-flex align-items-center gap-2">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor"
-                                 class="bi bi-puzzle-fill text-info" viewBox="0 0 16 16">
+                                 class="bi bi-puzzle-fill text-info" viewBox="0 0 16 16" aria-hidden="true">
                                 <path d="M3.112 3.645A1.5 1.5 0 0 1 4.605 2H7a.5.5 0 0 1 .5.5v.382c0 .696-.497 1.182-.872 1.469a.5.5 0 0 0-.115.118l-.012.025L6.5 4.5v.003l.003.01q.005.015.036.053a.9.9 0 0 0 .27.194C7.09 4.9 7.51 5 8 5c.492 0 .912-.1 1.19-.24a.9.9 0 0 0 .271-.194.2.2 0 0 0 .036-.054l.003-.01v-.008l-.012-.025a.5.5 0 0 0-.115-.118c-.375-.287-.872-.773-.872-1.469V2.5A.5.5 0 0 1 9 2h2.395a1.5 1.5 0 0 1 1.493 1.645L12.645 6.5h.237c.195 0 .42-.147.675-.48.21-.274.528-.52.943-.52.568 0 .947.447 1.154.862C15.877 6.807 16 7.387 16 8s-.123 1.193-.346 1.638c-.207.415-.586.862-1.154.862-.415 0-.733-.246-.943-.52-.255-.333-.48-.48-.675-.48h-.237l.243 2.855A1.5 1.5 0 0 1 11.395 14H9a.5.5 0 0 1-.5-.5v-.382c0-.696.497-1.182.872-1.469a.5.5 0 0 0 .115-.118l.012-.025.001-.006v-.003l-.003-.01a.2.2 0 0 0-.036-.053.9.9 0 0 0-.27-.194C8.91 11.1 8.49 11 8 11s-.912.1-1.19.24a.9.9 0 0 0-.271.194.2.2 0 0 0-.036.054l-.003.01v.002l.001.006.012.025c.016.027.05.068.115.118.375.287.872.773.872 1.469v.382a.5.5 0 0 1-.5.5H4.605a1.5 1.5 0 0 1-1.493-1.645L3.356 9.5h-.238c-.195 0-.42.147-.675.48-.21.274-.528.52-.943.52-.568 0-.947-.447-1.154-.862C.123 9.193 0 8.613 0 8s.123-1.193.346-1.638C.553 5.947.932 5.5 1.5 5.5c.415 0 .733.246.943.52.255.333.48.48.675.48h.238z"/>
                             </svg>
                             <span>{{ trans('Extensions') }}</span>
+                            <span class="ext-live-pill" id="extensions-live-pill">
+                                <span class="ext-live-dot" aria-hidden="true"></span>
+                                <span id="extensions-live-label">{{ trans('Live · 5s') }}</span>
+                            </span>
                         </h2>
                         <p class="text-body-secondary small mb-0">
                             {{ trans('Runtime status and diagnostics of installed extensions.') }}
                         </p>
                     </div>
 
-                    <button type="button"
-                            class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2"
-                            id="btn-refresh-extensions">
-                        <svg xmlns="http://www.w3.org/2000/svg"
-                             width="14" height="14"
-                             fill="currentColor"
-                             class="bi bi-arrow-clockwise"
-                             viewBox="0 0 16 16">
-                            <path fill-rule="evenodd"
-                                  d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2z"/>
-                            <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466"/>
-                        </svg>
-                        <span>{{ trans('Refresh') }}</span>
-                    </button>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        {% if is_admin %}
+                            <a href="{{ url_for('settings.settings') }}"
+                               class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor"
+                                     viewBox="0 0 16 16" aria-hidden="true">
+                                    <path d="M9.405 1.05c-.413-1.4-2.397-1.4-2.81 0l-.1.34a1.464 1.464 0 0 1-2.105.872l-.31-.17c-1.283-.698-2.686.705-1.987 1.987l.169.311c.446.82.023 1.841-.872 2.105l-.34.1c-1.4.413-1.4 2.397 0 2.81l.34.1a1.464 1.464 0 0 1 .872 2.105l-.17.31c-.698 1.283.705 2.686 1.987 1.987l.311-.169a1.464 1.464 0 0 1 2.105.872l.1.34c.413 1.4 2.397 1.4 2.81 0l.1-.34a1.464 1.464 0 0 1 2.105-.872l.31.17c1.283.698 2.686-.705 1.987-1.987l-.169-.311a1.464 1.464 0 0 1 .872-2.105l.34-.1c1.4-.413 1.4-2.397 0-2.81l-.34-.1a1.464 1.464 0 0 1-.872-2.105l.17-.31c.698-1.283-.705-2.686-1.987-1.987l-.311.169a1.464 1.464 0 0 1-2.105-.872zM8 10.93a2.929 2.929 0 1 1 0-5.86 2.929 2.929 0 0 1 0 5.858z"/>
+                                </svg>
+                                <span>{{ trans('Settings') }}</span>
+                            </a>
+                        {% endif %}
+                        <button type="button"
+                                class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2"
+                                id="btn-refresh-extensions">
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                 width="14" height="14"
+                                 fill="currentColor"
+                                 class="bi bi-arrow-clockwise"
+                                 id="btn-refresh-extensions-icon"
+                                 viewBox="0 0 16 16" aria-hidden="true">
+                                <path fill-rule="evenodd"
+                                      d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2z"/>
+                                <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466"/>
+                            </svg>
+                            <span>{{ trans('Refresh') }}</span>
+                        </button>
+                    </div>
                 </div>
 
-                <!-- Summary -->
-                <div class="row g-2 mb-3" id="extensions-summary">
+                <!-- Interactive Summary / Filter Strip -->
+                <div class="row g-2 mb-3" id="extensions-summary" role="group" aria-label="{{ trans('Filter extensions by status') }}">
                     <div class="col-6 col-md-3">
-                        <div class="bg-body-tertiary border rounded-2 p-3 h-100">
-                            <div class="small text-body-secondary mb-1">
-                                {{ trans('Total') }}
-                            </div>
+                        <button type="button" class="ext-kpi-btn is-active h-100" data-extension-filter="all">
+                            <div class="small text-body-secondary mb-1">{{ trans('Total') }}</div>
                             <div class="fs-4 fw-semibold" data-extension-count="total">—</div>
-                        </div>
+                        </button>
                     </div>
 
                     <div class="col-6 col-md-3">
-                        <div class="bg-body-tertiary border rounded-2 p-3 h-100">
-                            <div class="small text-body-secondary mb-1">
-                                {{ trans('Running') }}
-                            </div>
+                        <button type="button" class="ext-kpi-btn h-100" data-extension-filter="running">
+                            <div class="small text-body-secondary mb-1">{{ trans('Running') }}</div>
                             <div class="fs-4 fw-semibold text-success" data-extension-count="running">—</div>
-                        </div>
+                        </button>
                     </div>
 
                     <div class="col-6 col-md-3">
-                        <div class="bg-body-tertiary border rounded-2 p-3 h-100">
-                            <div class="small text-body-secondary mb-1">
-                                {{ trans('Stopped') }}
-                            </div>
+                        <button type="button" class="ext-kpi-btn h-100" data-extension-filter="stopped">
+                            <div class="small text-body-secondary mb-1">{{ trans('Stopped') }}</div>
                             <div class="fs-4 fw-semibold text-secondary" data-extension-count="stopped">—</div>
-                        </div>
+                        </button>
                     </div>
 
                     <div class="col-6 col-md-3">
-                        <div class="bg-body-tertiary border rounded-2 p-3 h-100">
-                            <div class="small text-body-secondary mb-1">
-                                {{ trans('Errors') }}
-                            </div>
+                        <button type="button" class="ext-kpi-btn h-100" data-extension-filter="failed">
+                            <div class="small text-body-secondary mb-1">{{ trans('Errors') }}</div>
                             <div class="fs-4 fw-semibold text-danger" data-extension-count="failed">—</div>
-                        </div>
+                        </button>
                     </div>
                 </div>
 
@@ -202,11 +212,12 @@
                 </div>
 
                 <!-- Last update -->
-                <div class="border-top mt-3 pt-2">
+                <div class="border-top mt-3 pt-2 ext-footer-bar">
                     <div class="small text-body-secondary">
                         {{ trans('Last updated') }}:
                         <span id="extensions-last-updated">—</span>
                     </div>
+                    <div class="small text-body-secondary" id="extensions-filter-hint" hidden></div>
                 </div>
 
             </div>

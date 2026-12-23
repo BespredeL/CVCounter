@@ -263,6 +263,14 @@ class ExtensionManager:
                     url_prefix=f"/extensions/{extension_id}",
                     name=f"extension_{extension_id}",
                 )
+                asset_prefix = f"/extensions/{extension_id}/assets/"
+                for rule in app.url_map.iter_rules():
+                    if rule.endpoint.startswith(f"extension_{extension_id}.") and rule.rule.startswith(asset_prefix):
+                        from system.utils.logger import Logger
+                        Logger().warning(
+                            f"Extension '{extension_id}' blueprint route '{rule.rule}' overlaps "
+                            f"core asset prefix '{asset_prefix}'"
+                        )
             except Exception as exc:
                 self.route_errors[extension_id] = str(exc)
         return dict(self.route_errors)
@@ -359,6 +367,83 @@ class ExtensionManager:
         ]
 
     @staticmethod
+    def _shard_cameras_by_weight(
+            cameras: list[str],
+            camera_weights: Mapping[str, float],
+            worker_count: int,
+    ) -> list[list[str]]:
+        """
+        Partition cameras across workers using greedy LPT (heaviest-first) balancing.
+
+        Keeps the sum of per-camera ``process_fps`` weights as even as possible
+        across workers while preserving deterministic assignment.
+        """
+        count = max(1, min(int(worker_count), len(cameras)))
+        if count == 1:
+            return [sorted(str(c) for c in cameras)]
+
+        ordered = sorted(
+            (str(c) for c in cameras),
+            key=lambda cam_id: (-max(0.0, float(camera_weights.get(cam_id, 1.0))), cam_id),
+        )
+        shards: list[list[str]] = [[] for _ in range(count)]
+        loads: list[float] = [0.0 for _ in range(count)]
+
+        for cam_id in ordered:
+            weight = max(0.0, float(camera_weights.get(cam_id, 1.0)))
+            target_idx = min(
+                range(count),
+                key=lambda idx: (loads[idx], len(shards[idx]), idx),
+            )
+            shards[target_idx].append(cam_id)
+            loads[target_idx] += weight
+
+        return [sorted(shard) for shard in shards if shard]
+
+    @staticmethod
+    def _resolve_worker_count(
+            descriptor: ExtensionDescriptor,
+            frame_options: Mapping[str, Any],
+            cameras: list[str] | tuple[str, ...] | None,
+    ) -> int:
+        """
+        Resolve effective worker count from config overrides and manifest defaults.
+
+        Precedence:
+        1. ``frames.workers_mode`` (``single``, ``per_camera``, ``fixed``)
+        2. Legacy numeric ``frames.workers > 1`` (treated as ``fixed``)
+        3. ``manifest.workers`` (``single``, ``per_camera``, or integer ``1..16``)
+        """
+        camera_count = len(cameras) if cameras else 1
+        mode = frame_options.get("workers_mode")
+        raw_workers = frame_options.get("workers")
+        manifest_default = getattr(descriptor.manifest, "workers", "single")
+
+        if mode == "per_camera":
+            return max(1, min(16, camera_count))
+        if mode == "single":
+            return 1
+        if mode == "fixed":
+            try:
+                return max(1, min(16, int(raw_workers if raw_workers is not None else 1)))
+            except (TypeError, ValueError):
+                return 1
+
+        if raw_workers is not None:
+            try:
+                parsed = int(raw_workers)
+                if parsed > 1:
+                    return max(1, min(16, parsed))
+            except (TypeError, ValueError):
+                pass
+
+        if manifest_default == "per_camera":
+            return max(1, min(16, camera_count))
+        if isinstance(manifest_default, int) and not isinstance(manifest_default, bool):
+            return max(1, min(16, manifest_default))
+        return 1
+
+    @staticmethod
     def _camera_reference_keys(descriptor: ExtensionDescriptor) -> list[str]:
         """
         Return camera-scoped settings keys that reference another camera.
@@ -383,6 +468,118 @@ class ExtensionManager:
             if isinstance(key, str) and key:
                 keys.append(key)
         return keys
+
+    @staticmethod
+    def _frame_camera_count(
+            camera_settings: Mapping[str, Any],
+            cameras: list[str] | tuple[str, ...] | None,
+    ) -> int:
+        """
+        Count the cameras that feed one frame subscription.
+
+        Args:
+            camera_settings: Resolved per-camera settings for the extension.
+            cameras: Explicit frame camera restriction, or None for all cameras.
+
+        Returns:
+            The number of cameras, never less than one.
+        """
+        if cameras is not None:
+            return max(1, len(cameras))
+        enabled = sum(
+            1 for values in camera_settings.values()
+            if isinstance(values, Mapping) and values.get("enabled", False)
+        )
+        if enabled:
+            return enabled
+        return max(1, len(camera_settings))
+
+    @classmethod
+    def _resolve_camera_max_fps(
+            cls,
+            settings: Mapping[str, Any],
+            camera_settings: Mapping[str, Any],
+            cameras: list[str] | tuple[str, ...] | None,
+            frame_options: Mapping[str, Any],
+            camera_reference_keys: list[str] | tuple[str, ...] = (),
+    ) -> tuple[float, dict[str, float] | None]:
+        """
+        Resolve both the total delivery budget and per-camera FPS limits.
+
+        Per-camera ``process_fps`` takes precedence over the global extension
+        ``process_fps`` setting. For secondary cameras referenced by another
+        camera (e.g. via ``fallback_camera``), the effective rate is the
+        maximum FPS required by the referencing cameras (and the secondary
+        camera itself when enabled).
+
+        Returns:
+            ``(total_max_fps, camera_max_fps_map_or_none)``.
+        """
+        try:
+            default_fps = max(0.0, float(settings.get("process_fps", 5.0)))
+        except (TypeError, ValueError):
+            default_fps = 5.0
+
+        def _cam_fps(cam_id: str) -> float:
+            values = camera_settings.get(cam_id)
+            if isinstance(values, Mapping) and values.get("process_fps") is not None:
+                try:
+                    return max(0.0, float(values.get("process_fps")))
+                except (TypeError, ValueError):
+                    pass
+            return default_fps
+
+        explicit = frame_options.get("max_fps")
+        explicit_limit: float | None = None
+        if explicit is not None:
+            try:
+                parsed = max(0.0, float(explicit))
+                explicit_limit = parsed if parsed > 0 else None
+            except (TypeError, ValueError):
+                explicit_limit = None
+
+        if cameras is None:
+            total = explicit_limit if explicit_limit is not None else default_fps * cls._frame_camera_count(camera_settings, None)
+            return total, None
+
+        per_camera: dict[str, float] = {}
+        camera_set = {str(c) for c in cameras}
+        for cam_id in camera_set:
+            values = camera_settings.get(cam_id)
+            if isinstance(values, Mapping) and values.get("enabled", False):
+                per_camera[cam_id] = _cam_fps(cam_id)
+
+        if camera_reference_keys:
+            for owner_id, values in camera_settings.items():
+                if not isinstance(values, Mapping) or not values.get("enabled", False):
+                    continue
+                owner_fps = _cam_fps(str(owner_id))
+                for ref_key in camera_reference_keys:
+                    target = str(values.get(ref_key) or "").strip()
+                    if target and target in camera_set:
+                        prev = per_camera.get(target, 0.0)
+                        if owner_fps > prev:
+                            per_camera[target] = owner_fps
+
+        for cam_id in camera_set:
+            per_camera.setdefault(cam_id, _cam_fps(cam_id))
+
+        total = explicit_limit if explicit_limit is not None else sum(per_camera.values())
+        return total, per_camera
+
+    @classmethod
+    def _resolve_frame_max_fps(
+            cls,
+            settings: Mapping[str, Any],
+            camera_settings: Mapping[str, Any],
+            cameras: list[str] | tuple[str, ...] | None,
+            frame_options: Mapping[str, Any],
+    ) -> float:
+        """
+        Resolve the total frame delivery budget for one subscription.
+        """
+        total, _ = cls._resolve_camera_max_fps(settings, camera_settings, cameras, frame_options)
+        return total
 
     def linked_frame_cameras(self, camera_id: str) -> list[str]:
         """
@@ -477,6 +674,14 @@ class ExtensionManager:
             max_fps = frames.get("max_fps", 0)
             if isinstance(max_fps, bool) or not isinstance(max_fps, (int, float)) or not 0 <= max_fps <= 120:
                 errors.append(f"Extension '{extension_id}' frames.max_fps must be between 0 and 120")
+            workers_mode = frames.get("workers_mode")
+            if workers_mode is not None and workers_mode not in {"single", "per_camera", "fixed"}:
+                errors.append(
+                    f"Extension '{extension_id}' frames.workers_mode must be 'single', 'per_camera', or 'fixed'"
+                )
+            workers = frames.get("workers", 1)
+            if isinstance(workers, bool) or not isinstance(workers, int) or not 1 <= workers <= 16:
+                errors.append(f"Extension '{extension_id}' frames.workers must be an integer from 1 to 16")
             cameras = frames.get("cameras")
             if cameras is not None and (
                     not isinstance(cameras, list) or not all(isinstance(item, str) for item in cameras)
@@ -521,7 +726,10 @@ class ExtensionManager:
                 "capabilities": list(manifest.capabilities),
                 "execution": manifest.execution.value,
                 "frame_delivery": manifest.frame_delivery.value,
+                "workers": manifest.workers,
+                "active_workers": len(self._supervisor.worker_keys(extension_id)),
                 "events": {key: list(value) for key, value in manifest.events.items()},
+                "ui_live_events": bool(getattr(manifest, "ui_live_events", False)),
                 "enabled": self.is_enabled(extension_id),
                 "status": status,
                 "error": worker_error or schema_error,
@@ -529,6 +737,34 @@ class ExtensionManager:
                 "route_error": self.route_errors.get(extension_id),
             })
         return result
+
+    def is_running(self, extension_id: str) -> bool:
+        """
+        Check whether an extension currently has at least one running worker.
+
+        Args:
+            extension_id: The extension ID to check.
+
+        Returns:
+            True when any worker is alive, False otherwise.
+        """
+        return self._supervisor.is_running(extension_id)
+
+    def live_event_names(self) -> set[str]:
+        """
+        Return EventBus names opted in for real-time Socket.IO forwarding.
+
+        Includes ``extension.lifecycle`` plus ``contributes.events.publishes``
+        for enabled extensions that declare ``contributes.ui.live_events: true``.
+        """
+        names: set[str] = {"extension.lifecycle"}
+        for extension_id, descriptor in self._extensions.items():
+            if not self.is_enabled(extension_id):
+                continue
+            if not getattr(descriptor.manifest, "ui_live_events", False):
+                continue
+            names.update(descriptor.manifest.events.get("publishes", ()))
+        return names
 
     def is_enabled(self, extension_id: str) -> bool:
         """
@@ -573,20 +809,25 @@ class ExtensionManager:
             raise ValueError("; ".join(extension_validation_errors))
         settings, camera_settings = self.settings_registry.runtime_settings(extension_id, self._config)
         selected_execution = resolve_execution_mode(execution, descriptor.manifest.execution)
-        frame_queue = None
         frame_capabilities = {"frame_consumer", "video_processor", "detection", "recognition"}
-        if frame_capabilities.intersection(descriptor.manifest.capabilities):
-            frame_options = self._extension_config(extension_id).get("frames", {})
-            if not isinstance(frame_options, Mapping):
-                frame_options = {}
-            cameras = frame_options.get("cameras")
-            if not isinstance(cameras, (list, tuple)):
-                cameras = None
+        wants_frames = bool(frame_capabilities.intersection(descriptor.manifest.capabilities))
+        frame_options: Mapping[str, Any] = {}
+        cameras: list[str] | None = None
+        camera_reference_keys = self._camera_reference_keys(descriptor)
+        worker_count = 1
+
+        if wants_frames:
+            raw_frame_options = self._extension_config(extension_id).get("frames", {})
+            if isinstance(raw_frame_options, Mapping):
+                frame_options = raw_frame_options
+            raw_cameras = frame_options.get("cameras")
+            if isinstance(raw_cameras, (list, tuple)):
+                cameras = [str(camera_id) for camera_id in raw_cameras]
+
+            worker_count = self._resolve_worker_count(descriptor, frame_options, cameras)
 
             # Extensions that declare a camera-scoped "enabled" setting should only
-            # receive frames from cameras where that setting is enabled. Keep the
-            # generic subscription behavior unchanged for extensions without such a
-            # declaration; an empty resolved list deliberately means no cameras.
+            # receive frames from cameras where that setting is enabled.
             schema = descriptor.manifest.settings
             fields = schema.get("fields", []) if isinstance(schema, Mapping) else []
             has_camera_enable = any(
@@ -602,7 +843,6 @@ class ExtensionManager:
                     if values.get("enabled", False)
                 }
                 referenced_cameras: set[str] = set()
-                camera_reference_keys = self._camera_reference_keys(descriptor)
                 for enabled_camera_id in enabled_cameras:
                     values = camera_settings.get(enabled_camera_id, {})
                     if not isinstance(values, Mapping):
@@ -618,26 +858,96 @@ class ExtensionManager:
                     else sorted(subscribed_cameras)
                 )
 
-            frame_queue = self.frame_broker.subscribe(
-                extension_id,
-                execution=selected_execution,
-                policy=descriptor.manifest.frame_delivery,
-                max_queue_size=frame_options.get("queue_size", 2),
-                max_fps=frame_options.get("max_fps", settings.get("process_fps", 5.0)),
-                camera_ids=cameras,
+        if wants_frames and worker_count > 1 and cameras and len(cameras) > 1:
+            actual_workers = min(worker_count, len(cameras))
+            _, all_camera_max_fps = self._resolve_camera_max_fps(
+                settings, camera_settings, cameras, frame_options, camera_reference_keys
             )
-        context = ExtensionContext(
-            extension_id=extension_id,
-            config=settings,
-            camera_settings=camera_settings,
-            data_dir=self._ensure_extension_data_dir(extension_id),
-            app_version=self._resolve_app_version(),
-        )
-        try:
-            self._supervisor.start(descriptor, context, execution=selected_execution, frame_queue=frame_queue)
-        except Exception:
-            self.frame_broker.unsubscribe(extension_id)
-            raise
+            shards = self._shard_cameras_by_weight(cameras, all_camera_max_fps or {}, actual_workers)
+            started_worker_keys: list[str] = []
+            try:
+                for idx, shard_cameras in enumerate(shards):
+                    worker_key = f"{extension_id}#w{idx}"
+                    shard_set = set(shard_cameras)
+                    # Include secondary/fallback camera configs if referenced by a camera in this shard
+                    shard_camera_settings: dict[str, dict[str, Any]] = {}
+                    for cam_id, cam_cfg in camera_settings.items():
+                        if cam_id in shard_set:
+                            shard_camera_settings[cam_id] = dict(cam_cfg)
+                        elif isinstance(cam_cfg, Mapping):
+                            for ref_key in camera_reference_keys:
+                                target = str(cam_cfg.get(ref_key) or "").strip()
+                                if target in shard_set:
+                                    # Keep owner camera settings so fallback attribution and target
+                                    # validation work in this shard; FrameBroker only delivers shard_cameras
+                                    # here, and any reference pointing outside this shard is cleared.
+                                    owner_copy = dict(cam_cfg)
+                                    for other_ref_key in camera_reference_keys:
+                                        other_target = str(owner_copy.get(other_ref_key) or "").strip()
+                                        if other_target and other_target not in shard_set:
+                                            owner_copy[other_ref_key] = None
+                                    shard_camera_settings[cam_id] = owner_copy
+                                    break
+                    total_fps, camera_max_fps = self._resolve_camera_max_fps(
+                        settings, shard_camera_settings, shard_cameras, frame_options, camera_reference_keys
+                    )
+                    frame_queue = self.frame_broker.subscribe(
+                        worker_key,
+                        execution=selected_execution,
+                        policy=descriptor.manifest.frame_delivery,
+                        max_queue_size=frame_options.get("queue_size", 2),
+                        max_fps=total_fps,
+                        camera_max_fps=camera_max_fps,
+                        camera_ids=shard_cameras,
+                    )
+                    started_worker_keys.append(worker_key)
+                    context = ExtensionContext(
+                        extension_id=extension_id,
+                        config=settings,
+                        camera_settings=shard_camera_settings,
+                        data_dir=self._ensure_extension_data_dir(extension_id),
+                        app_version=self._resolve_app_version(),
+                    )
+                    self._supervisor.start(
+                        descriptor,
+                        context,
+                        execution=selected_execution,
+                        frame_queue=frame_queue,
+                        worker_id=worker_key,
+                    )
+            except Exception:
+                self._supervisor.stop(extension_id, timeout=2.0)
+                for wk in started_worker_keys:
+                    self.frame_broker.unsubscribe(wk)
+                raise
+        else:
+            frame_queue = None
+            if wants_frames:
+                total_fps, camera_max_fps = self._resolve_camera_max_fps(
+                    settings, camera_settings, cameras, frame_options, camera_reference_keys
+                )
+                frame_queue = self.frame_broker.subscribe(
+                    extension_id,
+                    execution=selected_execution,
+                    policy=descriptor.manifest.frame_delivery,
+                    max_queue_size=frame_options.get("queue_size", 2),
+                    max_fps=total_fps,
+                    camera_max_fps=camera_max_fps,
+                    camera_ids=cameras,
+                )
+            context = ExtensionContext(
+                extension_id=extension_id,
+                config=settings,
+                camera_settings=camera_settings,
+                data_dir=self._ensure_extension_data_dir(extension_id),
+                app_version=self._resolve_app_version(),
+            )
+            try:
+                self._supervisor.start(descriptor, context, execution=selected_execution, frame_queue=frame_queue)
+            except Exception:
+                self.frame_broker.unsubscribe(extension_id)
+                raise
+
         self._statuses[extension_id] = ExtensionStatus.STARTING
         self._start_host_thread()
         self.publish_event("extension.lifecycle", {"status": "starting"}, source_extension=extension_id)
@@ -656,9 +966,12 @@ class ExtensionManager:
         if extension_id not in self._extensions:
             raise KeyError(f"Unknown extension '{extension_id}'")
 
+        worker_keys = self._supervisor.worker_keys(extension_id)
         stopped = self._supervisor.stop(extension_id, timeout=timeout)
         if stopped:
             self.frame_broker.unsubscribe(extension_id)
+            for wk in worker_keys:
+                self.frame_broker.unsubscribe(wk)
             self.set_host_subscription(extension_id, [])
             self._clear_counter_field_values(extension_id)
 
@@ -842,14 +1155,46 @@ class ExtensionManager:
             # Optional extensions must never propagate failures into counting.
             return 0
 
-    def frame_stats(self) -> dict[str, dict[str, int | float | str]]:
+    def frame_stats(self) -> dict[str, dict[str, Any]]:
         """
-        Get the frame stats.
+        Get the frame stats, aggregating multi-worker shards under their extension ID.
 
         Returns:
             A dictionary of frame stats.
         """
-        return self.frame_broker.stats()
+        raw = self.frame_broker.stats()
+        aggregated: dict[str, dict[str, Any]] = {}
+        for sub_id, item in raw.items():
+            ext_id = sub_id.split("#w", 1)[0] if "#w" in sub_id else sub_id
+            if ext_id not in aggregated:
+                aggregated[ext_id] = {
+                    "policy": item.get("policy"),
+                    "max_fps": float(item.get("max_fps") or 0.0),
+                    "max_fps_by_camera": dict(item["max_fps_by_camera"]) if item.get("max_fps_by_camera") is not None else None,
+                    "transport": item.get("transport", "queue"),
+                    "delivered": int(item.get("delivered") or 0),
+                    "dropped": int(item.get("dropped") or 0),
+                    "delivered_by_camera": dict(item.get("delivered_by_camera") or {}),
+                    "dropped_by_camera": dict(item.get("dropped_by_camera") or {}),
+                    "workers": 1,
+                }
+            else:
+                target = aggregated[ext_id]
+                target["workers"] = int(target.get("workers", 1)) + 1
+                target["max_fps"] = float(target["max_fps"]) + float(item.get("max_fps") or 0.0)
+                target["delivered"] = int(target["delivered"]) + int(item.get("delivered") or 0)
+                target["dropped"] = int(target["dropped"]) + int(item.get("dropped") or 0)
+                if item.get("max_fps_by_camera"):
+                    if target["max_fps_by_camera"] is None:
+                        target["max_fps_by_camera"] = {}
+                    target["max_fps_by_camera"].update(item["max_fps_by_camera"])
+                for cam_id, count in (item.get("delivered_by_camera") or {}).items():
+                    target["delivered_by_camera"][cam_id] = target["delivered_by_camera"].get(cam_id, 0) + int(count)
+                for cam_id, count in (item.get("dropped_by_camera") or {}).items():
+                    target["dropped_by_camera"][cam_id] = target["dropped_by_camera"].get(cam_id, 0) + int(count)
+                if item.get("transport") != target["transport"]:
+                    target["transport"] = "mixed"
+        return aggregated
 
     def poll_events(self) -> list[dict[str, Any]]:
         """
@@ -959,7 +1304,7 @@ class ExtensionManager:
                 self._pump_host_events()
             except Exception:
                 pass
-            self._host_stop.wait(0.02)
+            self._host_stop.wait(0.05)
 
     def _pump_host_requests(self) -> None:
         """
@@ -1001,10 +1346,12 @@ class ExtensionManager:
             subscriptions = list(self._host_subscriptions.items())
         if not subscriptions:
             return
-        runners = dict(self._supervisor.active_runners())
+        runners_by_ext: dict[str, list[Any]] = {}
+        for ext_id, runner in self._supervisor.active_runners():
+            runners_by_ext.setdefault(ext_id, []).append(runner)
         for extension_id, (token, patterns) in subscriptions:
-            runner = runners.get(extension_id)
-            if runner is None:
+            targets = runners_by_ext.get(extension_id)
+            if not targets:
                 continue
             try:
                 events = self.event_bus.receive(token, limit=200)
@@ -1015,7 +1362,8 @@ class ExtensionManager:
                 if not isinstance(name, str):
                     continue
                 if any(fnmatch.fnmatchcase(name, pattern) for pattern in patterns):
-                    runner.push_host_event(event)
+                    for runner in targets:
+                        runner.push_host_event(event)
 
     def set_host_subscription(self, extension_id: str, names: list[str]) -> list[str]:
         """

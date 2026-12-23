@@ -43,6 +43,7 @@ _TOP_LEVEL_KEYS = {
     "entrypoint",
     "execution",
     "frame_delivery",
+    "workers",
     "description",
     "author",
     "dependencies",
@@ -70,11 +71,13 @@ class ExtensionManifest:
     capabilities: tuple[str, ...] = ()
     execution: ExecutionMode = ExecutionMode.AUTO
     frame_delivery: FrameDeliveryPolicy = FrameDeliveryPolicy.LATEST
+    workers: str | int = "single"
     description: str = ""
     author: str = ""
     settings: Mapping[str, Any] = field(default_factory=dict)
     assets: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     ui_components: tuple[Mapping[str, str], ...] = ()
+    ui_live_events: bool = False
     routes: str | None = None
     events: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
@@ -127,6 +130,8 @@ class ExtensionManifest:
         except ValueError as exc:
             raise ValueError(f"Extension '{extension_id}': {exc}") from exc
 
+        workers = cls._normalize_workers(extension_id, data.get("workers", "single"))
+
         raw_settings = contributes.get("settings", {})
         if not isinstance(raw_settings, Mapping):
             raise ValueError(f"Extension '{extension_id}': 'contributes.settings' must be an object")
@@ -142,6 +147,10 @@ class ExtensionManifest:
                 )
             settings["counter_fields"] = list(counter_fields)
 
+        raw_ui = contributes.get("ui", {})
+        ui_components = cls._normalize_ui(extension_id, raw_ui)
+        ui_live_events = cls._normalize_ui_live_events(extension_id, raw_ui)
+
         return cls(
             id=extension_id,
             name=name.strip(),
@@ -150,14 +159,39 @@ class ExtensionManifest:
             capabilities=cls._normalize_capabilities(extension_id, contributes.get("capabilities", [])),
             execution=execution,
             frame_delivery=frame_delivery,
+            workers=workers,
             description=str(data.get("description", "") or ""),
             author=str(data.get("author", "") or ""),
             settings=settings,
             assets=cls._normalize_assets(extension_id, contributes.get("assets", {})),
-            ui_components=cls._normalize_ui(extension_id, contributes.get("ui", {})),
+            ui_components=ui_components,
+            ui_live_events=ui_live_events,
             routes=cls._normalize_routes(extension_id, contributes.get("routes")),
             events=cls._normalize_events(extension_id, contributes.get("events", {})),
         )
+
+    @staticmethod
+    def _normalize_workers(extension_id: str, raw_workers: Any) -> str | int:
+        """
+        Validate the optional default worker-scaling policy.
+
+        Supported values: ``"single"`` (1 shared worker), ``"per_camera"``
+        (one worker per subscribed camera), or an integer ``1..16``.
+        """
+        if raw_workers is None:
+            return "single"
+        if isinstance(raw_workers, str):
+            mode = raw_workers.strip().lower()
+            if mode in {"single", "per_camera"}:
+                return mode
+            raise ValueError(
+                f"Extension '{extension_id}': 'workers' must be 'single', 'per_camera', or an integer 1..16"
+            )
+        if isinstance(raw_workers, bool) or not isinstance(raw_workers, int) or not 1 <= raw_workers <= 16:
+            raise ValueError(
+                f"Extension '{extension_id}': 'workers' must be 'single', 'per_camera', or an integer 1..16"
+            )
+        return raw_workers
 
     @staticmethod
     def _normalize_capabilities(extension_id: str, capabilities: Any) -> tuple[str, ...]:
@@ -280,6 +314,21 @@ class ExtensionManifest:
                 "placement": placement,
             })
         return tuple(ui_components)
+
+    @staticmethod
+    def _normalize_ui_live_events(extension_id: str, raw_ui: Any) -> bool:
+        """
+        Validate the optional ``ui.live_events`` opt-in flag.
+
+        When True, events declared in ``contributes.events.publishes`` are
+        forwarded to Socket.IO clients by ``ExtensionEventBridge``.
+        """
+        if not isinstance(raw_ui, Mapping):
+            return False
+        raw_flag = raw_ui.get("live_events", False)
+        if not isinstance(raw_flag, bool):
+            raise ValueError(f"Extension '{extension_id}': ui.live_events must be a boolean")
+        return raw_flag
 
     @staticmethod
     def _normalize_routes(extension_id: str, routes: Any) -> str | None:

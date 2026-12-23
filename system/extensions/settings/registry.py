@@ -75,9 +75,21 @@ class ExtensionSettingsRegistry:
                 normalized = self._normalize_extension(extension_id, descriptor.manifest.settings)
                 manifest_name = getattr(descriptor.manifest, "name", None)
                 normalized["name"] = manifest_name or extension_id.replace("_", " ").title()
+                normalized["capabilities"] = tuple(getattr(descriptor.manifest, "capabilities", ()))
+                normalized["workers"] = getattr(descriptor.manifest, "workers", "single")
                 self._extensions[extension_id] = normalized
             except Exception as exc:
                 self.settings_errors[extension_id] = str(exc)
+
+    @staticmethod
+    def frame_field_type(key: str) -> str | None:
+        """Return the coerced type for built-in ``extensions.<id>.frames.<key>`` fields."""
+        return {
+            "workers_mode": "select",
+            "workers": "integer",
+            "queue_size": "integer",
+            "max_fps": "number",
+        }.get(str(key))
 
     def field_type(self, extension_id: str, key: str, scope: str) -> str | None:
         """
@@ -544,10 +556,102 @@ class ExtensionSettingsRegistry:
                 "name": f"extensions-{extension_id}-enabled",
                 "value": bool(extension_config.get("enabled", False)),
             }
+            runtime_fields: list[dict[str, Any]] = [enabled_field]
+            frame_capabilities = {"frame_consumer", "video_processor", "detection", "recognition"}
+            if frame_capabilities.intersection(declaration.get("capabilities", ())):
+                frame_cfg = self._mapping(extension_config.get("frames", {}))
+                manifest_workers = declaration.get("workers", "single")
+                if isinstance(manifest_workers, int):
+                    default_mode = "fixed"
+                    default_workers = manifest_workers
+                elif manifest_workers == "per_camera":
+                    default_mode = "per_camera"
+                    default_workers = 1
+                else:
+                    default_mode = "single"
+                    default_workers = 1
+                raw_mode = frame_cfg.get("workers_mode")
+                if raw_mode not in {"single", "per_camera", "fixed"}:
+                    if isinstance(frame_cfg.get("workers"), int) and frame_cfg.get("workers") > 1:
+                        raw_mode = "fixed"
+                    else:
+                        raw_mode = default_mode
+                tab_id = declaration["tabs"][0]["id"] if declaration["tabs"] else "general"
+                runtime_fields.extend([
+                    {
+                        "key": "frames_workers_mode",
+                        "label": "Worker scaling mode",
+                        "type": "select",
+                        "scope": "extension",
+                        "tab": tab_id,
+                        "group": "Performance",
+                        "help": "single = one shared worker; per_camera = one worker per enabled camera; fixed = custom worker count.",
+                        "default": default_mode,
+                        "required": False,
+                        "options": ["single", "per_camera", "fixed"],
+                        "extension_id": extension_id,
+                        "name": f"extensions-{extension_id}-frames-workers_mode",
+                        "value": raw_mode,
+                    },
+                    {
+                        "key": "frames_workers",
+                        "label": "Worker count (fixed mode)",
+                        "type": "integer",
+                        "scope": "extension",
+                        "tab": tab_id,
+                        "group": "",
+                        "help": "Number of workers when scaling mode is set to 'fixed' (capped at the number of enabled cameras).",
+                        "default": default_workers,
+                        "required": False,
+                        "options": [],
+                        "min": 1,
+                        "max": 16,
+                        "step": 1,
+                        "extension_id": extension_id,
+                        "name": f"extensions-{extension_id}-frames-workers",
+                        "value": frame_cfg.get("workers", default_workers),
+                    },
+                    {
+                        "key": "frames_queue_size",
+                        "label": "Frame queue size",
+                        "type": "integer",
+                        "scope": "extension",
+                        "tab": tab_id,
+                        "group": "",
+                        "help": "Maximum buffered frame descriptors per worker queue.",
+                        "default": 2,
+                        "required": False,
+                        "options": [],
+                        "min": 1,
+                        "max": 64,
+                        "step": 1,
+                        "extension_id": extension_id,
+                        "name": f"extensions-{extension_id}-frames-queue_size",
+                        "value": frame_cfg.get("queue_size", 2),
+                    },
+                    {
+                        "key": "frames_max_fps",
+                        "label": "Total FPS limit (0 = auto)",
+                        "type": "number",
+                        "scope": "extension",
+                        "tab": tab_id,
+                        "group": "",
+                        "help": "Global FPS ceiling across all cameras for this extension. 0 uses each camera's process_fps automatically.",
+                        "default": 0,
+                        "required": False,
+                        "options": [],
+                        "min": 0,
+                        "max": 120,
+                        "step": 1,
+                        "extension_id": extension_id,
+                        "name": f"extensions-{extension_id}-frames-max_fps",
+                        "value": frame_cfg.get("max_fps", 0),
+                    },
+                ])
             if declaration["tabs"]:
-                tabs[-len(declaration["tabs"])]["fields"].insert(0, enabled_field)
+                tabs[-len(declaration["tabs"])]["fields"][0:0] = runtime_fields
             else:
-                global_fields.setdefault("general", []).append(enabled_field)
+                global_fields.setdefault("general", []).extend(runtime_fields)
 
         camera_fields_by_id = self._build_camera_extension_cards(
             self._mapping(config.get("detections", {})),

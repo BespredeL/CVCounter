@@ -29,5 +29,14 @@
     "Regular expression applied to the full normalized plate on this camera. Leave empty to use the extension-wide pattern.": "Regular expression applied to the full normalized plate on this camera. Leave empty to use the extension-wide pattern.",
     "Lock plate field": "Lock plate field",
     "Unlock plate field": "Unlock plate field",
-    "Enable extension for this camera": "Enable extension for this camera"
+    "Enable extension for this camera": "Enable extension for this camera",
+    "Performance": "Performance",
+    "Worker scaling mode": "Worker scaling mode",
+    "single = one shared worker; per_camera = one worker per enabled camera; fixed = custom worker count.": "single = one shared worker; per_camera = one worker per enabled camera; fixed = custom worker count.",
+    "Worker count (fixed mode)": "Worker count (fixed mode)",
+    "Number of workers when scaling mode is set to 'fixed' (capped at the number of enabled cameras).": "Number of workers when scaling mode is set to 'fixed' (capped at the number of enabled cameras).",
+    "Frame queue size": "Frame queue size",
+    "Maximum buffered frame descriptors per worker queue.": "Maximum buffered frame descriptors per worker queue.",
+    "Total FPS limit (0 = auto)": "Total FPS limit (0 = auto)",
+    "Global FPS ceiling across all cameras for this extension. 0 uses each camera's process_fps automatically.": "Global FPS ceiling across all cameras for this extension. 0 uses each camera's process_fps automatically."
 }

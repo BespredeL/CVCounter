@@ -42,11 +42,21 @@ class ExtensionSupervisor:
         Returns:
             None
         """
-        self._runners = {}
+        self._runners: dict[str, Any] = {}
+        self._worker_groups: dict[str, list[str]] = {}
+        self._worker_owner: dict[str, str] = {}
         self._statuses: dict[str, ExtensionStatus] = {}
         self._last_errors: dict[str, str] = {}
         self._lock = threading.RLock()
         self._events: list[dict[str, Any]] = []
+
+    def _keys_for_locked(self, extension_id: str) -> list[str]:
+        group = self._worker_groups.get(extension_id)
+        if group:
+            return list(group)
+        if extension_id in self._runners:
+            return [extension_id]
+        return []
 
     def start(
             self,
@@ -54,68 +64,103 @@ class ExtensionSupervisor:
             context: ExtensionContext,
             *,
             execution: ExecutionMode | str | None = None,
-            frame_queue: Any = None
+            frame_queue: Any = None,
+            worker_id: str | None = None,
     ) -> None:
         """
-        Start an extension.
+        Start an extension worker.
 
         Args:
             descriptor: The extension descriptor.
             context: The extension context.
-            *: Keyword arguments.
             execution: The execution mode.
             frame_queue: The frame queue.
+            worker_id: Optional worker key when running multiple sharded workers
+                for the same extension.
         
         Returns:
             None
         """
         extension_id = descriptor.manifest.id
+        runner_key = str(worker_id) if worker_id else extension_id
         with self._lock:
-            current = self._runners.get(extension_id)
+            current = self._runners.get(runner_key)
             if current is not None and current.is_alive():
                 raise RuntimeError(f"Extension '{extension_id}' is already running")
             if current is not None:
                 current.stop(timeout=0.0)
-                self._events.extend({"extension_id": extension_id, **event} for event in current.poll_events())
+                self._events.extend(
+                    {"extension_id": extension_id, "worker_id": runner_key, **event}
+                    for event in current.poll_events()
+                )
                 current.close()
-                self._runners.pop(extension_id, None)
+                self._runners.pop(runner_key, None)
             selected = resolve_execution_mode(execution, descriptor.manifest.execution)
             runner_type = ThreadExtensionRunner if selected is ExecutionMode.THREAD else ProcessExtensionRunner
             runner = runner_type(descriptor.manifest.entrypoint, context, frame_queue=frame_queue)
             self._statuses[extension_id] = ExtensionStatus.STARTING
-            self._runners[extension_id] = runner
+            self._runners[runner_key] = runner
+            self._worker_owner[runner_key] = extension_id
+            if worker_id:
+                group = self._worker_groups.setdefault(extension_id, [])
+                if runner_key not in group:
+                    group.append(runner_key)
             try:
                 runner.start()
             except Exception:
                 self._statuses[extension_id] = ExtensionStatus.FAILED
-                self._runners.pop(extension_id, None)
+                self._runners.pop(runner_key, None)
+                self._worker_owner.pop(runner_key, None)
+                if worker_id and extension_id in self._worker_groups:
+                    self._worker_groups[extension_id] = [
+                        k for k in self._worker_groups[extension_id] if k != runner_key
+                    ]
+                    if not self._worker_groups[extension_id]:
+                        self._worker_groups.pop(extension_id, None)
                 raise
 
     def stop(self, extension_id: str, timeout: float = 5.0) -> bool:
         """
-        Stop an extension.
+        Stop an extension (including all workers in a multi-worker group).
 
         Args:
             extension_id: The extension ID.
             timeout: The timeout to wait for the extension to stop.
         
         Returns:
-            True if the extension was stopped, False otherwise.
+            True if all workers stopped, False otherwise.
         """
         with self._lock:
-            runner = self._runners.get(extension_id)
-            if runner is None:
+            keys = self._keys_for_locked(extension_id)
+            if not keys:
                 self._statuses[extension_id] = ExtensionStatus.STOPPED
                 return True
+            runners = [(key, self._runners[key]) for key in keys if key in self._runners]
             self._statuses[extension_id] = ExtensionStatus.STOPPING
-        stopped = runner.stop(timeout=timeout)
+
+        all_stopped = True
+        per_worker_timeout = max(0.0, float(timeout))
+        for key, runner in runners:
+            stopped = runner.stop(timeout=per_worker_timeout)
+            all_stopped = all_stopped and stopped
+            with self._lock:
+                self._events.extend(
+                    {"extension_id": extension_id, "worker_id": key, **event}
+                    for event in runner.poll_events()
+                )
+                if stopped:
+                    self._runners.pop(key, None)
+                    self._worker_owner.pop(key, None)
+                    runner.close()
+
         with self._lock:
-            self._events.extend({"extension_id": extension_id, **event} for event in runner.poll_events())
-            self._statuses[extension_id] = ExtensionStatus.STOPPED if stopped else ExtensionStatus.FAILED
-            if stopped:
-                self._runners.pop(extension_id, None)
-                runner.close()
-        return stopped
+            remaining = [k for k in self._worker_groups.get(extension_id, []) if k in self._runners]
+            if remaining:
+                self._worker_groups[extension_id] = remaining
+            else:
+                self._worker_groups.pop(extension_id, None)
+            self._statuses[extension_id] = ExtensionStatus.STOPPED if all_stopped else ExtensionStatus.FAILED
+        return all_stopped
 
     def _collect_runner_events_locked(self, target: list[dict[str, Any]]) -> None:
         """
@@ -127,9 +172,14 @@ class ExtensionSupervisor:
         Returns:
             None
         """
-        for extension_id, runner in list(self._runners.items()):
+        alive_by_ext: dict[str, bool] = {}
+        for runner_key, runner in list(self._runners.items()):
+            extension_id = self._worker_owner.get(runner_key, runner_key)
             for event in runner.poll_events():
-                target.append({"extension_id": extension_id, **event})
+                payload = {"extension_id": extension_id, **event}
+                if runner_key != extension_id:
+                    payload["worker_id"] = runner_key
+                target.append(payload)
                 if event.get("type") == "error":
                     self._statuses[extension_id] = ExtensionStatus.FAILED
                     message = event.get("error") or event.get("message") or "Extension failed"
@@ -137,7 +187,13 @@ class ExtensionSupervisor:
                 elif event.get("type") == "lifecycle" and event.get("status") == "running":
                     self._statuses[extension_id] = ExtensionStatus.RUNNING
                     self._last_errors.pop(extension_id, None)
-            if not runner.is_alive() and self._statuses.get(extension_id) not in (
+            if runner.is_alive():
+                alive_by_ext[extension_id] = True
+            else:
+                alive_by_ext.setdefault(extension_id, False)
+
+        for extension_id, any_alive in alive_by_ext.items():
+            if not any_alive and self._statuses.get(extension_id) not in (
                     ExtensionStatus.FAILED, ExtensionStatus.STOPPED
             ):
                 self._statuses[extension_id] = ExtensionStatus.STOPPED
@@ -163,7 +219,15 @@ class ExtensionSupervisor:
             List of ``(extension_id, runner)`` pairs.
         """
         with self._lock:
-            return list(self._runners.items())
+            return [
+                (self._worker_owner.get(key, key), runner)
+                for key, runner in self._runners.items()
+            ]
+
+    def worker_keys(self, extension_id: str) -> list[str]:
+        """Return active worker keys tracked for one extension."""
+        with self._lock:
+            return self._keys_for_locked(extension_id)
 
     def statuses(self) -> dict[str, ExtensionStatus]:
         """
@@ -189,17 +253,17 @@ class ExtensionSupervisor:
 
     def is_running(self, extension_id: str) -> bool:
         """
-        Check if an extension is running.
+        Check if an extension (any of its workers) is running.
 
         Args:
             extension_id: The extension ID.
 
         Returns:
-            True if the extension is running, False otherwise.
+            True if at least one worker is alive, False otherwise.
         """
         with self._lock:
-            runner = self._runners.get(extension_id)
-            return bool(runner and runner.is_alive())
+            keys = self._keys_for_locked(extension_id)
+            return any(bool(self._runners.get(key) and self._runners[key].is_alive()) for key in keys)
 
     def shutdown(self, timeout: float = 5.0) -> dict[str, bool]:
         """
@@ -212,5 +276,5 @@ class ExtensionSupervisor:
             The statuses of the extensions.
         """
         with self._lock:
-            extension_ids = list(self._runners)
+            extension_ids = list({self._worker_owner.get(key, key) for key in self._runners})
         return {extension_id: self.stop(extension_id, timeout=timeout) for extension_id in extension_ids}

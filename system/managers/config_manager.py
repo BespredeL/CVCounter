@@ -300,12 +300,22 @@ class ConfigManager:
             if existing_value is not None:
                 return existing_value, True
         elif extension_field_type == 'json' and isinstance(value, str):
+            stripped = value.strip()
+            if not stripped:
+                return None, False
             try:
-                parsed_json = json.loads(value)
-            except (TypeError, ValueError):
-                parsed_json = None
-            if isinstance(parsed_json, (dict, list)):
-                return parsed_json, False
+                parsed_json = json.loads(stripped)
+            except (TypeError, ValueError) as exc:
+                raise InvalidConfigError(
+                    f"Invalid JSON value for extension setting: {exc}",
+                    errors={'validation_errors': [f"Invalid JSON syntax: {exc}"]},
+                ) from exc
+            if not isinstance(parsed_json, (dict, list)):
+                raise InvalidConfigError(
+                    "JSON extension setting must be a JSON object or array",
+                    errors={'validation_errors': ["JSON extension setting must be a JSON object or array"]},
+                )
+            return parsed_json, False
         elif extension_field_type == 'list' and isinstance(value, str):
             try:
                 parsed_list = json.loads(value)
@@ -364,6 +374,13 @@ class ConfigManager:
                                 structured_classes[prefix_path][cls_id]['enabled'] = is_on
 
                 for key, value in form_data.items():
+                    clear_secret = False
+                    if key.endswith('__clear'):
+                        raw_clear = str(value).lower() in ('true', 'on', '1') if isinstance(value, str) else bool(value)
+                        if not raw_clear:
+                            continue
+                        key = key[:-len('__clear')]
+                        clear_secret = True
                     keys = self._split_form_key(key, current_config)
                     if not keys or keys[0] not in self._ALLOWED_SECTIONS:
                         continue
@@ -386,6 +403,8 @@ class ConfigManager:
                             extension_field_type = extension_manager.settings_registry.field_type(
                                 keys[1], keys[3], 'extension'
                             )
+                        elif keys[0] == 'extensions' and keys[2] == 'frames':
+                            extension_field_type = extension_manager.settings_registry.frame_field_type(keys[3])
                         elif keys[0] == 'detections' and len(keys) >= 5 and keys[2] == 'extensions':
                             extension_field_type = extension_manager.settings_registry.field_type(
                                 keys[3], keys[4], 'camera'
@@ -394,6 +413,10 @@ class ConfigManager:
                             extension_field_type = extension_manager.settings_registry.field_type(
                                 keys[2], keys[3], 'camera_default'
                             )
+
+                    if clear_secret and extension_field_type == 'secret':
+                        current_level[keys[-1]] = ''
+                        continue
 
                     existing_value = current_level.get(keys[-1]) if isinstance(current_level, dict) else None
                     value, keep_existing = self._coerce_extension_field_value(

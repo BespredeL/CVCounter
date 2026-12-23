@@ -160,24 +160,29 @@ class ExtensionEventBridge:
 
     def _is_counter_event(self, event: dict[str, Any]) -> bool:
         """
-        Check whether an event matches a counter field declared for its camera.
+        Check whether an event should be forwarded to Socket.IO clients.
 
-        Args:
-            event: The EventBus event dictionary.
-
-        Returns:
-            True if the event should be sent to the UI, False otherwise.
+        Forwards:
+        - ``extension.lifecycle`` events for live status updates.
+        - Events opted in via ``contributes.ui.live_events: true``.
+        - Events matching an operator-editable counter field for their camera.
         """
         if not isinstance(event, dict):
             return False
+        event_name = event.get("name")
+        if not isinstance(event_name, str) or not event_name:
+            return False
+        try:
+            live_names = self._manager.live_event_names()
+        except Exception:
+            live_names = {"extension.lifecycle"}
+        if event_name in live_names:
+            return True
         payload = event.get("payload")
         if not isinstance(payload, dict):
             return False
         camera_id = payload.get("camera_id")
-        event_name = event.get("name")
         if not isinstance(camera_id, str) or not camera_id:
-            return False
-        if not isinstance(event_name, str) or not event_name:
             return False
         try:
             declarations = self._manager.counter_data_fields(camera_id)

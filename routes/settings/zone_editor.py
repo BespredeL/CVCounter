@@ -9,7 +9,7 @@
 from flask import Response, abort, jsonify, render_template, request
 
 from routes.settings import settings_bp
-from system.auth import login_required
+from system.auth import admin_required, login_required
 from system.services.counter_runtime import get_editor_snapshot_frame, require_detection_location
 from system.utils.app_context import get_app_context
 from system.utils.frame_utils import FrameUtils
@@ -147,7 +147,7 @@ def extension_zone_data(extension_id: str, field_key: str, location: str):
     "/extensions/<string:extension_id>/zone/<string:field_key>/<string:location>",
     methods=["POST"],
 )
-@login_required
+@admin_required
 def extension_zone_save(extension_id: str, field_key: str, location: str):
     """
     Save a normalized zone and restart the extension when its worker is running.
@@ -179,8 +179,7 @@ def extension_zone_save(extension_id: str, field_key: str, location: str):
     restart_error = None
     if manager is not None:
         manager.configure(config.read_config())
-        info = next((item for item in manager.list_extensions() if item.get("id") == extension_id), {})
-        if manager.is_enabled(extension_id) and info.get("status") in {"running", "starting"}:
+        if manager.is_enabled(extension_id) and manager.is_running(extension_id):
             try:
                 manager.restart_extension(extension_id, timeout=5.0)
                 restarted = True

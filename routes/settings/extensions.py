@@ -6,7 +6,7 @@
 
 """Session endpoints for extension status and worker control."""
 
-from flask import jsonify, request
+from flask import current_app, jsonify, request
 
 from routes.settings import settings_bp
 from system.auth import admin_required, login_required
@@ -26,18 +26,25 @@ def _manager():
     return context.get('extension_manager') if context else None
 
 
-def _public_extension(extension: dict) -> dict:
+def _public_extension(extension: dict, frame_stats: dict | None = None) -> dict:
     """
     Keep the fields the system information page is allowed to show.
 
     Args:
         extension: One record from ExtensionManager.list_extensions.
+        frame_stats: Optional frame broker stats for this extension.
 
     Returns:
         dict: Public extension status.
     """
+    extension_id = extension.get('id')
+    status_endpoint = f"extension_{extension_id}.status"
+    status_url = None
+    if extension_id and status_endpoint in current_app.view_functions:
+        status_url = f"/extensions/{extension_id}/status"
+
     return {
-        'id': extension.get('id'),
+        'id': extension_id,
         'name': extension.get('name'),
         'version': extension.get('version'),
         'description': extension.get('description') or '',
@@ -45,11 +52,16 @@ def _public_extension(extension: dict) -> dict:
         'capabilities': extension.get('capabilities', []),
         'execution': extension.get('execution'),
         'frame_delivery': extension.get('frame_delivery'),
+        'workers': extension.get('workers', 'single'),
+        'active_workers': extension.get('active_workers', 0),
+        'ui_live_events': bool(extension.get('ui_live_events', False)),
         'enabled': extension.get('enabled', False),
         'status': extension.get('status', 'discovered'),
         'error': extension.get('error') or '',
         'settings_error': extension.get('settings_error') or '',
         'route_error': extension.get('route_error') or '',
+        'frame_stats': frame_stats,
+        'status_url': status_url,
     }
 
 
@@ -98,7 +110,11 @@ def api_extensions_status():
         return _error('extensions_unavailable', translate('Extension manager is unavailable'), 503)
 
     try:
-        extensions = [_public_extension(extension) for extension in extension_manager.list_extensions()]
+        all_frame_stats = extension_manager.frame_stats()
+        extensions = [
+            _public_extension(extension, frame_stats=all_frame_stats.get(extension.get('id')))
+            for extension in extension_manager.list_extensions()
+        ]
         return jsonify({
             'success': True,
             'data': {

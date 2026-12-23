@@ -113,15 +113,17 @@ Subscription options live under `extensions.<id>.frames`:
 
 | Key | Default | Allowed value |
 |---|---:|---|
-| `queue_size` | 2 | integer 1–64; forced to 1 for `latest` |
-| `max_fps` | 0 or process_fps | number 0–120; 0 disables the limit |
+| `queue_size` | 2 | integer 1–64; for `latest` the queue gets one slot per subscribed camera (this value is used when the camera list is unrestricted) |
+| `max_fps` | `process_fps` × active cameras | number 0–120; 0 disables the limit; an explicit value is a total budget for all cameras |
 | `cameras` | null | list of camera IDs or no restriction |
 
 FrameBroker accepts a reference to the source frame in the camera loop, then copies and dispatches it from a separate dispatcher thread. This keeps frame copying and IPC out of the counting loop.
 
 ### Important latest/all behavior
 
-Both policies use bounded queues. `latest` sets capacity to 1. When a queue is full, the current implementation skips the incoming frame and increments the dropped counter; it does not evict the already queued frame. `all` is not guaranteed delivery of every frame either: incoming frames are dropped when the queue is full.
+Both policies use bounded queues. `latest` gives every camera its own slot and keeps at most one unread frame per camera: while a camera's previous frame is still queued, newer frames from that camera are dropped. A full queue drops the incoming frame and increments the dropped counter; it does not evict the already queued frame. `all` is not guaranteed delivery of every frame either: incoming frames are dropped when the queue is full.
+
+When `max_fps` is not configured, the broker budget is `process_fps` multiplied by the number of cameras that feed the subscription, so each camera keeps its intended rate. An explicit `max_fps` is a shared total, so with several cameras divide it between them.
 
 If a worker is slower than the source, limit `max_fps`, reduce inference time, or choose an appropriate queue size.
 

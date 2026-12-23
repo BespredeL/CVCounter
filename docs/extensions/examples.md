@@ -167,7 +167,7 @@ class FrameCounter:
 4. The queue read uses a timeout so the worker can respond to shutdown.
 5. The event contains metadata, not the image itself.
 
-Treat packet.frame as read-only. Make a copy before modifying it. Do not retain frames in an unbounded collection. The latest policy uses a queue of size one, but it does not guarantee delivery of every frame: new frames can be dropped when the queue is full.
+Treat packet.frame as read-only. Make a copy before modifying it. Do not retain frames in an unbounded collection. The latest policy keeps one slot per camera, but it does not guarantee delivery of every frame: new frames can be dropped while the previous frame for that camera is still queued.
 
 ---
 
