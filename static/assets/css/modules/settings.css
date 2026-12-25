@@ -641,7 +641,10 @@
     padding-top: 0.25rem;
 }
 
-.settings-layout__form .tab-content:focus-visible {
+.settings-layout__form .tab-content:focus,
+.settings-layout__form .tab-content:focus-visible,
+.settings-layout__form .tab-pane:focus,
+.settings-layout__form .tab-pane:focus-visible {
     outline: none !important;
 }
 

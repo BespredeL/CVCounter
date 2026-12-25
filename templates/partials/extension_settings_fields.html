@@ -124,6 +124,10 @@
                            id="{{ field.name }}" name="{{ field.name }}"
                            type="{{ 'range' if field.type == 'range' else ('number' if field.type in ('number', 'integer') else field.type) }}"
                            value="{{ field.value if field.value is not none else '' }}"
+                            {% if field.type == 'text' and field.options %}
+                           list="{{ field.name }}__options"
+                           data-extension-text-options="{{ field.options|join(',') }}"
+                            {% endif %}
                             {% if field.type in ('number', 'integer', 'range') %}
                            {% if field.min is defined %}min="{{ field.min }}"{% endif %}
                            {% if field.max is defined %}max="{{ field.max }}"{% endif %}
@@ -131,6 +135,13 @@
                            {% elif field.type == 'integer' %}step="1"
                            {% elif field.type == 'number' %}step="any"{% endif %}
                             {% endif %}>
+                    {% if field.type == 'text' and field.options %}
+                        <datalist id="{{ field.name }}__options">
+                            {% for option in field.options %}
+                                <option value="{{ option }}"></option>
+                            {% endfor %}
+                        </datalist>
+                    {% endif %}
                 {% endif %}
 
                 {% if field.help %}

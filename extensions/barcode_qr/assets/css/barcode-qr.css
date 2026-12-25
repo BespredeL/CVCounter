@@ -1,0 +1,38 @@
+.barcode-qr-widget__list {
+    max-height: 160px;
+    overflow-y: auto;
+}
+
+.barcode-qr-widget__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.2rem 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    font-size: 0.82rem;
+}
+
+.barcode-qr-widget__item:last-child {
+    border-bottom: none;
+}
+
+.barcode-qr-widget__code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.barcode-qr-format-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.4rem;
+}
+
+.barcode-qr-format-chip {
+    font-size: 0.75rem;
+    padding: 0.15rem 0.5rem;
+    line-height: 1.3;
+}

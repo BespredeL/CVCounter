@@ -303,6 +303,8 @@ class ExtensionSettingsRegistry:
         if field_type == "select":
             if not isinstance(options, list) or not options or not all(isinstance(v, str) for v in options):
                 raise ValueError(f"Extension '{extension_id}' select field '{key}' requires string options")
+        elif field_type == "text" and isinstance(options, list) and all(isinstance(v, str) for v in options):
+            options = [v for v in options if v.strip()]
         else:
             options = []
         required = item.get("required", False)

@@ -1,0 +1,4 @@
+# Fast, cross-platform C++ barcode & QR decoder (no system DLLs required).
+# Supports QR, EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39, Code 93, DataMatrix, PDF417, Aztec, ITF.
+# Without this package the extension falls back to OpenCV's built-in QRCodeDetector (QR only).
+zxing-cpp>=2.2.0

@@ -1,0 +1,24 @@
+<div class="card mt-3 barcode-qr-widget"
+     data-barcode-qr-widget
+     data-camera-id="{{ location | default('') }}">
+    <div class="card-header d-flex align-items-center justify-content-between py-2">
+        <span class="fw-semibold small">
+            {{ translations.get('extension.barcode_qr.Barcode & QR scans', 'Barcode & QR scans') }}
+        </span>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-secondary" data-barcode-qr-counts>0 / 0</span>
+            <a href="/extensions/barcode_qr/{% if location %}?camera_id={{ location }}&unlinked=1{% endif %}"
+               class="btn btn-sm btn-outline-secondary py-0 px-2"
+               title="{{ translations.get('extension.barcode_qr.Open scan journal', 'Open scan journal') }}">
+                {{ translations.get('extension.barcode_qr.Journal', 'Journal') }}
+            </a>
+        </div>
+    </div>
+    <div class="card-body py-2">
+        <ul class="list-unstyled mb-0 barcode-qr-widget__list" data-barcode-qr-list>
+            <li class="text-muted small" data-barcode-qr-empty>
+                {{ translations.get('extension.barcode_qr.No scans in current batch yet.', 'No scans in current batch yet.') }}
+            </li>
+        </ul>
+    </div>
+</div>

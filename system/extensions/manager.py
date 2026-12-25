@@ -61,6 +61,12 @@ class ExtensionManager:
         self.settings_registry = ExtensionSettingsRegistry()
         self.event_bus = EventBus()
         self.route_errors: dict[str, str] = {}
+        self.model_errors: dict[str, str] = {}
+        self.event_handler_errors: dict[str, str] = {}
+        self._db_manager: Any = None
+        self._registered_models: set[str] = set()
+        self._event_handlers: dict[str, list[tuple[str, Any]]] = {}
+        self._event_handlers_lock = threading.RLock()
         self._host_services = ExtensionHostServices(self)
         self._host_subscriptions: dict[str, tuple[str, tuple[str, ...]]] = {}
         self._host_lock = threading.RLock()
@@ -147,6 +153,8 @@ class ExtensionManager:
             "error",
             "settings_error",
             "route_error",
+            "model_error",
+            "event_handler_error",
         )
         listed_ids: set[str] = set()
         for card in extension_cards:
@@ -253,6 +261,144 @@ class ExtensionManager:
             List of component descriptors in extension ID order.
         """
         return list(self.ui_components().get(str(slot_name), []))
+
+    def set_db_manager(self, db_manager: Any) -> None:
+        """Attach the main application DatabaseManager for extension-owned tables."""
+        self._db_manager = db_manager
+
+    @property
+    def db_manager(self) -> Any:
+        """Return the attached DatabaseManager, or None when not configured."""
+        return self._db_manager
+
+    def register_extension_models(self, extension_ids: set[str] | None = None) -> dict[str, str]:
+        """
+        Import and create SQLAlchemy tables declared by enabled extensions.
+
+        Discovery stays code-free: models are imported only when an extension
+        is enabled. Every extension table must be namespaced with
+        ``ext_<extension_id>_`` to protect core tables and other extensions.
+        """
+        import importlib
+        from sqlalchemy import Table
+        from system.db.models.base_model import Base
+
+        if self._db_manager is None:
+            return {}
+
+        selected = (
+            sorted(self._extensions)
+            if extension_ids is None
+            else sorted(ext_id for ext_id in extension_ids if ext_id in self._extensions)
+        )
+        for extension_id in selected:
+            if not self.is_enabled(extension_id) or extension_id in self._registered_models:
+                continue
+            descriptor = self._extensions[extension_id]
+            models_spec = getattr(descriptor.manifest, "models", None)
+            if not models_spec:
+                continue
+            try:
+                module_path, separator, attribute = models_spec.partition(":")
+                if not separator:
+                    raise ValueError(f"Invalid models target: {models_spec}")
+                imported = importlib.import_module(module_path)
+                target = getattr(imported, attribute)
+                raw_items = target(Base) if callable(target) else target
+                if raw_items is None:
+                    raw_items = []
+                tables: list[Table] = []
+                expected_prefix = f"ext_{extension_id}_"
+                for item in raw_items:
+                    table = item if isinstance(item, Table) else getattr(item, "__table__", None)
+                    if table is None:
+                        continue
+                    if not table.name.startswith(expected_prefix):
+                        raise ValueError(
+                            f"Extension '{extension_id}' table '{table.name}' must start with '{expected_prefix}'"
+                        )
+                    tables.append(table)
+                if tables:
+                    self._db_manager.create_extension_tables(tables)
+                self._registered_models.add(extension_id)
+                self.model_errors.pop(extension_id, None)
+            except Exception as exc:
+                self.model_errors[extension_id] = str(exc)
+        return dict(self.model_errors)
+
+    def register_extension_event_handlers(self, extension_ids: set[str] | None = None) -> dict[str, str]:
+        """
+        Import and register main-process event handlers for enabled extensions.
+
+        Handlers run outside the counter loop and receive ``(event, manager)``.
+        """
+        import importlib
+
+        selected = (
+            sorted(self._extensions)
+            if extension_ids is None
+            else sorted(ext_id for ext_id in extension_ids if ext_id in self._extensions)
+        )
+        for extension_id in selected:
+            if not self.is_enabled(extension_id):
+                with self._event_handlers_lock:
+                    self._event_handlers.pop(extension_id, None)
+                continue
+            with self._event_handlers_lock:
+                if extension_id in self._event_handlers:
+                    continue
+            descriptor = self._extensions[extension_id]
+            spec = getattr(descriptor.manifest, "event_handlers", None)
+            if not spec:
+                continue
+            try:
+                module_path, separator, attribute = spec.partition(":")
+                if not separator:
+                    raise ValueError(f"Invalid event_handlers target: {spec}")
+                imported = importlib.import_module(module_path)
+                target = getattr(imported, attribute)
+                mapping = target(self) if callable(target) else target
+                if not isinstance(mapping, Mapping):
+                    raise TypeError(f"event_handlers target '{spec}' must return a dict of {{pattern: handler}}")
+                handlers: list[tuple[str, Any]] = []
+                for pattern, handler in mapping.items():
+                    if not isinstance(pattern, str) or not callable(handler):
+                        raise TypeError(
+                            f"Extension '{extension_id}' event handler entry must be (pattern: str, callable)"
+                        )
+                    handlers.append((pattern, handler))
+                with self._event_handlers_lock:
+                    self._event_handlers[extension_id] = handlers
+                self.event_handler_errors.pop(extension_id, None)
+            except Exception as exc:
+                self.event_handler_errors[extension_id] = str(exc)
+        return dict(self.event_handler_errors)
+
+    def _dispatch_event_handlers(self, event: dict[str, Any]) -> None:
+        """Invoke registered main-process event handlers without ever failing core work."""
+        event_name = event.get("name")
+        if not isinstance(event_name, str) or not event_name:
+            return
+        with self._event_handlers_lock:
+            snapshot = [
+                (ext_id, list(handlers))
+                for ext_id, handlers in self._event_handlers.items()
+            ]
+        for extension_id, handlers in snapshot:
+            if not self.is_enabled(extension_id):
+                continue
+            for pattern, handler in handlers:
+                if pattern == event_name or fnmatch.fnmatchcase(event_name, pattern):
+                    try:
+                        handler(event, self)
+                    except Exception as exc:
+                        try:
+                            from system.utils.logger import Logger
+                            Logger().warning(
+                                f"Extension '{extension_id}' event handler failed for '{event_name}': {exc}"
+                            )
+                        except Exception:
+                            pass
 
     def register_blueprints(self, app: Any) -> dict[str, str]:
         """
@@ -791,6 +937,8 @@ class ExtensionManager:
                 "error": worker_error or schema_error,
                 "settings_error": schema_error,
                 "route_error": self.route_errors.get(extension_id),
+                "model_error": self.model_errors.get(extension_id),
+                "event_handler_error": self.event_handler_errors.get(extension_id),
             })
         return result
 
@@ -857,6 +1005,10 @@ class ExtensionManager:
 
         if not self.is_enabled(extension_id):
             raise RuntimeError(f"Extension '{extension_id}' is disabled")
+
+        # Ensure extension-owned DB tables and event handlers are ready before starting worker.
+        self.register_extension_models({extension_id})
+        self.register_extension_event_handlers({extension_id})
 
         # A broken or not-yet-configured optional extension must not prevent a
         # different, independently configured extension from starting.
@@ -1489,6 +1641,7 @@ class ExtensionManager:
         """
         event = self.event_bus.publish(name, payload, source_extension=source_extension)
         self._capture_counter_field_value(event)
+        self._dispatch_event_handlers(event)
         return event
 
     def _capture_counter_field_value(self, event: Mapping[str, Any]) -> None:

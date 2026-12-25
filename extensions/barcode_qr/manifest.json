@@ -1,0 +1,230 @@
+{
+    "id": "barcode_qr",
+    "name": "Barcode & QR scanner",
+    "version": "0.1.0",
+    "entrypoint": "extensions.barcode_qr.extension:BarcodeQRExtension",
+    "execution": "process",
+    "frame_delivery": "latest",
+    "workers": "single",
+    "description": "Scans QR codes and barcodes into its own database table (ext_barcode_qr_scans), linked to reports on save.",
+    "author": "Aleksandr Kireev",
+    "dependencies": {
+        "python": "requirements.txt",
+        "optional": true
+    },
+    "contributes": {
+        "capabilities": [
+            "frame_consumer",
+            "recognition",
+            "events:subscribe"
+        ],
+        "models": "extensions.barcode_qr.models:register_models",
+        "event_handlers": "extensions.barcode_qr.handlers:register_event_handlers",
+        "settings": {
+            "tabs": [
+                {
+                    "id": "barcode_qr",
+                    "title": "Barcode & QR scanner",
+                    "description": "Decoder formats, uniqueness and performance settings."
+                }
+            ],
+            "fields": [
+                {
+                    "key": "formats",
+                    "label": "Barcode formats",
+                    "type": "text",
+                    "scope": "extension",
+                    "tab": "barcode_qr",
+                    "group": "Decoder",
+                    "default": "",
+                    "options": [
+                        "QRCode",
+                        "EAN13",
+                        "EAN8",
+                        "UPCA",
+                        "UPCE",
+                        "Code128",
+                        "Code39",
+                        "Code93",
+                        "DataMatrix",
+                        "PDF417",
+                        "Aztec",
+                        "ITF"
+                    ],
+                    "help": "Comma-separated zxing-cpp formats (e.g. QRCode,EAN13,Code128,DataMatrix). Leave empty to decode all supported formats."
+                },
+                {
+                    "key": "unique_only",
+                    "label": "Unique codes per batch only",
+                    "type": "checkbox",
+                    "scope": "extension",
+                    "tab": "barcode_qr",
+                    "group": "Recognition",
+                    "default": false,
+                    "help": "When enabled, each code is saved only once until the report is saved or the counter is reset."
+                },
+                {
+                    "key": "duplicate_cooldown",
+                    "label": "Duplicate suppression interval (sec.)",
+                    "type": "number",
+                    "scope": "extension",
+                    "tab": "barcode_qr",
+                    "group": "Recognition",
+                    "default": 3,
+                    "min": 0,
+                    "max": 3600,
+                    "step": 0.5
+                },
+                {
+                    "key": "code_validation_pattern",
+                    "label": "Code validation pattern",
+                    "type": "text",
+                    "scope": "extension",
+                    "tab": "barcode_qr",
+                    "group": "Recognition",
+                    "default": "",
+                    "help": "Optional regex applied to the full decoded string. Leave empty to accept any code."
+                },
+                {
+                    "key": "detect_every_n_frames",
+                    "label": "Process every N frames",
+                    "type": "integer",
+                    "scope": "extension",
+                    "tab": "barcode_qr",
+                    "group": "Performance",
+                    "default": 1,
+                    "min": 1,
+                    "max": 300
+                },
+                {
+                    "key": "process_fps",
+                    "label": "Maximum processing FPS",
+                    "type": "number",
+                    "scope": "extension",
+                    "tab": "barcode_qr",
+                    "group": "Performance",
+                    "default": 2,
+                    "min": 1,
+                    "max": 30,
+                    "step": 1,
+                    "help": "Maximum source frames sampled per second by the barcode/QR worker."
+                },
+                {
+                    "key": "enabled",
+                    "label": "Scan barcodes/QR on this camera",
+                    "type": "checkbox",
+                    "scope": "camera_default",
+                    "tab": "camera_default",
+                    "default": false
+                },
+                {
+                    "key": "fallback_camera",
+                    "label": "Fallback camera or stream",
+                    "type": "camera",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "group": "Source",
+                    "default": null,
+                    "help": "Optional secondary camera or RTSP/HTTP/HLS stream used only for barcode/QR scanning."
+                },
+                {
+                    "key": "recognition_zone",
+                    "label": "Recognition zone",
+                    "type": "zone",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "group": "Recognition",
+                    "default": null,
+                    "help": "Area where barcodes/QR codes are scanned. Leave empty to use the entire frame."
+                },
+                {
+                    "key": "unique_only",
+                    "label": "Unique codes per batch only",
+                    "type": "checkbox",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "group": "Recognition",
+                    "default": false
+                },
+                {
+                    "key": "duplicate_cooldown",
+                    "label": "Duplicate suppression interval (sec.)",
+                    "type": "number",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "group": "Recognition",
+                    "default": 3,
+                    "min": 0,
+                    "max": 3600,
+                    "step": 0.5
+                },
+                {
+                    "key": "code_validation_pattern",
+                    "label": "Code validation pattern",
+                    "type": "text",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "group": "Recognition",
+                    "default": "",
+                    "help": "Optional regex applied to codes on this camera. Leave empty to use the global pattern."
+                },
+                {
+                    "key": "detect_every_n_frames",
+                    "label": "Process every N frames",
+                    "type": "integer",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "group": "Performance",
+                    "default": 1,
+                    "min": 1,
+                    "max": 300
+                },
+                {
+                    "key": "process_fps",
+                    "label": "Maximum processing FPS",
+                    "type": "number",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "group": "Performance",
+                    "default": 2,
+                    "min": 1,
+                    "max": 30,
+                    "step": 1
+                }
+            ]
+        },
+        "ui": {
+            "live_events": true,
+            "components": [
+                {
+                    "id": "recent_scans",
+                    "template": "components/recent_scans.html",
+                    "placement": "counter.sidebar.bottom"
+                }
+            ]
+        },
+        "events": {
+            "publishes": [
+                "extension.barcode_qr.ready",
+                "extension.barcode_qr.barcode_scanned",
+                "extension.barcode_qr.processing_error",
+                "extension.barcode_qr.fallback_stream_connected",
+                "extension.barcode_qr.fallback_stream_error"
+            ],
+            "subscribes": [
+                "counter.saved",
+                "counter.reset",
+                "counter.reset_current"
+            ]
+        },
+        "routes": "extensions.barcode_qr.routes:bp",
+        "assets": {
+            "css": [
+                "assets/css/barcode-qr.css"
+            ],
+            "js": [
+                "assets/js/barcode-qr.js"
+            ]
+        }
+    }
+}

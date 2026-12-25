@@ -53,6 +53,8 @@ _CONTRIBUTION_KEYS = {
     "settings",
     "counter_fields",
     "routes",
+    "models",
+    "event_handlers",
     "ui",
     "assets",
     "events",
@@ -79,6 +81,8 @@ class ExtensionManifest:
     ui_components: tuple[Mapping[str, str], ...] = ()
     ui_live_events: bool = False
     routes: str | None = None
+    models: str | None = None
+    event_handlers: str | None = None
     events: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
     @classmethod
@@ -167,6 +171,8 @@ class ExtensionManifest:
             ui_components=ui_components,
             ui_live_events=ui_live_events,
             routes=cls._normalize_routes(extension_id, contributes.get("routes")),
+            models=cls._normalize_entrypoint_ref(extension_id, "models", contributes.get("models")),
+            event_handlers=cls._normalize_entrypoint_ref(extension_id, "event_handlers", contributes.get("event_handlers")),
             events=cls._normalize_events(extension_id, contributes.get("events", {})),
         )
 
@@ -345,6 +351,15 @@ class ExtensionManifest:
         if routes is not None and (not isinstance(routes, str) or not _ENTRYPOINT_RE.fullmatch(routes)):
             raise ValueError(f"Extension '{extension_id}': 'routes' must use 'python.module:BlueprintOrFactory' syntax")
         return routes
+
+    @staticmethod
+    def _normalize_entrypoint_ref(extension_id: str, field_name: str, value: Any) -> str | None:
+        """Validate an optional ``python.module:Attribute`` manifest reference."""
+        if value is not None and (not isinstance(value, str) or not _ENTRYPOINT_RE.fullmatch(value)):
+            raise ValueError(
+                f"Extension '{extension_id}': '{field_name}' must use 'python.module:Attribute' syntax"
+            )
+        return value
 
     @staticmethod
     def _normalize_events(extension_id: str, raw_events: Any) -> dict[str, tuple[str, ...]]:

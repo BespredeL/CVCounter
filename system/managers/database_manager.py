@@ -81,6 +81,19 @@ class DatabaseManager:
         """
         return self.__sessionmaker()
 
+    def create_extension_tables(self, tables: list[Any] | None = None) -> None:
+        """
+        Create tables registered by enabled extensions on the main database.
+
+        Safe and idempotent for SQLite, PostgreSQL, and MySQL.
+        """
+        with self.__write_lock:
+            Base.metadata.create_all(self.__engine, tables=tables)
+
+    def acquire_write_lock(self):
+        """Return the process-wide SQLite/DB write lock for extension writes."""
+        return self.__write_lock
+
     @contextmanager
     def session_scope(self) -> Iterator[Session]:
         """

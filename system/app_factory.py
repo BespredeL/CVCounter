@@ -163,6 +163,7 @@ def create_app(config_path: str = "config/config.json", test_config: dict = None
     _thread_manager: ThreadManager = ThreadManager()
     _extension_registry = ExtensionRegistry([os.path.join(_config.project_root, 'extensions')])
     _extension_manager = ExtensionManager(_extension_registry, _config.read_config())
+    _extension_manager.set_db_manager(_db_manager)
     try:
         _extension_manager.discover()
         for discovery_error in _extension_registry.discovery_errors:
@@ -177,6 +178,16 @@ def create_app(config_path: str = "config/config.json", test_config: dict = None
             for extension_id, extension_config in _extension_config.get("extensions", {}).items()
             if isinstance(extension_config, dict) and extension_config.get("enabled") is True
         }
+        for extension_id, model_error in _extension_manager.register_extension_models(
+                _enabled_extension_ids
+        ).items():
+            from system.utils.logger import Logger
+            Logger().warning(f"Extension '{extension_id}' database models failed: {model_error}")
+        for extension_id, handler_error in _extension_manager.register_extension_event_handlers(
+                _enabled_extension_ids
+        ).items():
+            from system.utils.logger import Logger
+            Logger().warning(f"Extension '{extension_id}' event handlers failed: {handler_error}")
         for settings_error in _extension_manager.validate_settings(
                 _extension_config, extension_ids=_enabled_extension_ids
         ):
