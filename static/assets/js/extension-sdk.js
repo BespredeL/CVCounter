@@ -291,6 +291,23 @@
         return payload;
     };
 
+    const confirm = (options = {}) => {
+        const opts = typeof options === "string" ? {message: options} : (options || {});
+        if (typeof window.appConfirm === "function") {
+            return window.appConfirm(opts);
+        }
+        return Promise.resolve(window.confirm(String(opts.message ?? "")));
+    };
+
+    const alert = (options = {}) => {
+        const opts = typeof options === "string" ? {message: options} : (options || {});
+        if (typeof window.appAlert === "function") {
+            return window.appAlert(opts);
+        }
+        window.alert(String(opts.message ?? ""));
+        return Promise.resolve();
+    };
+
     /**
      * Build an extension-scoped helper bound to one extension ID.
      *
@@ -315,6 +332,8 @@
             off,
             onCore,
             toast,
+            confirm,
+            alert,
             ready,
             url: resolveUrl,
             fetchJson: (path = "", options = {}) => fetchJson(resolveUrl(path), options),
@@ -340,6 +359,8 @@
         field,
         setFieldValue,
         toast,
+        confirm,
+        alert,
         ready,
         fetchJson,
         forExtension,

@@ -1,0 +1,33 @@
+{
+    "id": "media_manager",
+    "name": "Media Manager",
+    "version": "0.1.0",
+    "entrypoint": "extensions.media_manager.extension:MediaManagerExtension",
+    "execution": "thread",
+    "frame_delivery": "latest",
+    "workers": "single",
+    "description": "Browse, preview, filter, download and delete media files strictly inside the storage folder.",
+    "author": "Aleksandr Kireev",
+    "contributes": {
+        "capabilities": [],
+        "routes": "extensions.media_manager.routes:bp",
+        "ui": {
+            "pages": [
+                {
+                    "id": "browser",
+                    "title": "Media Manager",
+                    "hint": "Storage files",
+                    "path": "/"
+                }
+            ]
+        },
+        "assets": {
+            "css": [
+                "assets/css/media_manager.css"
+            ],
+            "js": [
+                "assets/js/media_manager.js"
+            ]
+        }
+    }
+}

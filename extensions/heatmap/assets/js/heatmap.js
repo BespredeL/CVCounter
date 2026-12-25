@@ -60,7 +60,13 @@
         if (resetBtn && cameraId) {
             resetBtn.addEventListener("click", async () => {
                 const confirmText = root.dataset.confirmReset || "Reset heatmap?";
-                if (!window.confirm(confirmText)) return;
+                const confirmed = await ext.confirm({
+                    title: resetBtn.textContent.trim() || "Reset",
+                    message: confirmText,
+                    confirmText: resetBtn.textContent.trim() || "Reset",
+                    tone: "danger",
+                });
+                if (!confirmed) return;
                 try {
                     await ext.fetchJson(`/reset/${encodeURIComponent(cameraId)}`, { method: "POST" });
                     if (framesBadge) framesBadge.textContent = "0";
@@ -208,7 +214,13 @@
 
         if (resetBtn && cameraId) {
             resetBtn.addEventListener("click", async () => {
-                if (!window.confirm(root.dataset.confirmReset || "Reset heatmap?")) return;
+                const confirmed = await ext.confirm({
+                    title: resetBtn.textContent.trim() || "Reset",
+                    message: root.dataset.confirmReset || "Reset heatmap?",
+                    confirmText: resetBtn.textContent.trim() || "Reset",
+                    tone: "danger",
+                });
+                if (!confirmed) return;
                 try {
                     await ext.fetchJson(`/reset/${encodeURIComponent(cameraId)}`, { method: "POST" });
                     applyStats({ frames_processed: 0, active_frames: 0, motion_ratio: 0, peak_value: 0, updated_at: "—" });
@@ -221,7 +233,13 @@
         }
 
         async function deleteSnapshotById(id) {
-            if (!window.confirm(root.dataset.confirmDelete || "Delete snapshot?")) return false;
+            const confirmed = await ext.confirm({
+                title: (typeof window.trans === "function" ? window.trans("Delete") : "Delete"),
+                message: root.dataset.confirmDelete || "Delete snapshot?",
+                confirmText: (typeof window.trans === "function" ? window.trans("Delete") : "Delete"),
+                tone: "danger",
+            });
+            if (!confirmed) return false;
             try {
                 await ext.fetchJson(`/snapshots/${id}`, { method: "DELETE" });
                 const card = snapGrid ? snapGrid.querySelector(`[data-snapshot-card="${id}"]`) : null;

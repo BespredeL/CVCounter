@@ -156,7 +156,7 @@
                            href="{{ ext_page.url }}">
                             <div class="fw-medium">{{ translations.get('extension.' ~ ext_page.extension_id ~ '.' ~ ext_page.title, ext_page.title) }}</div>
                             {% if ext_page.hint %}
-                                <div class="small {% if request.path.rstrip('/') == ext_page.url.rstrip('/') %}text-white-50{% else %}text-body-secondary{% endif %}">{{ translations.get('extension.' ~ ext_page.extension_id ~ '.' ~ ext_page.hint, ext_page.hint) }}</div>
+                                <div class="small text-body-secondary">{{ translations.get('extension.' ~ ext_page.extension_id ~ '.' ~ ext_page.hint, ext_page.hint) }}</div>
                             {% endif %}
                         </a>
                     {% endfor %}

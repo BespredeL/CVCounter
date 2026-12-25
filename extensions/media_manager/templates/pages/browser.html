@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ translations.get('extension.media_manager.Media Manager', 'Media Manager') }}{% endblock %}
+
+{% block header %}
+    {% with page_title=translations.get('extension.media_manager.Media Manager', 'Media Manager'),
+            page_subtitle=translations.get('extension.media_manager.Browse, preview, filter, download and delete media files strictly inside the storage folder.', 'Browse, preview, filter, download and delete media files strictly inside the storage folder.') %}
+        {% include 'partials/page_header.html' %}
+    {% endwith %}
+{% endblock %}
+
+{% block breadcrumb %}
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">{{ trans('Home') }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('settings.settings', _anchor='pills-extensions') }}">{{ trans('Extensions') }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ translations.get('extension.media_manager.Media Manager', 'Media Manager') }}</li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% block content %}
+    {% include 'partials/inner_page_nav.html' %}
+
+    {% set _t = translations %}
+    {% set _p = 'extension.media_manager.' %}
+    <div class="page-content mm-root"
+         data-mm-root
+         data-label-all-folders="{{ _t.get(_p + 'All folders', 'All folders') }}"
+         data-label-root-files="{{ _t.get(_p + 'Root files', 'Root files') }}"
+         data-label-files="{{ _t.get(_p + 'Files', 'Files') }}"
+         data-label-empty="{{ _t.get(_p + 'No files found', 'No files found') }}"
+         data-label-empty-hint="{{ _t.get(_p + 'Try adjusting filters or enable \"All storage folders\".', 'Try adjusting filters or enable \"All storage folders\".') }}"
+         data-label-loading="{{ _t.get(_p + 'Loading...', 'Loading...') }}"
+         data-label-preview="{{ _t.get(_p + 'Preview', 'Preview') }}"
+         data-label-download="{{ _t.get(_p + 'Download', 'Download') }}"
+         data-label-delete="{{ _t.get(_p + 'Delete', 'Delete') }}"
+         data-label-copy-path="{{ _t.get(_p + 'Copy path', 'Copy path') }}"
+         data-label-path-copied="{{ _t.get(_p + 'Path copied', 'Path copied') }}"
+         data-label-confirm-delete-single="{{ _t.get(_p + 'Confirm delete single', 'Delete this file permanently from storage?') }}"
+         data-label-confirm-delete-bulk="{{ _t.get(_p + 'Confirm delete bulk', 'Delete selected files permanently from storage?') }}"
+         data-label-deleted="{{ _t.get(_p + 'Files deleted', 'Files deleted') }}"
+         data-label-delete-failed="{{ _t.get(_p + 'Delete failed', 'Failed to delete files') }}"
+         data-label-selected="{{ _t.get(_p + 'Selected', 'Selected') }}"
+         data-label-images="{{ _t.get(_p + 'Images', 'Images') }}"
+         data-label-videos="{{ _t.get(_p + 'Videos', 'Videos') }}"
+         data-label-other="{{ _t.get(_p + 'Other', 'Other') }}"
+         data-label-saved_images="{{ _t.get(_p + 'saved_images', 'Saved images') }}"
+         data-label-saved_recordings="{{ _t.get(_p + 'saved_recordings', 'Saved recordings') }}"
+         data-label-saved_recordings_web="{{ _t.get(_p + 'saved_recordings_web', 'Web video cache') }}"
+         data-label-counter_previews="{{ _t.get(_p + 'counter_previews', 'Counter previews') }}"
+         data-label-media="{{ _t.get(_p + 'media', 'Media') }}"
+         data-label-datasets="{{ _t.get(_p + 'datasets', 'Datasets') }}"
+         data-label-extensions="{{ _t.get(_p + 'extensions', 'Extensions') }}"
+         data-label-reports="{{ _t.get(_p + 'reports', 'Reports') }}"
+         data-label-logs="{{ _t.get(_p + 'logs', 'Logs') }}"
+         data-label-telemetry="{{ _t.get(_p + 'telemetry', 'Telemetry') }}">
+
+        <div class="row g-3">
+            <!-- Folder sidebar -->
+            <aside class="col-12 col-lg-3 col-xl-2">
+                <div class="cv-card p-3 mm-sidebar">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h6 class="mb-0 fw-semibold">{{ _t.get(_p + 'Folders', 'Folders') }}</h6>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" data-mm-refresh title="{{ _t.get(_p + 'Refresh', 'Refresh') }}">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                <path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2z"/>
+                                <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="mb-3 pb-2 border-bottom border-secondary-subtle">
+                        <div class="form-check form-switch mb-1">
+                            <input class="form-check-input" type="checkbox" id="mmIncludeAll">
+                            <label class="form-check-label small" for="mmIncludeAll">
+                                {{ _t.get(_p + 'All storage folders', 'All storage folders') }}
+                            </label>
+                        </div>
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" id="mmIncludeOther">
+                            <label class="form-check-label small" for="mmIncludeOther">
+                                {{ _t.get(_p + 'All file types', 'All file types') }}
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="mm-folder-tree" data-mm-folder-tree>
+                        <div class="text-body-secondary small">{{ _t.get(_p + 'Loading...', 'Loading...') }}</div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main browser area -->
+            <section class="col-12 col-lg-9 col-xl-10">
+                <!-- Filters & toolbar -->
+                <div class="cv-card p-3 mb-3">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small mb-1" for="mmSearch">{{ _t.get(_p + 'Search by name or path...', 'Search by name or path...') }}</label>
+                            <input type="search" id="mmSearch" class="form-control form-control-sm cv-form-control"
+                                   placeholder="{{ _t.get(_p + 'Search by name or path...', 'Search by name or path...') }}">
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small mb-1" for="mmTypeSelect">{{ _t.get(_p + 'Type', 'Type') }}</label>
+                            <select id="mmTypeSelect" class="form-select form-select-sm cv-form-control cv-form-select">
+                                <option value="all">{{ _t.get(_p + 'All', 'All') }}</option>
+                                <option value="image">{{ _t.get(_p + 'Images', 'Images') }}</option>
+                                <option value="video">{{ _t.get(_p + 'Videos', 'Videos') }}</option>
+                                <option value="other">{{ _t.get(_p + 'Other', 'Other') }}</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small mb-1" for="mmSortSelect">{{ _t.get(_p + 'Sort', 'Sort') }}</label>
+                            <select id="mmSortSelect" class="form-select form-select-sm cv-form-control cv-form-select">
+                                <option value="date_desc">{{ _t.get(_p + 'Newest first', 'Newest first') }}</option>
+                                <option value="date_asc">{{ _t.get(_p + 'Oldest first', 'Oldest first') }}</option>
+                                <option value="size_desc">{{ _t.get(_p + 'Largest first', 'Largest first') }}</option>
+                                <option value="size_asc">{{ _t.get(_p + 'Smallest first', 'Smallest first') }}</option>
+                                <option value="name_asc">{{ _t.get(_p + 'Name A–Z', 'Name A–Z') }}</option>
+                                <option value="name_desc">{{ _t.get(_p + 'Name Z–A', 'Name Z–A') }}</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small mb-1" for="mmPerPageSelect">{{ _t.get(_p + 'Per page', 'Per page') }}</label>
+                            <select id="mmPerPageSelect" class="form-select form-select-sm cv-form-control cv-form-select">
+                                <option value="24">24</option>
+                                <option value="48" selected>48</option>
+                                <option value="96">96</option>
+                                <option value="160">160</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-2 d-flex justify-content-end">
+                            <div class="btn-group btn-group-sm" role="group" aria-label="View mode">
+                                <button type="button" class="btn btn-outline-secondary active" data-mm-view="grid" title="{{ _t.get(_p + 'Grid', 'Grid') }}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5zm8 0A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5zm-8 8A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5zm8 0A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5z"/>
+                                    </svg>
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" data-mm-view="list" title="{{ _t.get(_p + 'List', 'List') }}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                        <path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Summary & bulk actions bar -->
+                    <div class="d-flex flex-wrap gap-2 mt-3 pt-2 border-top border-secondary-subtle justify-content-between align-items-center">
+                        <div class="d-flex flex-wrap align-items-center gap-3 small text-body-secondary">
+                            <span class="fw-medium text-body" data-mm-current-folder>{{ _t.get(_p + 'All folders', 'All folders') }}</span>
+                            <span>{{ _t.get(_p + 'Files', 'Files') }}: <strong class="text-body" data-mm-total-count>0</strong></span>
+                            <span>{{ _t.get(_p + 'Total size', 'Total size') }}: <strong class="text-body" data-mm-total-size>0 B</strong></span>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-mm-select-all>
+                                {{ _t.get(_p + 'Select all', 'Select all') }}
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary d-none" data-mm-clear-selection>
+                                {{ _t.get(_p + 'Clear selection', 'Clear selection') }}
+                            </button>
+                            <span class="badge text-bg-primary d-none" data-mm-selected-badge>0</span>
+                            <button type="button" class="btn btn-sm btn-outline-primary d-none" data-mm-download-zip>
+                                {{ _t.get(_p + 'Download ZIP', 'Download ZIP') }}
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger d-none" data-mm-delete-selected>
+                                {{ _t.get(_p + 'Delete selected', 'Delete selected') }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Content area -->
+                <div class="cv-card p-3">
+                    <div data-mm-items-container>
+                        <div class="text-center text-body-secondary py-5">{{ _t.get(_p + 'Loading...', 'Loading...') }}</div>
+                    </div>
+
+                    <!-- Pagination -->
+                    <nav class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top border-secondary-subtle d-none" data-mm-pagination>
+                        <span class="small text-body-secondary" data-mm-page-info></span>
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-outline-secondary" data-mm-prev>{{ _t.get(_p + 'Previous', 'Previous') }}</button>
+                            <button type="button" class="btn btn-outline-secondary" data-mm-next>{{ _t.get(_p + 'Next', 'Next') }}</button>
+                        </div>
+                    </nav>
+                </div>
+            </section>
+        </div>
+
+        <!-- Hidden form for streaming ZIP downloads -->
+        <form method="POST" action="/extensions/media_manager/api/download-zip" class="d-none" data-mm-zip-form>
+            <input type="hidden" name="paths_json" value="[]">
+        </form>
+
+        <!-- Preview modal -->
+        <div class="modal fade" id="mmPreviewModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header py-2">
+                        <h6 class="modal-title text-truncate pe-3" data-mm-modal-title></h6>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _t.get(_p + 'Close', 'Close') }}"></button>
+                    </div>
+                    <div class="modal-body p-0">
+                        <div class="mm-preview-stage" data-mm-modal-stage></div>
+                        <div class="p-3 border-top border-secondary-subtle">
+                            <div class="row g-2 small" data-mm-modal-meta>
+                                <div class="col-6 col-md-3">
+                                    <div class="text-body-secondary">{{ _t.get(_p + 'Source', 'Source') }}</div>
+                                    <div class="fw-medium" data-mm-meta-source>—</div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="text-body-secondary">{{ _t.get(_p + 'Size', 'Size') }}</div>
+                                    <div class="fw-medium" data-mm-meta-size>—</div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="text-body-secondary">{{ _t.get(_p + 'Resolution', 'Resolution') }}</div>
+                                    <div class="fw-medium" data-mm-meta-res>—</div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="text-body-secondary">{{ _t.get(_p + 'Modified', 'Modified') }}</div>
+                                    <div class="fw-medium" data-mm-meta-date>—</div>
+                                </div>
+                                <div class="col-12 mt-2">
+                                    <div class="text-body-secondary">{{ _t.get(_p + 'Path', 'Path') }}</div>
+                                    <code class="small user-select-all" data-mm-meta-path>—</code>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer py-2 justify-content-between">
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-mm-modal-copy>
+                                {{ _t.get(_p + 'Copy path', 'Copy path') }}
+                            </button>
+                            <a href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary" data-mm-modal-open>
+                                {{ _t.get(_p + 'Open in new tab', 'Open in new tab') }}
+                            </a>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="#" class="btn btn-sm btn-primary" data-mm-modal-download>
+                                {{ _t.get(_p + 'Download', 'Download') }}
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-danger" data-mm-modal-delete>
+                                {{ _t.get(_p + 'Delete', 'Delete') }}
+                            </button>
+                            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">
+                                {{ _t.get(_p + 'Close', 'Close') }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
