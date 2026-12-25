@@ -1965,13 +1965,18 @@
     "→ inbox": "→ во входящие",
     "Could not start dependency installation.": "Не удалось запустить установку зависимостей.",
     "Dependencies installed": "Зависимости установлены",
+    "Dependencies ({count})": "Зависимости ({count})",
     "Dependencies installed. Restart the extension to apply.": "Зависимости установлены. Перезапустите расширение, чтобы применить изменения.",
     "Dependency installation is already running for this extension.": "Установка зависимостей для этого расширения уже выполняется.",
     "Extension has no valid requirements.txt file.": "У расширения нет корректного файла requirements.txt.",
     "Install dependencies": "Установить зависимости",
+    "Install extension dependencies": "Установка зависимостей расширения",
+    "Install Python dependencies for {name}?": "Установить Python-зависимости для «{name}»?",
     "Installing dependencies...": "Установка зависимостей...",
     "Missing packages": "Отсутствуют пакеты",
     "Reinstall dependencies": "Переустановить зависимости",
+    "Reinstall extension dependencies": "Переустановка зависимостей расширения",
+    "Reinstall Python dependencies for {name}?": "Переустановить Python-зависимости для «{name}»?",
     "→ train": "→ в обучающую",
     "→ val": "→ в валидацию"
 }

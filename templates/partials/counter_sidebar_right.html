@@ -236,6 +236,8 @@
         </div>
     {% endif %}
 
+    {{ render_slot('counter.sidebar.after_fields') }}
+
     <!-- Buttons -->
     <div class="col-12 mb-3 px-2">
         {#{% if location is defined %}

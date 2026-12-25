@@ -43,6 +43,7 @@
     // Persisted UI state across auto-refresh cycles
     const expandedStatusIds = new Set();
     const expandedRawIds = new Set();
+    const expandedDepsIds = new Set();
     const statusCache = new Map(); // id -> { data, error, loading, updatedAt }
     const depsJobCache = new Map();
     const depsPollTimers = new Map();
@@ -550,6 +551,7 @@
         const isInstalling = job && job.status === 'running';
         const isDone = job && job.status === 'done';
         const isError = job && job.status === 'error';
+        const isExpanded = expandedDepsIds.has(id);
 
         const badge = isInstalling
             ? `<span class="badge bg-info-subtle text-info border border-info-subtle">${escapeHtml(translate('Installing dependencies...'))}</span>`
@@ -557,21 +559,39 @@
                 ? `<span class="badge bg-warning-subtle text-warning border border-warning-subtle">${escapeHtml(translate('Missing packages'))}: ${escapeHtml(missing.join(', '))}</span>`
                 : `<span class="badge bg-success-subtle text-success border border-success-subtle">${escapeHtml(translate('Dependencies installed'))}</span>`;
 
-        const pkgList = packages.map(pkg => {
-            const ver = pkg.installed && pkg.version ? ` (${pkg.version})` : '';
-            const cls = pkg.installed ? 'text-success' : 'text-warning';
-            return `<span class="small ${cls} font-monospace">${escapeHtml(pkg.name + ver)}</span>`;
-        }).join(', ');
-
-        const installBtn = (canControl && !isInstalling) ? `
+        const toggleBtn = packages.length > 0 ? `
             <button type="button"
-                    class="btn btn-sm ${missing.length > 0 ? 'btn-warning' : 'btn-outline-secondary'} d-inline-flex align-items-center gap-1"
-                    data-extension-deps-install="${escapeHtml(id)}">
-                <span>${escapeHtml(translate(missing.length > 0 ? 'Install dependencies' : 'Reinstall dependencies'))}</span>
+                    class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 py-0 px-2"
+                    data-extension-deps-toggle="${escapeHtml(id)}"
+                    aria-expanded="${isExpanded ? 'true' : 'false'}">
+                <span>${escapeHtml(translate('Dependencies ({count})', {count: packages.length}))}</span>
+                ${isExpanded ? ICONS.chevron.replace('ext-chevron', 'ext-chevron is-open') : ICONS.chevron}
             </button>
         ` : '';
 
-        const logBlock = (job && Array.isArray(job.logs) && job.logs.length > 0) ? `
+        const pkgListHtml = isExpanded ? `
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                ${packages.map(pkg => {
+                    const ver = pkg.installed && pkg.version ? ` (${pkg.version})` : '';
+                    const badgeCls = pkg.installed
+                        ? 'bg-success-subtle text-success border-success-subtle'
+                        : 'bg-warning-subtle text-warning border-warning-subtle';
+                    return `<span class="badge border fw-normal font-monospace ${badgeCls}">${escapeHtml(pkg.name + ver)}</span>`;
+                }).join('')}
+            </div>
+        ` : '';
+
+        const isReinstall = missing.length === 0;
+        const installBtn = (canControl && !isInstalling) ? `
+            <button type="button"
+                    class="btn btn-sm ${isReinstall ? 'btn-outline-secondary' : 'btn-warning'} d-inline-flex align-items-center gap-1"
+                    data-extension-deps-install="${escapeHtml(id)}"
+                    data-extension-deps-reinstall="${isReinstall ? '1' : '0'}">
+                <span>${escapeHtml(translate(isReinstall ? 'Reinstall dependencies' : 'Install dependencies'))}</span>
+            </button>
+        ` : '';
+
+        const logBlock = (job && Array.isArray(job.logs) && job.logs.length > 0 && (isInstalling || isError || isExpanded)) ? `
             <pre class="ext-json-pre font-monospace mt-2 mb-0">${escapeHtml(job.logs.join('\n'))}</pre>
         ` : '';
 
@@ -586,11 +606,12 @@
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         ${badge}
-                        <span class="small text-body-secondary">${pkgList}</span>
+                        ${toggleBtn}
                     </div>
                     ${installBtn}
                 </div>
                 ${resultNote}
+                ${pkgListHtml}
                 ${logBlock}
             </div>
         `;
@@ -624,6 +645,25 @@
     }
 
     async function installDependencies(extensionId, button) {
+        const item = button.closest('.extension-status-item');
+        const name = item ? item.querySelector('.fw-semibold')?.textContent?.trim() : extensionId;
+        const isReinstall = button.getAttribute('data-extension-deps-reinstall') === '1';
+        const copy = {
+            title: translate(isReinstall ? 'Reinstall extension dependencies' : 'Install extension dependencies'),
+            message: translate(
+                isReinstall
+                    ? 'Reinstall Python dependencies for {name}?'
+                    : 'Install Python dependencies for {name}?',
+                {name: name || extensionId}
+            ),
+            confirmText: translate(isReinstall ? 'Reinstall dependencies' : 'Install dependencies'),
+            tone: isReinstall ? 'warning' : 'primary'
+        };
+        const confirmed = typeof window.appConfirm === 'function'
+            ? await window.appConfirm(copy)
+            : window.confirm(copy.message);
+        if (!confirmed) return;
+
         button.disabled = true;
         try {
             const response = await fetch(`/settings/api/extensions/${encodeURIComponent(extensionId)}/dependencies/install`, {
@@ -950,6 +990,19 @@
     });
 
     list.addEventListener('click', function (event) {
+        const depsToggleBtn = event.target.closest('[data-extension-deps-toggle]');
+        if (depsToggleBtn) {
+            const extId = depsToggleBtn.getAttribute('data-extension-deps-toggle');
+            if (!extId) return;
+            if (expandedDepsIds.has(extId)) {
+                expandedDepsIds.delete(extId);
+            } else {
+                expandedDepsIds.add(extId);
+            }
+            renderExtensions(lastExtensions);
+            return;
+        }
+
         const depsInstallBtn = event.target.closest('[data-extension-deps-install]');
         if (depsInstallBtn) {
             const extId = depsInstallBtn.getAttribute('data-extension-deps-install');

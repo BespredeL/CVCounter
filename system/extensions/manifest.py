@@ -29,6 +29,7 @@ NAMED_UI_SLOTS = frozenset({
     "dashboard.before_cards",
     "dashboard.after_cards",
     "counter.sidebar.top",
+    "counter.sidebar.after_fields",
     "counter.sidebar.bottom",
     "counter.settings.top",
     "counter.settings.bottom",

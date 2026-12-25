@@ -1965,13 +1965,18 @@
     "→ inbox": "→ inbox",
     "Could not start dependency installation.": "Could not start dependency installation.",
     "Dependencies installed": "Dependencies installed",
+    "Dependencies ({count})": "Dependencies ({count})",
     "Dependencies installed. Restart the extension to apply.": "Dependencies installed. Restart the extension to apply.",
     "Dependency installation is already running for this extension.": "Dependency installation is already running for this extension.",
     "Extension has no valid requirements.txt file.": "Extension has no valid requirements.txt file.",
     "Install dependencies": "Install dependencies",
+    "Install extension dependencies": "Install extension dependencies",
+    "Install Python dependencies for {name}?": "Install Python dependencies for {name}?",
     "Installing dependencies...": "Installing dependencies...",
     "Missing packages": "Missing packages",
     "Reinstall dependencies": "Reinstall dependencies",
+    "Reinstall extension dependencies": "Reinstall extension dependencies",
+    "Reinstall Python dependencies for {name}?": "Reinstall Python dependencies for {name}?",
     "→ train": "→ train",
     "→ val": "→ val"
 }

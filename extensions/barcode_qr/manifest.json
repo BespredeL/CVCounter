@@ -199,7 +199,7 @@
                 {
                     "id": "recent_scans",
                     "template": "components/recent_scans.html",
-                    "placement": "counter.sidebar.bottom"
+                    "placement": "counter.sidebar.after_fields"
                 }
             ]
         },
