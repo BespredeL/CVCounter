@@ -985,6 +985,31 @@ class ExtensionManager:
         """
         return bool(self._extension_config(extension_id).get("enabled", False))
 
+    def is_enabled_for_camera(self, extension_id: str, camera_id: str) -> bool:
+        """
+        Check whether an extension is enabled both globally and for one camera.
+
+        If the extension does not declare a camera-scoped ``enabled`` setting,
+        returns the global ``is_enabled(extension_id)`` flag.
+        """
+        if not self.is_enabled(extension_id):
+            return False
+        descriptor = self._extensions.get(extension_id)
+        if descriptor is None:
+            return False
+        schema = descriptor.manifest.settings
+        fields = schema.get("fields", []) if isinstance(schema, Mapping) else []
+        has_camera_enable = any(
+            isinstance(field, Mapping)
+            and field.get("key") == "enabled"
+            and field.get("scope") in {"camera", "camera_default"}
+            for field in fields
+        )
+        if not has_camera_enable:
+            return True
+        _, camera_settings = self.settings_registry.runtime_settings(extension_id, self._config)
+        return bool(camera_settings.get(str(camera_id), {}).get("enabled", False))
+
     def start_extension(self, extension_id: str, *, execution: ExecutionMode | str | None = None) -> None:
         """
         Start the extension.

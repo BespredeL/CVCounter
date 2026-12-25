@@ -11,14 +11,20 @@
 {% macro render_slot(slot_name) %}
     {% if extension_ui_components is defined %}
         {% for component in extension_ui_components.get(slot_name, []) %}
-            <div class="extension-slot"
-                 data-extension-slot="{{ slot_name }}"
-                 data-extension-id="{{ component.extension_id }}"
-                 data-extension-component="{{ component.id }}">
-                {% set slot_extension_id = component.extension_id %}
-                {% set slot_component_id = component.id %}
-                {% include component.template ignore missing %}
-            </div>
+            {% set _show_component = true %}
+            {% if slot_name.startswith('counter.') and location is defined and location and extension_is_enabled_for_camera is defined %}
+                {% set _show_component = extension_is_enabled_for_camera(component.extension_id, location) %}
+            {% endif %}
+            {% if _show_component %}
+                <div class="extension-slot"
+                     data-extension-slot="{{ slot_name }}"
+                     data-extension-id="{{ component.extension_id }}"
+                     data-extension-component="{{ component.id }}">
+                    {% set slot_extension_id = component.extension_id %}
+                    {% set slot_component_id = component.id %}
+                    {% include component.template ignore missing %}
+                </div>
+            {% endif %}
         {% endfor %}
     {% endif %}
 {% endmacro %}

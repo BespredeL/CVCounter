@@ -19,6 +19,18 @@ from importlib import metadata
 from typing import Any
 
 _PKG_NAME_RE = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
+_DEPS_CACHE_TTL_SECONDS = 60.0
+_deps_cache_lock = threading.Lock()
+_deps_cache: dict[str, tuple[float, float, dict[str, Any]]] = {}
+
+
+def invalidate_dependencies_cache(extension_id: str | None = None) -> None:
+    """Clear cached dependency inspection results after pip install/uninstall."""
+    with _deps_cache_lock:
+        if extension_id is None:
+            _deps_cache.clear()
+        else:
+            _deps_cache.pop(extension_id, None)
 
 
 def _normalize_pkg_name(name: str) -> str:
@@ -79,6 +91,17 @@ def inspect_dependencies(descriptor: Any) -> dict[str, Any]:
             "all_installed": True,
         }
 
+    ext_id = str(getattr(descriptor.manifest, "id", "") or req_path)
+    try:
+        req_mtime = os.path.getmtime(req_path)
+    except OSError:
+        req_mtime = 0.0
+    now = time.monotonic()
+    with _deps_cache_lock:
+        cached = _deps_cache.get(ext_id)
+        if cached is not None and cached[0] == req_mtime and (now - cached[1]) < _DEPS_CACHE_TTL_SECONDS:
+            return cached[2]
+
     packages: list[dict[str, Any]] = []
     missing: list[str] = []
     for spec in _parse_requirements(req_path):
@@ -106,7 +129,7 @@ def inspect_dependencies(descriptor: Any) -> dict[str, Any]:
             "version": installed_version,
         })
 
-    return {
+    result = {
         "has_requirements": bool(packages),
         "file": str(req_rel),
         "optional": optional,
@@ -114,6 +137,9 @@ def inspect_dependencies(descriptor: Any) -> dict[str, Any]:
         "missing": missing,
         "all_installed": len(missing) == 0,
     }
+    with _deps_cache_lock:
+        _deps_cache[ext_id] = (req_mtime, now, result)
+    return result
 
 
 class ExtensionDependencyInstaller:
@@ -236,6 +262,7 @@ class ExtensionDependencyInstaller:
                 else:
                     job["status"] = "error"
                     job["error"] = f"pip exited with code {returncode}"
+            invalidate_dependencies_cache(extension_id)
         except Exception as exc:
             with self._lock:
                 job["status"] = "error"

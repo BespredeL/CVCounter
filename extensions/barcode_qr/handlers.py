@@ -28,6 +28,8 @@ def _handle_barcode_scanned(event: dict[str, Any], manager: Any) -> None:
     code = str(payload.get("code") or "").strip()
     if not camera_id or not code:
         return
+    if hasattr(manager, "is_enabled_for_camera") and not manager.is_enabled_for_camera("barcode_qr", camera_id):
+        return
 
     symbology = str(payload.get("symbology") or "UNKNOWN")[:64]
     source_camera_id = payload.get("source_camera_id")
