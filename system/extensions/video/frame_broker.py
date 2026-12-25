@@ -293,6 +293,9 @@ class FrameBroker:
             None
         """
         self._subscriptions: dict[str, _Subscription] = {}
+        self._has_any_subscriber: bool = False
+        self._has_unrestricted_subscriber: bool = False
+        self._subscribed_cameras: frozenset[str] = frozenset()
         self._sequences: dict[str, int] = {}
         self._pending_frames: dict[str, tuple[np.ndarray, float, str, dict[str, Any]]] = {}
         self._lock = threading.RLock()
@@ -304,6 +307,24 @@ class FrameBroker:
             daemon=True,
         )
         self._dispatcher.start()
+
+    def _rebuild_subscriber_index_locked(self) -> None:
+        """Update lock-free publish() fast-path index while holding _lock/_condition."""
+        if self._closed or not self._subscriptions:
+            self._has_any_subscriber = False
+            self._has_unrestricted_subscriber = False
+            self._subscribed_cameras = frozenset()
+            return
+        unrestricted = False
+        cameras: set[str] = set()
+        for sub in self._subscriptions.values():
+            if sub.camera_ids is None:
+                unrestricted = True
+            else:
+                cameras.update(sub.camera_ids)
+        self._has_any_subscriber = True
+        self._has_unrestricted_subscriber = unrestricted
+        self._subscribed_cameras = frozenset(cameras)
 
     def subscribe(
             self,
@@ -382,6 +403,7 @@ class FrameBroker:
                     close()
                 raise RuntimeError("FrameBroker is closed")
             self._subscriptions[extension_id] = subscription
+            self._rebuild_subscriber_index_locked()
         return frames
 
     def unsubscribe(self, extension_id: str) -> None:
@@ -396,6 +418,8 @@ class FrameBroker:
         """
         with self._condition:
             subscription = self._subscriptions.pop(extension_id, None)
+            if subscription is not None:
+                self._rebuild_subscriber_index_locked()
         if subscription is None:
             return
         if subscription.shm_pool is not None:
@@ -434,7 +458,11 @@ class FrameBroker:
         """
         if frame is None or not isinstance(frame, np.ndarray):
             return 0
+        if not self._has_any_subscriber:
+            return 0
         camera_key = str(camera_id)
+        if not self._has_unrestricted_subscriber and camera_key not in self._subscribed_cameras:
+            return 0
         frame_timestamp = time.time() if timestamp is None else float(timestamp)
         with self._condition:
             if self._closed or not any(
@@ -442,7 +470,12 @@ class FrameBroker:
                     for item in self._subscriptions.values()
             ):
                 return 0
-            self._pending_frames[camera_key] = (frame, frame_timestamp, frame_type, dict(metadata or {}))
+            self._pending_frames[camera_key] = (
+                frame,
+                frame_timestamp,
+                frame_type,
+                dict(metadata) if metadata else {},
+            )
             self._condition.notify()
         return 1
 
@@ -463,103 +496,119 @@ class FrameBroker:
                 self._pending_frames = {}
 
             for camera_id, (frame, timestamp, frame_type, metadata) in pending.items():
-                now = time.perf_counter()
-                with self._lock:
-                    eligible = []
-                    for subscription in self._subscriptions.values():
-                        if subscription.camera_ids is not None and camera_id not in subscription.camera_ids:
-                            continue
-                        if not subscription.can_send_now(camera_id, now):
-                            continue
-                        if not _queue_has_room(subscription.frames):
-                            subscription.note_dropped(camera_id)
-                            continue
-                        if not subscription.claim(camera_id):
-                            # This camera already has an unread latest frame in
-                            # the queue; keep the queued one and drop the newer.
-                            subscription.note_dropped(camera_id)
-                            continue
-                        subscription.mark_sent(camera_id, now)
-                        eligible.append(subscription)
-                    if eligible:
-                        sequence = self._sequences.get(camera_id, 0) + 1
-                        self._sequences[camera_id] = sequence
-
-                if not eligible:
+                try:
+                    self._dispatch_single_frame(camera_id, frame, timestamp, frame_type, metadata)
+                except Exception:
+                    # Keep the dispatcher thread alive so a single bad frame/subscriber
+                    # can never stall delivery or leak frame references.
                     continue
 
-                needs_queue_snapshot = any(sub.shm_pool is None for sub in eligible)
-                queue_packet: FramePacket | None = None
-                if needs_queue_snapshot:
-                    try:
-                        source = frame if frame.flags.c_contiguous else np.ascontiguousarray(frame)
-                        snapshot = source.copy()
-                        snapshot.setflags(write=False)
-                        queue_packet = FramePacket(
-                            camera_id=camera_id,
-                            sequence=sequence,
-                            timestamp=timestamp,
-                            frame=snapshot,
-                            frame_type=frame_type,
-                            metadata=metadata,
-                        )
-                    except Exception:
-                        with self._lock:
-                            for subscription in eligible:
-                                if subscription.shm_pool is None:
-                                    subscription.release(camera_id)
+    def _dispatch_single_frame(
+            self,
+            camera_id: str,
+            frame: np.ndarray,
+            timestamp: float,
+            frame_type: str,
+            metadata: dict[str, Any],
+    ) -> None:
+        """Deliver one coalesced camera frame to all eligible subscribers."""
+        now = time.perf_counter()
+        with self._lock:
+            eligible = []
+            for subscription in self._subscriptions.values():
+                if subscription.camera_ids is not None and camera_id not in subscription.camera_ids:
+                    continue
+                if not subscription.can_send_now(camera_id, now):
+                    continue
+                if not _queue_has_room(subscription.frames):
+                    subscription.note_dropped(camera_id)
+                    continue
+                if not subscription.claim(camera_id):
+                    # This camera already has an unread latest frame in
+                    # the queue; keep the queued one and drop the newer.
+                    subscription.note_dropped(camera_id)
+                    continue
+                subscription.mark_sent(camera_id, now)
+                eligible.append(subscription)
+            if eligible:
+                sequence = self._sequences.get(camera_id, 0) + 1
+                self._sequences[camera_id] = sequence
 
-                for subscription in eligible:
-                    packet: FramePacket | None = None
-                    if subscription.shm_pool is not None:
-                        ref = subscription.shm_pool.write(camera_id, frame, sequence=sequence)
-                        if ref is not None:
-                            subscription.transport = "shm"
-                            packet = FramePacket(
+        if not eligible:
+            return
+
+        needs_queue_snapshot = any(sub.shm_pool is None for sub in eligible)
+        queue_packet: FramePacket | None = None
+        if needs_queue_snapshot:
+            try:
+                source = frame if frame.flags.c_contiguous else np.ascontiguousarray(frame)
+                snapshot = source.copy()
+                snapshot.setflags(write=False)
+                queue_packet = FramePacket(
+                    camera_id=camera_id,
+                    sequence=sequence,
+                    timestamp=timestamp,
+                    frame=snapshot,
+                    frame_type=frame_type,
+                    metadata=metadata,
+                )
+            except Exception:
+                with self._lock:
+                    for subscription in eligible:
+                        if subscription.shm_pool is None:
+                            subscription.release(camera_id)
+
+        for subscription in eligible:
+            packet: FramePacket | None = None
+            if subscription.shm_pool is not None:
+                ref = subscription.shm_pool.write(camera_id, frame, sequence=sequence)
+                if ref is not None:
+                    subscription.transport = "shm"
+                    packet = FramePacket(
+                        camera_id=camera_id,
+                        sequence=sequence,
+                        timestamp=timestamp,
+                        frame=ref,
+                        frame_type=frame_type,
+                        metadata=metadata,
+                    )
+                else:
+                    # Shared memory unavailable: fall back to queue copy.
+                    subscription.transport = "queue"
+                    if queue_packet is None:
+                        try:
+                            source = frame if frame.flags.c_contiguous else np.ascontiguousarray(frame)
+                            snapshot = source.copy()
+                            snapshot.setflags(write=False)
+                            queue_packet = FramePacket(
                                 camera_id=camera_id,
                                 sequence=sequence,
                                 timestamp=timestamp,
-                                frame=ref,
+                                frame=snapshot,
                                 frame_type=frame_type,
                                 metadata=metadata,
                             )
-                        else:
-                            # Shared memory unavailable: fall back to queue copy.
-                            subscription.transport = "queue"
-                            if queue_packet is None:
-                                try:
-                                    source = frame if frame.flags.c_contiguous else np.ascontiguousarray(frame)
-                                    snapshot = source.copy()
-                                    snapshot.setflags(write=False)
-                                    queue_packet = FramePacket(
-                                        camera_id=camera_id,
-                                        sequence=sequence,
-                                        timestamp=timestamp,
-                                        frame=snapshot,
-                                        frame_type=frame_type,
-                                        metadata=metadata,
-                                    )
-                                except Exception:
-                                    with self._lock:
-                                        subscription.release(camera_id)
-                                    continue
-                            packet = queue_packet
-                    else:
-                        packet = queue_packet
+                        except Exception:
+                            with self._lock:
+                                subscription.release(camera_id)
+                            continue
+                    packet = queue_packet
+            else:
+                packet = queue_packet
 
-                    if packet is None:
-                        continue
+            if packet is None:
+                continue
 
-                    try:
-                        subscription.frames.put_nowait(packet)
-                        with self._lock:
-                            subscription.note_delivered(camera_id)
-                    except (queue.Full, OSError, ValueError):
-                        with self._lock:
-                            if subscription.shm_pool is not None:
-                                subscription.shm_pool.clear_sent_seq(camera_id, sequence)
-                            subscription.release(camera_id)
-                            subscription.note_dropped(camera_id)
+            try:
+                subscription.frames.put_nowait(packet)
+                with self._lock:
+                    subscription.note_delivered(camera_id)
+            except (queue.Full, OSError, ValueError):
+                with self._lock:
+                    if subscription.shm_pool is not None:
+                        subscription.shm_pool.clear_sent_seq(camera_id, sequence)
+                    subscription.release(camera_id)
+                    subscription.note_dropped(camera_id)
 
     def stats(self) -> dict[str, dict[str, Any]]:
         """
@@ -594,6 +643,9 @@ class FrameBroker:
             if self._closed:
                 return
             self._closed = True
+            self._has_any_subscriber = False
+            self._has_unrestricted_subscriber = False
+            self._subscribed_cameras = frozenset()
             self._pending_frames.clear()
             self._condition.notify_all()
         if self._dispatcher.is_alive() and threading.current_thread() is not self._dispatcher:

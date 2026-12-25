@@ -22,6 +22,7 @@ from extensions.license_plate.backends import FastALPRBackend
 from system.extensions.contracts import (
     FramePacket,
     ExtensionContext,
+    SharedFrameRef,
     ack_frame_packet,
     attach_frame_packet,
 )
@@ -76,6 +77,9 @@ class LicensePlateExtension:
         self._processed_frames: dict[str, int] = {}
         self._process_fps = 1.0
         self._last_detection_at: dict[str, float] = {}
+        self._camera_avg_ms: dict[str, float] = {}
+        self._camera_processed: dict[str, int] = {}
+        self._camera_skipped_stale: dict[str, int] = {}
         self._plate_validation_pattern = ""
         self._pattern_cache: dict[str, re.Pattern[str] | None] = {}
         self._fallback_targets: dict[str, list[str]] = {}
@@ -108,6 +112,10 @@ class LicensePlateExtension:
         self._fallback_targets = {}
         self._source_settings = {}
         self._external_streams = {}
+        self._last_detection_at.clear()
+        self._camera_avg_ms.clear()
+        self._camera_processed.clear()
+        self._camera_skipped_stale.clear()
         with self._external_lock:
             self._external_latest.clear()
 
@@ -234,6 +242,32 @@ class LicensePlateExtension:
                 if source_key not in rr_order:
                     rr_order.append(source_key)
 
+    def _release_stale_shm_packets(
+            self,
+            pending: dict[str, FramePacket],
+            now: float,
+    ) -> None:
+        """
+        Release unacked SharedFrameRef packets for cameras that are not due yet.
+
+        Holding an unacked SharedFrameRef in ``pending`` marks the camera busy
+        in FrameBroker and blocks delivery of fresher frames until the timer
+        expires. Releasing it early lets the broker supply the newest frame
+        when the camera's turn actually arrives.
+        """
+        for cam_id, packet in list(pending.items()):
+            if not isinstance(packet.frame, SharedFrameRef):
+                continue
+            last_at = self._last_detection_at.get(cam_id)
+            if last_at is None:
+                continue
+            interval = 1.0 / self._camera_process_fps(cam_id)
+            remaining = interval - (now - last_at)
+            if remaining > 0.05:
+                ack_frame_packet(packet)
+                pending.pop(cam_id, None)
+                self._camera_skipped_stale[cam_id] = self._camera_skipped_stale.get(cam_id, 0) + 1
+
     def _select_next_packet(
             self,
             pending: dict[str, FramePacket],
@@ -241,30 +275,54 @@ class LicensePlateExtension:
             now: float,
     ) -> tuple[FramePacket | None, float]:
         """
-        Pick the next ready packet using fair round-robin ordering.
+        Pick the most overdue ready packet using normalized weighted round-robin.
+
+        Priority is ``(now - last_at) / interval`` (``inf`` for never-seen
+        cameras), with ties broken by round-robin position. This prevents
+        starvation and preserves configured FPS ratios under overload in a
+        single worker process.
 
         Returns ``(packet, sleep_hint_seconds)``.
         """
         if not pending:
             return None, 0.05 if self._external_streams else 0.25
 
+        self._release_stale_shm_packets(pending, now)
+        if not pending:
+            return None, 0.05 if self._external_streams else 0.25
+
         nearest_wait = 0.05 if self._external_streams else 0.25
-        checked = len(rr_order)
-        for _ in range(checked):
-            cam_id = rr_order.popleft()
+        best_cam_id: str | None = None
+        best_ratio: float = -1.0
+
+        for cam_id in list(rr_order):
             packet = pending.get(cam_id)
             if packet is None:
                 continue
             interval = 1.0 / self._camera_process_fps(cam_id)
             last_at = self._last_detection_at.get(cam_id)
-            if last_at is None or (now - last_at) >= interval:
-                rr_order.append(cam_id)
-                pending.pop(cam_id, None)
-                return packet, 0.0
-            remaining = interval - (now - last_at)
-            if remaining < nearest_wait:
-                nearest_wait = max(0.005, remaining)
-            rr_order.append(cam_id)
+            if last_at is None:
+                ratio = float("inf")
+            else:
+                elapsed = now - last_at
+                if elapsed < interval:
+                    remaining = interval - elapsed
+                    if remaining < nearest_wait:
+                        nearest_wait = max(0.005, remaining)
+                    continue
+                ratio = elapsed / interval
+            if ratio > best_ratio:
+                best_ratio = ratio
+                best_cam_id = cam_id
+
+        if best_cam_id is not None:
+            try:
+                rr_order.remove(best_cam_id)
+            except ValueError:
+                pass
+            rr_order.append(best_cam_id)
+            return pending.pop(best_cam_id, None), 0.0
+
         return None, nearest_wait
 
     def run(self, stop_event: Any, emit: Callable[[dict[str, Any]], None]) -> None:
@@ -327,6 +385,9 @@ class LicensePlateExtension:
                 else:
                     stop_event.wait(min(wait_seconds, 0.05))
         finally:
+            for leftover in pending.values():
+                ack_frame_packet(leftover)
+            pending.clear()
             self._stop_external_streams()
 
     def _start_external_streams(self, emit: Callable[[dict[str, Any]], None]) -> None:
@@ -518,6 +579,7 @@ class LicensePlateExtension:
             ack_frame_packet(packet)
             return 0
 
+        started_at = self._clock()
         frame, close_frame = attach_frame_packet(packet)
         try:
             if not isinstance(frame, np.ndarray) or frame.ndim < 2 or frame.size == 0:
@@ -614,7 +676,13 @@ class LicensePlateExtension:
                 }
             return emitted
         finally:
-            self._last_detection_at[source_camera_id] = self._clock()
+            self._last_detection_at[source_camera_id] = started_at
+            elapsed_ms = max(0.0, (self._clock() - started_at) * 1000.0)
+            prev_avg = self._camera_avg_ms.get(source_camera_id)
+            self._camera_avg_ms[source_camera_id] = (
+                elapsed_ms if prev_avg is None else (prev_avg * 0.8 + elapsed_ms * 0.2)
+            )
+            self._camera_processed[source_camera_id] = self._camera_processed.get(source_camera_id, 0) + 1
             close_frame()
 
     def stop(self) -> None:

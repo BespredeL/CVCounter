@@ -614,7 +614,13 @@ class ExtensionManager:
         for cam_id in camera_set:
             per_camera.setdefault(cam_id, _cam_fps(cam_id))
 
-        total = explicit_limit if explicit_limit is not None else sum(per_camera.values())
+        per_camera_sum = sum(per_camera.values())
+        if explicit_limit is not None and per_camera_sum > explicit_limit > 0:
+            scale = explicit_limit / per_camera_sum
+            per_camera = {cam_id: fps * scale for cam_id, fps in per_camera.items()}
+            total = explicit_limit
+        else:
+            total = explicit_limit if explicit_limit is not None else per_camera_sum
         return total, per_camera
 
     @classmethod

@@ -108,7 +108,7 @@ class CounterLoop:
 
                     if counter.extension_manager is not None:
                         try:
-                            counter.extension_manager.publish_frame(counter.location, frame, timestamp=time.time())
+                            counter.extension_manager.publish_frame(counter.location, frame)
                         except Exception:
                             pass
 
