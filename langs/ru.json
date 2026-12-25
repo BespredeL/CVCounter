@@ -1963,6 +1963,15 @@
     "{n} frames labeled! You can now start training your custom model.": "Размечено кадров: {n}! Теперь можно начать обучение собственной модели.",
     "{running} running of {total} configured counters": "{running} запущено из {total} настроенных счетчиков",
     "→ inbox": "→ во входящие",
+    "Could not start dependency installation.": "Не удалось запустить установку зависимостей.",
+    "Dependencies installed": "Зависимости установлены",
+    "Dependencies installed. Restart the extension to apply.": "Зависимости установлены. Перезапустите расширение, чтобы применить изменения.",
+    "Dependency installation is already running for this extension.": "Установка зависимостей для этого расширения уже выполняется.",
+    "Extension has no valid requirements.txt file.": "У расширения нет корректного файла requirements.txt.",
+    "Install dependencies": "Установить зависимости",
+    "Installing dependencies...": "Установка зависимостей...",
+    "Missing packages": "Отсутствуют пакеты",
+    "Reinstall dependencies": "Переустановить зависимости",
     "→ train": "→ в обучающую",
     "→ val": "→ в валидацию"
 }

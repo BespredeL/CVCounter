@@ -1,24 +1,40 @@
-<div class="card mt-3 barcode-qr-widget"
+<div class="cv-panel class-count-panel my-2 barcode-qr-widget"
      data-barcode-qr-widget
-     data-camera-id="{{ location | default('') }}">
-    <div class="card-header d-flex align-items-center justify-content-between py-2">
-        <span class="fw-semibold small">
-            {{ translations.get('extension.barcode_qr.Barcode & QR scans', 'Barcode & QR scans') }}
+     data-camera-id="{{ location | default('') }}"
+     data-empty-text="{{ translations.get('extension.barcode_qr.No scans in current batch yet.', 'No scans in current batch yet.') }}">
+    <button class="btn btn-sm btn-link text-decoration-none p-0 w-100 text-start d-flex justify-content-between align-items-center class-count-toggle"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#collapseBarcodeScans"
+            aria-expanded="false"
+            aria-controls="collapseBarcodeScans">
+        <span class="h5 mb-0 text-truncate">{{ translations.get('extension.barcode_qr.Barcode & QR scans', 'Barcode & QR scans') }}</span>
+        <span class="d-inline-flex align-items-center gap-2 flex-shrink-0">
+            <span class="barcode-qr-widget__counter" data-barcode-qr-counts>0 / 0</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                 class="bi bi-chevron-down class-count-chevron" viewBox="0 0 16 16" aria-hidden="true">
+                <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708"/>
+            </svg>
         </span>
-        <div class="d-flex align-items-center gap-2">
-            <span class="badge bg-secondary" data-barcode-qr-counts>0 / 0</span>
-            <a href="/extensions/barcode_qr/{% if location %}?camera_id={{ location }}&unlinked=1{% endif %}"
-               class="btn btn-sm btn-outline-secondary py-0 px-2"
-               title="{{ translations.get('extension.barcode_qr.Open scan journal', 'Open scan journal') }}">
-                {{ translations.get('extension.barcode_qr.Journal', 'Journal') }}
-            </a>
-        </div>
-    </div>
-    <div class="card-body py-2">
-        <ul class="list-unstyled mb-0 barcode-qr-widget__list" data-barcode-qr-list>
-            <li class="text-muted small" data-barcode-qr-empty>
+    </button>
+    <div class="collapse" id="collapseBarcodeScans">
+        <ul class="class-count-list list-unstyled mb-0 mt-2 barcode-qr-widget__list" data-barcode-qr-list>
+            <li class="class-count-empty small text-muted" data-barcode-qr-empty>
                 {{ translations.get('extension.barcode_qr.No scans in current batch yet.', 'No scans in current batch yet.') }}
             </li>
         </ul>
+        <div class="mt-2 pt-2 border-top border-secondary-subtle d-flex justify-content-end">
+            <a href="/extensions/barcode_qr/{% if location %}?camera_id={{ location }}&unlinked=1{% endif %}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 py-1 px-2"
+               title="{{ translations.get('extension.barcode_qr.Open scan journal', 'Open scan journal') }}">
+                <span>{{ translations.get('extension.barcode_qr.Journal', 'Journal') }}</span>
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                    <path fill-rule="evenodd" d="M8.636 3.5a.5.5 0 0 0-.5-.5H1.5A1.5 1.5 0 0 0 0 4.5v10A1.5 1.5 0 0 0 1.5 16h10a1.5 1.5 0 0 0 1.5-1.5V7.864a.5.5 0 0 0-1 0V14.5a.5.5 0 0 1-.5.5h-10a.5.5 0 0 1-.5-.5v-10a.5.5 0 0 1 .5-.5h6.636a.5.5 0 0 0 .5-.5"/>
+                    <path fill-rule="evenodd" d="M16 .5a.5.5 0 0 0-.5-.5h-5a.5.5 0 0 0 0 1h3.793L6.146 9.146a.5.5 0 1 0 .708.708L15 1.707V5.5a.5.5 0 0 0 1 0z"/>
+                </svg>
+            </a>
+        </div>
     </div>
 </div>

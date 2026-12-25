@@ -44,6 +44,8 @@
     const expandedStatusIds = new Set();
     const expandedRawIds = new Set();
     const statusCache = new Map(); // id -> { data, error, loading, updatedAt }
+    const depsJobCache = new Map();
+    const depsPollTimers = new Map();
 
     const ICONS = {
         check: '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/></svg>',
@@ -532,9 +534,124 @@
                 </div>
 
                 ${renderDetails(extension)}
+                ${renderDependencies(extension)}
                 ${renderActionsAndStatus(extension)}
             </div>
         `;
+    }
+
+    function renderDependencies(extension) {
+        const deps = extension.dependencies;
+        if (!deps || !deps.has_requirements) return '';
+        const id = extension.id || '';
+        const job = depsJobCache.get(id);
+        const missing = Array.isArray(deps.missing) ? deps.missing : [];
+        const packages = Array.isArray(deps.packages) ? deps.packages : [];
+        const isInstalling = job && job.status === 'running';
+        const isDone = job && job.status === 'done';
+        const isError = job && job.status === 'error';
+
+        const badge = isInstalling
+            ? `<span class="badge bg-info-subtle text-info border border-info-subtle">${escapeHtml(translate('Installing dependencies...'))}</span>`
+            : missing.length > 0
+                ? `<span class="badge bg-warning-subtle text-warning border border-warning-subtle">${escapeHtml(translate('Missing packages'))}: ${escapeHtml(missing.join(', '))}</span>`
+                : `<span class="badge bg-success-subtle text-success border border-success-subtle">${escapeHtml(translate('Dependencies installed'))}</span>`;
+
+        const pkgList = packages.map(pkg => {
+            const ver = pkg.installed && pkg.version ? ` (${pkg.version})` : '';
+            const cls = pkg.installed ? 'text-success' : 'text-warning';
+            return `<span class="small ${cls} font-monospace">${escapeHtml(pkg.name + ver)}</span>`;
+        }).join(', ');
+
+        const installBtn = (canControl && !isInstalling) ? `
+            <button type="button"
+                    class="btn btn-sm ${missing.length > 0 ? 'btn-warning' : 'btn-outline-secondary'} d-inline-flex align-items-center gap-1"
+                    data-extension-deps-install="${escapeHtml(id)}">
+                <span>${escapeHtml(translate(missing.length > 0 ? 'Install dependencies' : 'Reinstall dependencies'))}</span>
+            </button>
+        ` : '';
+
+        const logBlock = (job && Array.isArray(job.logs) && job.logs.length > 0) ? `
+            <pre class="ext-json-pre font-monospace mt-2 mb-0">${escapeHtml(job.logs.join('\n'))}</pre>
+        ` : '';
+
+        const resultNote = isError && job.error
+            ? `<div class="small text-danger mt-1">${escapeHtml(job.error)}</div>`
+            : isDone
+                ? `<div class="small text-success mt-1">${escapeHtml(translate('Dependencies installed. Restart the extension to apply.'))}</div>`
+                : '';
+
+        return `
+            <div class="mt-2 pt-2 border-top border-secondary-subtle">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        ${badge}
+                        <span class="small text-body-secondary">${pkgList}</span>
+                    </div>
+                    ${installBtn}
+                </div>
+                ${resultNote}
+                ${logBlock}
+            </div>
+        `;
+    }
+
+    async function pollDependenciesJob(extensionId) {
+        try {
+            const response = await fetch(`/settings/api/extensions/${encodeURIComponent(extensionId)}/dependencies/status`, {
+                headers: {'Accept': 'application/json'},
+                credentials: 'same-origin'
+            });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok || !payload.success) return;
+            const job = payload.data?.job;
+            const deps = payload.data?.dependencies;
+            if (job) depsJobCache.set(extensionId, job);
+            if (deps) {
+                const target = lastExtensions.find(item => item.id === extensionId);
+                if (target) target.dependencies = deps;
+            }
+            renderExtensions(lastExtensions);
+            if (job && job.status === 'running') {
+                const timer = window.setTimeout(() => pollDependenciesJob(extensionId), 1500);
+                depsPollTimers.set(extensionId, timer);
+            } else {
+                depsPollTimers.delete(extensionId);
+            }
+        } catch (_err) {
+            depsPollTimers.delete(extensionId);
+        }
+    }
+
+    async function installDependencies(extensionId, button) {
+        button.disabled = true;
+        try {
+            const response = await fetch(`/settings/api/extensions/${encodeURIComponent(extensionId)}/dependencies/install`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: '{}',
+                credentials: 'same-origin'
+            });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok || payload.success === false) {
+                throw new Error(payload.error?.message || translate('Could not start dependency installation.'));
+            }
+            if (payload.data?.job) {
+                depsJobCache.set(extensionId, payload.data.job);
+            }
+            renderExtensions(lastExtensions);
+            const oldTimer = depsPollTimers.get(extensionId);
+            if (oldTimer) window.clearTimeout(oldTimer);
+            const timer = window.setTimeout(() => pollDependenciesJob(extensionId), 1000);
+            depsPollTimers.set(extensionId, timer);
+        } catch (error) {
+            window.alert(error.message || translate('Could not start dependency installation.'));
+            button.disabled = false;
+        }
     }
 
     function renderExtensions(extensions) {
@@ -833,6 +950,13 @@
     });
 
     list.addEventListener('click', function (event) {
+        const depsInstallBtn = event.target.closest('[data-extension-deps-install]');
+        if (depsInstallBtn) {
+            const extId = depsInstallBtn.getAttribute('data-extension-deps-install');
+            if (extId) installDependencies(extId, depsInstallBtn);
+            return;
+        }
+
         const resetFilterBtn = event.target.closest('[data-extension-reset-filter]');
         if (resetFilterBtn) {
             activeFilter = 'all';

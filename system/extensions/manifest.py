@@ -83,6 +83,7 @@ class ExtensionManifest:
     routes: str | None = None
     models: str | None = None
     event_handlers: str | None = None
+    dependencies: Mapping[str, Any] = field(default_factory=dict)
     events: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
     @classmethod
@@ -173,6 +174,7 @@ class ExtensionManifest:
             routes=cls._normalize_routes(extension_id, contributes.get("routes")),
             models=cls._normalize_entrypoint_ref(extension_id, "models", contributes.get("models")),
             event_handlers=cls._normalize_entrypoint_ref(extension_id, "event_handlers", contributes.get("event_handlers")),
+            dependencies=dict(data.get("dependencies")) if isinstance(data.get("dependencies"), Mapping) else {},
             events=cls._normalize_events(extension_id, contributes.get("events", {})),
         )
 

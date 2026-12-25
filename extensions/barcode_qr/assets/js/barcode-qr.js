@@ -84,12 +84,22 @@
 
     widgets.forEach((widget) => {
         const cameraId = widget.dataset.cameraId || window.COUNTER_PAGE_OPTIONS?.location || "";
+        const emptyText = widget.dataset.emptyText || "No scans in current batch yet.";
         const listEl = widget.querySelector("[data-barcode-qr-list]");
         const countsEl = widget.querySelector("[data-barcode-qr-counts]");
         if (!cameraId || !listEl) return;
 
         const seen = new Set();
         let totalCount = 0;
+
+        const showEmpty = () => {
+            listEl.replaceChildren();
+            const empty = document.createElement("li");
+            empty.className = "class-count-empty small text-muted";
+            empty.dataset.barcodeQrEmpty = "";
+            empty.textContent = emptyText;
+            listEl.append(empty);
+        };
 
         const updateCounts = () => {
             if (countsEl) {
@@ -134,10 +144,14 @@
                 if (!payload.success || !Array.isArray(payload.data)) return;
                 totalCount = payload.meta?.total || 0;
                 listEl.replaceChildren();
-                payload.data.forEach((item) => {
-                    seen.add(item.code);
-                    renderRow(item, false);
-                });
+                if (payload.data.length === 0) {
+                    showEmpty();
+                } else {
+                    payload.data.forEach((item) => {
+                        seen.add(item.code);
+                        renderRow(item, false);
+                    });
+                }
                 updateCounts();
             } catch (_err) {
                 // Keep widget silent on transient network errors.
@@ -163,7 +177,7 @@
         document.addEventListener("counter:saved", () => {
             seen.clear();
             totalCount = 0;
-            listEl.replaceChildren();
+            showEmpty();
             updateCounts();
         });
 

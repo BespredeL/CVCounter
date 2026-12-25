@@ -1,5 +1,17 @@
+.barcode-qr-widget__counter {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--cv-text-muted, var(--bs-secondary-color));
+    background: rgba(128, 128, 128, 0.16);
+}
+
 .barcode-qr-widget__list {
-    max-height: 160px;
+    max-height: 170px;
     overflow-y: auto;
 }
 
@@ -8,8 +20,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    padding: 0.2rem 0;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    padding: 0.25rem 0;
+    border-bottom: 1px solid var(--cv-border, rgba(255, 255, 255, 0.06));
     font-size: 0.82rem;
 }
 
@@ -22,6 +34,22 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.barcode-qr-journal__table > thead > tr > th {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--cv-text-muted, var(--bs-secondary-color));
+    border-bottom-color: var(--cv-border, var(--bs-border-color));
+    background: rgba(128, 128, 128, 0.08);
+    padding-top: 0.65rem;
+    padding-bottom: 0.65rem;
+}
+
+.barcode-qr-journal__table > tbody > tr > td {
+    border-bottom-color: var(--cv-border, var(--bs-border-color));
 }
 
 .barcode-qr-format-chips {

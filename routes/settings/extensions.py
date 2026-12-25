@@ -62,6 +62,7 @@ def _public_extension(extension: dict, frame_stats: dict | None = None) -> dict:
         'route_error': extension.get('route_error') or '',
         'frame_stats': frame_stats,
         'status_url': status_url,
+        'dependencies': extension.get('dependencies'),
     }
 
 
@@ -202,3 +203,49 @@ def api_extension_restart(extension_id: str):
     from system.services.counter_runtime import ensure_linked_counters_for_running
     ensure_linked_counters_for_running()
     return jsonify({'success': True, 'data': {'id': extension_id, 'status': 'starting'}}), 202
+
+
+@settings_bp.route('/settings/api/extensions/<string:extension_id>/dependencies/status', methods=['GET'])
+@login_required
+def api_extension_dependencies_status(extension_id: str):
+    """Return dependency check and background pip install job status for one extension."""
+    from system.extensions.dependencies import dependency_installer, inspect_dependencies
+
+    extension_manager = _manager()
+    if extension_manager is None:
+        return _error('extensions_unavailable', translate('Extension manager is unavailable'), 503)
+    descriptor = extension_manager.get(extension_id)
+    if descriptor is None:
+        return _error('not_found', translate('Unknown extension'), 404)
+    return jsonify({
+        'success': True,
+        'data': {
+            'id': extension_id,
+            'dependencies': inspect_dependencies(descriptor),
+            'job': dependency_installer.status(extension_id),
+        },
+    })
+
+
+@settings_bp.route('/settings/api/extensions/<string:extension_id>/dependencies/install', methods=['POST'])
+@admin_required
+def api_extension_dependencies_install(extension_id: str):
+    """Start background installation of an extension's requirements.txt."""
+    from system.extensions.dependencies import dependency_installer
+
+    extension_manager = _manager()
+    if extension_manager is None:
+        return _error('extensions_unavailable', translate('Extension manager is unavailable'), 503)
+    descriptor = extension_manager.get(extension_id)
+    if descriptor is None:
+        return _error('not_found', translate('Unknown extension'), 404)
+    ok, error_msg = dependency_installer.start_install(extension_id, descriptor)
+    if not ok:
+        return _error('dependencies_install_error', error_msg or 'Could not start install', 400)
+    return jsonify({
+        'success': True,
+        'data': {
+            'id': extension_id,
+            'job': dependency_installer.status(extension_id),
+        },
+    }), 202

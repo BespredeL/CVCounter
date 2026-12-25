@@ -910,6 +910,8 @@ class ExtensionManager:
         Returns:
             A list of dictionaries of extensions.
         """
+        from system.extensions.dependencies import inspect_dependencies
+
         self._refresh_runtime_statuses()
         result = []
         worker_errors = self._supervisor.last_errors()
@@ -932,6 +934,7 @@ class ExtensionManager:
                 "active_workers": len(self._supervisor.worker_keys(extension_id)),
                 "events": {key: list(value) for key, value in manifest.events.items()},
                 "ui_live_events": bool(getattr(manifest, "ui_live_events", False)),
+                "dependencies": inspect_dependencies(descriptor),
                 "enabled": self.is_enabled(extension_id),
                 "status": status,
                 "error": worker_error or schema_error,

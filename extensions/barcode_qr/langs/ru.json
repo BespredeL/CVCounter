@@ -38,6 +38,7 @@
     "Open scan journal": "Открыть журнал сканов",
     "No scans in current batch yet.": "В текущей партии сканов пока нет.",
     "Barcode & QR scan journal": "Журнал сканов штрихкодов и QR",
+    "All scanned barcodes and QR codes stored in the database.": "Все отсканированные штрихкоды и QR-коды, сохранённые в базе данных.",
     "Export CSV": "Экспорт CSV",
     "All cameras": "Все камеры",
     "Search by code...": "Поиск по коду...",

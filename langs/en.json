@@ -1963,6 +1963,15 @@
     "{n} frames labeled! You can now start training your custom model.": "{n} frames labeled! You can now start training your custom model.",
     "{running} running of {total} configured counters": "{running} running of {total} configured counters",
     "→ inbox": "→ inbox",
+    "Could not start dependency installation.": "Could not start dependency installation.",
+    "Dependencies installed": "Dependencies installed",
+    "Dependencies installed. Restart the extension to apply.": "Dependencies installed. Restart the extension to apply.",
+    "Dependency installation is already running for this extension.": "Dependency installation is already running for this extension.",
+    "Extension has no valid requirements.txt file.": "Extension has no valid requirements.txt file.",
+    "Install dependencies": "Install dependencies",
+    "Installing dependencies...": "Installing dependencies...",
+    "Missing packages": "Missing packages",
+    "Reinstall dependencies": "Reinstall dependencies",
     "→ train": "→ train",
     "→ val": "→ val"
 }
