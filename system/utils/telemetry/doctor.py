@@ -4,8 +4,26 @@
 # Developed by: Aleksandr Kireev
 # Website: https://bespredel.name
 
-from .constants import *
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+import email.utils
+import os
+import platform
+import shutil
+import socket
+import time
+from typing import Any, Optional
+from urllib import error as urllib_error
+from urllib import parse as urllib_parse
+from urllib import request as urllib_request
+import uuid
+
+from system.__version__ import APP_VERSION
+from system.utils.paths import ensure_parent_dir, resolve_project_path
+
+from .constants import _utc_now_iso
 
 
 class DoctorMixin:
@@ -48,12 +66,16 @@ class DoctorMixin:
                 ensure_parent_dir(test_file)
                 with open(test_file, 'w', encoding='utf-8') as f:
                     f.write('ok')
-                if os.path.exists(test_file):
-                    os.remove(test_file)
                 storage_details.append(f'{sdir}: OK')
             except Exception as e:
                 storage_ok = False
                 storage_details.append(f'{sdir}: FAIL ({e})')
+            finally:
+                try:
+                    if os.path.exists(test_file):
+                        os.remove(test_file)
+                except OSError:
+                    pass
 
         checks.append({
             'id': 'storage',
@@ -121,12 +143,16 @@ class DoctorMixin:
                 dbm = self._runtime_context['db_manager']
 
             if dbm is None:
-                config = _resolve_config()
                 from system.managers.database_manager import DatabaseManager
-                from system.utils.paths import resolve_sqlite_uri
-                raw_uri = config.get('db.uri') or 'sqlite:///config/database.sqlite'
-                resolved_uri = resolve_sqlite_uri(raw_uri, getattr(config, 'project_root', None))
-                dbm = DatabaseManager(uri=resolved_uri, prefix=config.get('db.prefix', ''))
+                if getattr(DatabaseManager, '_instance', None) is not None:
+                    dbm = DatabaseManager._instance
+                else:
+                    config = _resolve_config()
+                    if config is not None:
+                        from system.utils.paths import resolve_sqlite_uri
+                        raw_uri = config.get('db.uri') or 'sqlite:///config/database.sqlite'
+                        resolved_uri = resolve_sqlite_uri(raw_uri, getattr(config, 'project_root', None))
+                        dbm = DatabaseManager(uri=resolved_uri, prefix=config.get('db.prefix', ''))
 
             if dbm is not None:
                 session = dbm.create_session()
@@ -275,8 +301,8 @@ class DoctorMixin:
             object_counters = (runtime_context or {}).get('object_counters') or (self._runtime_context or {}).get('object_counters') or {}
             active_counter = next((c for c in object_counters.values() if getattr(c, 'running', False)), None)
             if active_counter is not None:
-                # Prefer reading live performance from PerfReporter to avoid interfering with tracker
-                perf = getattr(active_counter, 'perf_reporter', None)
+                # Prefer reading live performance from counter.perf (fallback to perf_reporter)
+                perf = getattr(active_counter, 'perf', None) or getattr(active_counter, 'perf_reporter', None)
                 if perf is not None and getattr(perf, 'frame_count', 0) > 0:
                     avg_ms = round((perf.total_inference_time / max(1, perf.frame_count)) * 1000, 1)
                     benchmark_detail = f'Active counter live latency: {avg_ms} ms (avg over {perf.frame_count} frames)'
@@ -429,16 +455,14 @@ class DoctorMixin:
         # 10. Video recording codecs
         codecs_status = 'ok'
         codecs_detail = 'MP4V codec supported'
+        tmp_video = resolve_project_path('storage/.doctor_codec_test.mp4') or 'storage/.doctor_codec_test.mp4'
         try:
             import cv2
             fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-            tmp_video = resolve_project_path('storage/.doctor_codec_test.mp4') or 'storage/.doctor_codec_test.mp4'
             ensure_parent_dir(tmp_video)
             writer = cv2.VideoWriter(tmp_video, fourcc, 25, (320, 240))
             if writer.isOpened():
                 writer.release()
-                if os.path.exists(tmp_video):
-                    os.remove(tmp_video)
                 codecs_detail = 'OpenCV VideoWriter MP4V ready'
             else:
                 codecs_status = 'warning'
@@ -446,6 +470,12 @@ class DoctorMixin:
         except Exception as e:
             codecs_status = 'warning'
             codecs_detail = f'VideoWriter check error: {e}'
+        finally:
+            try:
+                if os.path.exists(tmp_video):
+                    os.remove(tmp_video)
+            except OSError:
+                pass
 
         checks.append({
             'id': 'video_codecs',
@@ -461,7 +491,6 @@ class DoctorMixin:
         time_sync_detail = 'System time verified'
         if self._endpoint:
             try:
-                import email.utils
                 req = urllib_request.Request(
                     self._endpoint,
                     headers={'User-Agent': f'CVCounter/{APP_VERSION}'},

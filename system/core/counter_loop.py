@@ -54,6 +54,7 @@ class CounterLoop:
         # Smoothed inference latency shown by the FPS overlay
         self.hud_inference_ms: float = 0.0
         self.frame_count: int = 0
+        self._last_reid_matches: int = 0
 
     def run(self) -> None:
         """
@@ -140,10 +141,9 @@ class CounterLoop:
 
             except Exception as e:
                 counter.logger.error(f"Error processing frame | {counter.location}: {e}")
-                counter.logger.log_exception()
                 get_telemetry().track(
                     'stream_lost',
-                    {'location': counter.location, 'reason': 'exception', 'error': str(e)}
+                    {'location': counter.location, 'reason': 'exception'}
                 )
                 counter.events.notify(f"{trans('Counter processing error')}: {e}", 'danger')
                 counter.events.status('error')
@@ -217,7 +217,16 @@ class CounterLoop:
             counter.rec.stop_if_idle()
 
             # Record performance metrics
-            counter.perf.note_frame(timer.elapsed, inf_duration)
+            had_det = bool(boxes is not None and len(boxes) > 0)
+            counted_delta = max(0, current_total_count - last_total_count)
+            counter.perf.note_frame(
+                timer.elapsed,
+                inf_duration,
+                had_detections=had_det,
+                counted_delta=counted_delta,
+                reid_delta=self._last_reid_matches,
+            )
+            self._last_reid_matches = 0
 
             if counter.stream.watching:
                 counter.stream.maybe_encode(display_frame)
@@ -529,6 +538,7 @@ class CounterLoop:
 
                     if best_match_id is not None:
                         # Re-identified as an already-counted object!
+                        self._last_reid_matches += 1
                         counter.total_objects.add(rid)
                         counter._total_objects_queue.append(rid)
                         # Inherit trajectory history only if physically contiguous (no teleportation)

@@ -4,22 +4,42 @@
 # Developed by: Aleksandr Kireev
 # Website: https://bespredel.name
 
-from .constants import *
+from __future__ import annotations
+
+import email.utils
+import gzip
+import hashlib
+import hmac
+import json
+import os
+import threading
+import time
+from datetime import datetime, timezone
+from typing import Any, Optional
+from urllib import error as urllib_error
+from urllib import request as urllib_request
+
+from system.__version__ import APP_VERSION
+from system.utils.paths import ensure_parent_dir, resolve_project_path
+from system.utils.telemetry_sanitize import sanitize_text
+
+from .constants import (
+    DELIVERY_FILE,
+    LAST_SEND_FILE,
+    MAX_DELIVERY_LINES,
+    MAX_FLUSH_INTERVAL_SEC,
+    PostResult,
+    _CMD_MANUAL,
+    _classify_post_failure,
+    _utc_now_iso,
+)
 
 
 class TransportMixin:
     """HTTP delivery of telemetry batches and manual sends."""
 
     def request_manual_send(self) -> tuple[bool, str]:
-        """
-        Queue a manual diagnostic send. Always available (even if auto disabled).
-        
-        Args:
-            None
-            
-        Returns:
-            tuple[bool, str]: A tuple containing a boolean indicating success and a string message.
-        """
+        """Queue a manual diagnostic send. Always available (even if auto disabled)."""
         if not self._endpoint:
             return False, 'Telemetry endpoint is not configured'
 
@@ -44,28 +64,12 @@ class TransportMixin:
         return True, 'Telemetry send started'
 
     def export_json_bytes(self) -> bytes:
-        """
-        Serialize a diagnostic report for download.
-        
-        Args:
-            None
-            
-        Returns:
-            bytes: The serialized diagnostic report.
-        """
+        """Serialize a diagnostic report for local download."""
         report = self.build_diagnostic_report(mode='manual', wire=False)
         return json.dumps(report, ensure_ascii=False, indent=2).encode('utf-8')
 
     def _run_manual_oneshot(self) -> None:
-        """
-        Run a manual oneshot send when worker is not running.
-        
-        Args:
-            None
-            
-        Returns:
-            None
-        """
+        """Run a manual oneshot send when worker is not running."""
         try:
             report = self.build_diagnostic_report(mode='manual')
             result = self._post_batch(report)
@@ -75,18 +79,8 @@ class TransportMixin:
             self._log_local(f'Telemetry manual send failed: {exc}')
 
     def _handle_manual_send(self) -> None:
-        """
-        Send the events still waiting for delivery.
-        
-        Already delivered events are not resent: the report is built from the pending buffer
-        only, and the spilled backlog is replayed once the endpoint answers.
-        
-        Args:
-            None
-            
-        Returns:
-            None
-        """
+        """Send pending events and aggregated updates without resending already delivered ones."""
+        self._drain_aggregator_into_pending()
         with self._lock:
             pending_events = list(self._pending)
             self._pending.clear()
@@ -103,27 +97,11 @@ class TransportMixin:
 
     @staticmethod
     def _post_error(exc: BaseException) -> PostResult:
-        """
-        Describe a failure that happened before or during a POST request.
-        
-        Args:
-            exc: The exception raised by the caller.
-            
-        Returns:
-            PostResult: A retryable failure result with no status code.
-        """
+        """Describe a failure that happened before or during a POST request."""
         return PostResult(False, str(exc), None, 'retry', None, 0, 0)
 
     def _post_batch(self, report: dict[str, Any]) -> PostResult:
-        """
-        Post a batch of events.
-        
-        Args:
-            report: The report to post.
-            
-        Returns:
-            PostResult: Outcome, failure verdict, server-requested delay, latency and body size.
-        """
+        """Post a batch of events to the configured endpoint."""
         body = json.dumps(report, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
         headers = {
             'Content-Type': 'application/json',
@@ -203,28 +181,11 @@ class TransportMixin:
 
     @staticmethod
     def _elapsed_ms(started: float) -> int:
-        """
-        Milliseconds spent since a monotonic timestamp.
-        
-        Args:
-            started: Value returned by time.monotonic() when the request began.
-            
-        Returns:
-            int: Elapsed milliseconds.
-        """
         return int((time.monotonic() - started) * 1000)
 
     @staticmethod
     def _retry_after(headers: Any) -> Optional[float]:
-        """
-        Read how long the server asks to wait before the next attempt.
-        
-        Args:
-            headers: Response headers, or None when the request never reached the server.
-            
-        Returns:
-            Optional[float]: Delay in seconds, or None when the header is absent or unparsable.
-        """
+        """Read how long the server asks to wait before the next attempt."""
         if headers is None:
             return None
         raw = headers.get('Retry-After') if hasattr(headers, 'get') else None
@@ -235,7 +196,6 @@ class TransportMixin:
             seconds = float(text)
         except ValueError:
             try:
-                import email.utils
                 target = email.utils.parsedate_to_datetime(text)
                 seconds = (target - datetime.now(timezone.utc)).total_seconds()
             except Exception:
@@ -245,17 +205,7 @@ class TransportMixin:
         return min(max(seconds, 1.0), float(MAX_FLUSH_INTERVAL_SEC))
 
     def _write_last_send(self, result: PostResult, mode: str, event_count: int = 0) -> None:
-        """
-        Write the last send status atomically and append it to the delivery history.
-        
-        Args:
-            result: Outcome of the POST request.
-            mode: The mode of the last send.
-            event_count: How many events the batch carried.
-            
-        Returns:
-            None
-        """
+        """Write the last send status atomically and append it to the delivery history."""
         path = resolve_project_path(LAST_SEND_FILE) or LAST_SEND_FILE
         payload = {
             'ok': result.ok,
@@ -266,7 +216,7 @@ class TransportMixin:
         }
         try:
             ensure_parent_dir(path)
-            tmp_path = f"{path}.tmp"
+            tmp_path = f'{path}.tmp'
             with open(tmp_path, 'w', encoding='utf-8') as handle:
                 json.dump(payload, handle, ensure_ascii=False, indent=2)
             os.replace(tmp_path, path)
@@ -280,15 +230,7 @@ class TransportMixin:
         self._append_delivery_record(result, mode, event_count)
 
     def get_delivery_history(self, limit: int = 5) -> list[dict[str, Any]]:
-        """
-        Read the most recent delivery attempts, newest first.
-        
-        Args:
-            limit: How many records to return.
-            
-        Returns:
-            list[dict[str, Any]]: Delivery records, empty when no history was kept.
-        """
+        """Read the most recent delivery attempts, newest first."""
         path = resolve_project_path(DELIVERY_FILE) or DELIVERY_FILE
         try:
             with self._lock:
@@ -315,17 +257,7 @@ class TransportMixin:
         return records
 
     def _append_delivery_record(self, result: PostResult, mode: str, event_count: int) -> None:
-        """
-        Keep a short rolling history of delivery attempts for the diagnostics page.
-        
-        Args:
-            result: Outcome of the POST request.
-            mode: The mode of the last send.
-            event_count: How many events the batch carried.
-            
-        Returns:
-            None
-        """
+        """Keep a short rolling history of delivery attempts for the diagnostics page."""
         path = resolve_project_path(DELIVERY_FILE) or DELIVERY_FILE
         record = {
             'ts': _utc_now_iso(),
@@ -345,4 +277,3 @@ class TransportMixin:
                 self._trim_jsonl(path, max_lines=MAX_DELIVERY_LINES)
         except OSError:
             pass
-

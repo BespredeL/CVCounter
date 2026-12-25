@@ -1,7 +1,7 @@
 # 📡 CVCounter — API телеметрии
 
 [![Website](https://img.shields.io/badge/website-cvcounter.createdby.ru-4dabf7.svg)](https://cvcounter.createdby.ru)
-[![Telemetry](https://img.shields.io/badge/Telemetry-Schema_v1-458a7b.svg)](telemetry_api.md)
+[![Telemetry](https://img.shields.io/badge/Telemetry-Schema_v2-458a7b.svg)](telemetry_api.md)
 [![Language](https://img.shields.io/badge/language-RU-blue.svg)](telemetry_api.md)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-458a7b.svg)](../LICENSE)
 
@@ -58,7 +58,7 @@ Endpoint клиента по умолчанию:
 
 ```json
 {
-    "schema_version": 1,
+    "schema_version": 2,
     "sent_at": "2026-07-26T06:00:00Z",
     "install_id": "uuid",
     "app_version": "5.9.0",
@@ -94,7 +94,12 @@ Endpoint клиента по умолчанию:
             "error": {
                 "type": "ValueError",
                 "message": "...",
-                "stack": "..."
+                "stack": "...",
+                "fingerprint": "ValueError:<app>/system/core/counter_loop.py:run:a1b2c3d4",
+                "module": "<app>/system/core/counter_loop.py:run",
+                "count": 1,
+                "first_ts": "2026-07-26T06:00:00Z",
+                "last_ts": "2026-07-26T06:00:00Z"
             }
         }
     ],
@@ -102,6 +107,7 @@ Endpoint клиента по умолчанию:
         "batch_id": "3f2a9c1d0b4e5a67",
         "dropped": 0,
         "dropped_window": 0,
+        "dropped_by_reason": {},
         "uptime_sec": 3600
     }
 }
@@ -111,31 +117,40 @@ Endpoint клиента по умолчанию:
 
 - `meta.dropped` — общее количество событий, отброшенных клиентом с момента запуска процесса. Причины: переполнение очереди в памяти, ротация дискового backlog или многократный отказ endpoint.
 - `meta.dropped_window` — тот же счётчик, но сбрасывается в `0` после успешного принятия пакета endpoint'ом. Он помогает отличить текущую потерю данных от потерь, произошедших ранее.
+- `meta.dropped_by_reason` — разбивка потерь по причинам (`queue_full`, `disk_eviction`, `quarantine`, `unreadable_record`, `spill_error`).
 
 ---
 
-## 🧾 Типы событий
+## 🧾 Типы событий (Schema v2)
 
 | Имя | Тип | Когда возникает |
 |---|---|---|
 | `app_started` | usage | Фабрика приложения завершила инициализацию. |
 | `app_stopped` | usage | Получен сигнал завершения приложения. |
 | `app_heartbeat` | usage | Периодический сигнал активности/времени работы раз в 24 часа. |
+| `server_restarting` | usage | Перезапуск сервера из UI. |
 | `counter_started` | usage | Запущен счётчик. |
 | `counter_stopped` | usage | Остановлен счётчик. |
 | `counter_reset` | usage | Выполнен полный сброс счётчика. |
-| `settings_saved` | usage | Сохранены настройки. |
-| `report_created` | usage | Сохранён подсчёт/отчёт. |
-| `stream_lost` | usage | Ошибка получения кадра или переподключения камеры (с ограничением частоты событий). |
-| `stream_reconnected` | usage | Камера восстановила соединение (с ограничением частоты событий). |
-| `stream_performance` | usage | Агрегированный отчёт по FPS и задержке inference. |
-| `doctor_summary` | usage | Идентификаторы и статусы подсистем из System Doctor при запуске и далее каждые 24 часа. |
+| `feature_usage_summary` | usage | Агрегированные счётчики действий (`reports_view`, `datasets_view`, `report_created`, `counter_batch_reset`, `api_counter_batch_reset`, `settings_saved`) за окно. |
+| `stream_health_window` | usage | Агрегированная стабильность камеры (`lost_count`, `reconnect_count`, `reconnect_failures`, `downtime_sec`, `last_reason`). |
+| `stream_lost` | usage | Немедленно отправляется только при критичном `reason: "reconnect_limit"` (остальные события складываются в `stream_health_window`). |
+| `stream_performance` | usage | Агрегированный отчёт по FPS, задержке inference (`inf_p50_ms`, `inf_p95_ms`, `inf_max_ms`, `frame_p95_ms`), `device`, `imgsz`, `counted_objects`, `reid_matches`, `empty_frame_ratio`. |
+| `resource_snapshot` | usage | Снимок ресурсов раз в час: `uptime_sec`, `rss_mb`, `rss_peak_mb`, `ram_avail_mb`, `ram_used_pct`, `disk_free_gb`, `db_size_mb`, `threads_count`, `vram_used_mb`/`vram_total_mb`. |
+| `training_started` | usage | Запущено обучение модели (`dataset` псевдонимизирован, `provider`). |
+| `training_finished` | usage | Обучение успешно завершено (`duration_sec`, `epochs`, `imgsz`, `device`, `task`, `provider`). |
+| `training_cancelled` | usage | Обучение отменено пользователем. |
+| `training_failed` | usage | Обучение завершилось ошибкой (`error_type`, `provider`, `task`, `epochs`, `imgsz`, `device`). |
+| `model_exported` | usage | Завершён экспорт модели (`format`, `ok`, `duration_sec`, `error_type`). |
+| `extension_event` | usage | Сбой запуска или падение расширения (`extension_id`, `action`, `error_type`). |
+| `doctor_summary` | usage | Идентификаторы и статусы подсистем из System Doctor (в отдельном daemon-потоке при запуске и далее каждые 24 часа). |
 | `delivery_failure` | usage | Endpoint отклонил каждый пакет три раза подряд. |
 | `spill_failure` | usage | Очередь событий не удалось записать на диск, поэтому события были потеряны. |
 | `startup_failed` | usage | `app.py` завершился с ошибкой до запуска сервера или во время запуска. |
-| `uncaught_exception` | error | Перехваченное системой исключение: ошибка логирования/Flask 500/`sys.exc_info`/завершившийся с ошибкой поток. |
-| `logged_error` | error | Необработанное сообщение уровня `logger.error`. |
-| `client_javascript_error` | error | Необработанное исключение или rejection в JavaScript-коде браузера. |
+| `user_feedback` | feedback | Асинхронный отчёт обратной связи от пользователя (`comment`, `email`, `logs`). |
+| `uncaught_exception` | error | Перехваченное исключение с `fingerprint`, относительным `module` (`<app>/...`), `count`, `first_ts`, `last_ts`. |
+| `logged_error` | error | Необработанное сообщение уровня `logger.error` (с агрегацией повторов). |
+| `client_javascript_error` | error | Необработанное исключение или rejection в JS-коде браузера (сохраняет `page_path` без query string и структурированные `breadcrumbs`). |
 
 ---
 
@@ -184,7 +199,7 @@ Endpoint клиента по умолчанию:
 
 Сообщения и stack trace очищаются: URL, похожие на учётные данные фрагменты, а также подсказки путей Windows/POSIX/UNC маскируются.
 
-Подписи камер **псевдонимизируются, но не становятся анонимными**. Значение `events[].props.location`, покидающее машину, вычисляется как `sha256(label.strip().casefold())` с усечением до 8 шестнадцатеричных символов. Поэтому одна и та же камера сохраняет один псевдоним между пакетами, перезапусками и версиями, что позволяет строить временные ряды по камере.
+Подписи камер **псевдонимизируются с солью `install_id`**. Значение `events[].props.location` (и `events[].props.dataset`), покидающее машину, вычисляется как `sha256(f"{install_id}:{label.strip().casefold()}")` с усечением до 8 шестнадцатеричных символов. Поэтому одна и та же камера сохраняет один псевдоним между пакетами, перезапусками и версиями на конкретной установке, но одинаковые подписи («Вход», «Main») не коррелируются между разными установками.
 
 Соответствие псевдонима исходной подписи хранится на машине в `storage/telemetry/locations.json`. В отличие от отправляемого payload, локальный файл очереди, кольцевой буфер в памяти и JSON, скачиваемый со страницы `/system_info`, сохраняют читаемую подпись. Оператор может сопоставить псевдоним с камерой. Если злоумышленник получит и payload, и этот файл, он сможет восстановить исходные подписи.
 

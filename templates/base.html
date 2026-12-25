@@ -30,6 +30,7 @@
     <!-- Scripts -->
     <script src="{{ url_for('static', filename='assets/socketio/socket.io.min.js') }}"></script>
     <script>
+        window.TELEMETRY_ENABLED = {{ (config.get('telemetry.enabled', True))|tojson }};
         window.SOCKETIO_OPTIONS = {
             path: "/socket.io",
             transports: {{ socketio_transports|tojson }},

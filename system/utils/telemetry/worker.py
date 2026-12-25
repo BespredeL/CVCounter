@@ -4,25 +4,60 @@
 # Developed by: Aleksandr Kireev
 # Website: https://bespredel.name
 
-from .constants import *
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import queue
+import random
+import threading
+import time
+from typing import Any, Optional
+
+from system.__version__ import APP_VERSION
+from system.utils.paths import ensure_parent_dir, resolve_project_path
+
+from .constants import (
+    BACKOFF_JITTER_RATIO,
+    BACKOFF_MAX_SEC,
+    BACKOFF_START_SEC,
+    CHECKPOINT_MAX_SEC,
+    DELIVERY_FAILURE_REPORT_AFTER,
+    HEARTBEAT_INTERVAL_SEC,
+    LOCATIONS_FILE,
+    MAX_LOCATION_ALIASES,
+    MAX_QUARANTINE_LINES,
+    MAX_QUEUE_DISK_BYTES,
+    MAX_SPILL_ATTEMPTS,
+    PostResult,
+    QUARANTINE_FILE,
+    QUEUE_FILE,
+    RESOURCE_SNAPSHOT_INTERVAL_SEC,
+    SCHEDULE_JITTER_RATIO,
+    SCHEMA_VERSION,
+    SPILL_KEEP_RATIO,
+    WORKER_RESTART_COOLDOWN_SEC,
+    WORKER_RESTART_LIMIT,
+    WORKER_RESTART_WINDOW_SEC,
+    _CMD_EVENT,
+    _CMD_FLUSH,
+    _CMD_MANUAL,
+    _CMD_SHUTDOWN,
+    _dataset_alias,
+    _location_alias,
+    _read_spill_record,
+    _utc_iso_in,
+    _utc_now_iso,
+    _write_spill_record,
+)
 
 
 class QueueWorkerMixin:
-    """Background queue, disk spill, and batch flush."""
+    """Background queue, aggregator drain, disk spill, and batch flush."""
 
     def _enqueue_command(self, item: dict[str, Any], force: bool = False) -> bool:
-        """
-        Enqueue a command.
-        
-        Args:
-            item: The item to enqueue.
-            force: Whether to force the enqueue.
-            
-        Returns:
-            bool: True if the command was enqueued, False otherwise.
-        """
         if self._enabled:
-            # Producers rely on this: a worker that died mid-life is revived by the next event.
             self._ensure_worker()
         try:
             if force:
@@ -31,7 +66,7 @@ class QueueWorkerMixin:
                 except queue.Full:
                     try:
                         self._queue.get_nowait()
-                        self._bump_dropped()
+                        self._bump_dropped(1, reason='queue_full')
                     except queue.Empty:
                         pass
                     self._queue.put_nowait(item)
@@ -40,114 +75,46 @@ class QueueWorkerMixin:
             self._wake.set()
             return True
         except queue.Full:
-            self._bump_dropped()
+            self._bump_dropped(1, reason='queue_full')
             return False
 
-    def _bump_dropped(self, count: int = 1) -> None:
-        """
-        Count events lost to a full queue, file rotation or an unusable record.
-
-        Args:
-            count: How many events were lost.
-
-        Returns:
-            None
-        """
+    def _bump_dropped(self, count: int = 1, reason: str = 'other') -> None:
         if count <= 0:
             return
         with self._lock:
             self._dropped += count
             self._dropped_window += count
+            self._dropped_by_reason[reason] = self._dropped_by_reason.get(reason, 0) + count
 
     def _on_send_success(self) -> None:
-        """
-        Forget per-window losses once the endpoint accepted a batch.
-
-        Args:
-            None
-
-        Returns:
-            None
-        """
         with self._lock:
             self._dropped_window = 0
 
     def _note_loop_error(self, exc: Exception) -> None:
-        """
-        Record a worker failure that was survived, without re-raising into the thread.
-
-        Args:
-            exc: The exception that interrupted the iteration.
-
-        Returns:
-            None
-        """
         with self._lock:
             self._loop_errors += 1
         self._log_local(f'Telemetry worker error: {exc!r}')
 
     def _send_allowed(self, now: Optional[float] = None) -> bool:
-        """
-        Check whether the endpoint may be contacted again.
-
-        Args:
-            now: Monotonic timestamp to test, or None for the current moment.
-
-        Returns:
-            bool: True when no backoff delay is active.
-        """
         moment = time.monotonic() if now is None else now
         with self._lock:
             return moment >= self._next_send_at
 
     def _send_delay_sec(self) -> float:
-        """
-        Seconds left before the next send is allowed.
-
-        Args:
-            None
-
-        Returns:
-            float: Remaining backoff delay, 0.0 when free to send.
-        """
         with self._lock:
             return max(0.0, self._next_send_at - time.monotonic())
 
     def _next_send_iso(self) -> Optional[str]:
-        """
-        ISO timestamp of the earliest allowed next send, for the delivery history.
-
-        Args:
-            None
-
-        Returns:
-            Optional[str]: The delayed timestamp, or None when sending is not held back.
-        """
         delay = self._send_delay_sec()
         if delay <= 0:
             return None
         return _utc_iso_in(delay)
 
     def _apply_backoff(self, result: PostResult) -> None:
-        """
-        Hold the next attempt back after a temporary failure, or clear the hold on success.
-
-        Args:
-            result: Outcome of the batch POST request.
-
-        Returns:
-            None
-        """
         failures = 0
+        delay = 0.0
         with self._lock:
-            if result.ok:
-                self._backoff_sec = 0.0
-                self._consecutive_failures = 0
-                self._next_send_at = 0.0
-                return
-
-            if result.verdict != 'retry':
-                # A batch the endpoint rejects outright is quarantined, not waited for
+            if result.ok or result.verdict != 'retry':
                 self._backoff_sec = 0.0
                 self._consecutive_failures = 0
                 self._next_send_at = 0.0
@@ -164,60 +131,33 @@ class QueueWorkerMixin:
             self._backoff_sec = delay
             self._next_send_at = time.monotonic() + delay
 
-        if failures >= DELIVERY_FAILURE_REPORT_AFTER:
-            # An outage this long is worth a line in the batch instead of only a local log entry
-            if hasattr(self, 'capture_delivery_failure'):
-                self.capture_delivery_failure(result.status_code, failures, delay)
+        if failures >= DELIVERY_FAILURE_REPORT_AFTER and hasattr(self, 'capture_delivery_failure'):
+            self.capture_delivery_failure(result.status_code, failures, delay)
 
     def _checkpoint_interval_sec(self) -> float:
-        """
-        How often the in-memory buffer is mirrored to the disk queue.
-
-        Args:
-            None
-
-        Returns:
-            float: Checkpoint interval in seconds.
-        """
         return max(30.0, min(CHECKPOINT_MAX_SEC, float(self._flush_interval_sec) / 6.0))
 
     def _schedule_jitter_sec(self) -> float:
-        """
-        Spread the periodic schedule so installs do not POST in the same second.
-
-        Args:
-            None
-
-        Returns:
-            float: Offset in seconds, within the configured ratio of the flush interval.
-        """
         ratio = SCHEDULE_JITTER_RATIO * random.uniform(-1.0, 1.0)
         return ratio * float(self._flush_interval_sec)
 
     def _reschedule_flush(self) -> float:
-        """
-        Monotonic deadline of the next scheduled flush.
-
-        Args:
-            None
-
-        Returns:
-            float: The timestamp the next automatic flush is due at.
-        """
         return time.monotonic() + float(self._flush_interval_sec) + self._schedule_jitter_sec()
 
+    def _drain_aggregator_into_pending(self) -> None:
+        """Move aggregated error counts, feature counters, and stream health into pending."""
+        aggregated = self._aggregator.drain_all()
+        if not aggregated:
+            return
+        with self._lock:
+            for item in aggregated:
+                self._pending.append(item)
+                self._recent_events.append(item)
+
     def _checkpoint_pending(self) -> None:
-        """
-        Mirror buffered events to the disk queue so a killed process does not lose them.
-
-        Args:
-            None
-
-        Returns:
-            None
-        """
         if not self._enabled:
             return
+        self._drain_aggregator_into_pending()
         with self._lock:
             if not self._pending:
                 return
@@ -226,30 +166,12 @@ class QueueWorkerMixin:
         self._spill_events(events)
 
     def _checkpoint_on_exit(self) -> None:
-        """
-        Mirror buffered events to disk when the interpreter shuts down.
-
-        Args:
-            None
-
-        Returns:
-            None
-        """
         try:
             self._checkpoint_pending()
         except Exception:
             pass
 
     def _ensure_worker(self) -> None:
-        """
-        Ensure a worker thread is running, throttling repeated restarts.
-        
-        Args:
-            None
-            
-        Returns:
-            None
-        """
         with self._lock:
             if self._worker is not None and self._worker.is_alive():
                 return
@@ -264,7 +186,6 @@ class QueueWorkerMixin:
             self._restart_streak += 1
             self._restarts += 1
             if self._restart_streak >= WORKER_RESTART_LIMIT:
-                # A loop that dies at once would otherwise be restarted on every event
                 self._restart_blocked_until = now + WORKER_RESTART_COOLDOWN_SEC
                 self._restart_streak_at = None
                 self._log_local(
@@ -281,24 +202,26 @@ class QueueWorkerMixin:
             )
             self._worker.start()
 
+    def _schedule_doctor_summary(self) -> None:
+        """Run doctor summary in a separate daemon thread so it never stalls the worker."""
+        if not hasattr(self, 'track_doctor_summary'):
+            return
+        thread = threading.Thread(
+            target=self.track_doctor_summary,
+            name='TelemetryDoctorSummary',
+            daemon=True,
+        )
+        thread.start()
+
     def _worker_loop(self) -> None:
-        """
-        Run the worker loop, keeping the thread alive across per-iteration failures.
-        
-        Args:
-            None
-            
-        Returns:
-            None
-        """
         next_flush_at = self._reschedule_flush()
         next_checkpoint_at = time.monotonic() + self._checkpoint_interval_sec()
         last_heartbeat = time.monotonic()
+        last_resource_snapshot = time.monotonic()
         if self._enabled:
             self._replay_spilled_events(max_batches=1)
-            # The startup backlog is delivered first; the doctor reads the database and imports
-            # torch, so it must not compete with the application coming up around this thread.
             self._doctor_summary_due = True
+
         while not self._stop.is_set():
             shutdown_requested = False
             try:
@@ -320,7 +243,10 @@ class QueueWorkerMixin:
                         self._flush_pending(mode='auto')
                         next_flush_at = self._reschedule_flush()
                     elif cmd == _CMD_EVENT:
-                        normalized = self._normalize_event(item)
+                        if item.get('_normalized') and isinstance(item.get('event'), dict):
+                            normalized = item['event']
+                        else:
+                            normalized = self._normalize_event(item)
                         with self._lock:
                             self._pending.append(normalized)
                             buffered = len(self._pending)
@@ -328,18 +254,24 @@ class QueueWorkerMixin:
                             self._flush_pending(mode='auto')
                             next_flush_at = self._reschedule_flush()
 
+                if self._stop.is_set() and not shutdown_requested:
+                    break
+
                 now = time.monotonic()
-                if (now - last_heartbeat) >= 86400:
+                if (now - last_resource_snapshot) >= RESOURCE_SNAPSHOT_INTERVAL_SEC:
+                    if hasattr(self, 'track_resource_snapshot'):
+                        self.track_resource_snapshot()
+                    last_resource_snapshot = now
+
+                if (now - last_heartbeat) >= HEARTBEAT_INTERVAL_SEC:
                     if hasattr(self, 'track_heartbeat'):
                         self.track_heartbeat()
-                    # Daily uptime is also when the subsystem summary is worth sending again
                     self._doctor_summary_due = True
                     last_heartbeat = now
 
                 if self._doctor_summary_due and self._send_allowed(now):
                     self._doctor_summary_due = False
-                    if hasattr(self, 'track_doctor_summary'):
-                        self.track_doctor_summary()
+                    self._schedule_doctor_summary()
 
                 if now >= next_checkpoint_at:
                     next_checkpoint_at = now + self._checkpoint_interval_sec()
@@ -352,7 +284,6 @@ class QueueWorkerMixin:
                 self._note_loop_error(exc)
 
             if shutdown_requested:
-                # Shorten timeout for final flush so shutdown does not block
                 old_timeout = self._timeout_sec
                 self._timeout_sec = min(2, self._timeout_sec)
                 try:
@@ -369,17 +300,8 @@ class QueueWorkerMixin:
                 break
 
     def _flush_pending(self, mode: str = 'auto', max_batches: int = 5, replay_batches: int = 10) -> None:
-        """
-        Flush pending events in batches.
-        
-        Args:
-            mode: The mode of the flush ('auto', 'manual').
-            max_batches: Maximum number of batches to send in one run.
-            replay_batches: Maximum number of spilled batches to send in this run.
-            
-        Returns:
-            None
-        """
+        self._drain_aggregator_into_pending()
+
         with self._lock:
             if mode == 'auto' and not self._enabled:
                 self._pending.clear()
@@ -407,17 +329,14 @@ class QueueWorkerMixin:
 
             if result.ok:
                 self._on_send_success()
-                # Connection is healthy, replay any previously spilled events
                 self._replay_spilled_events(max_batches=replay_batches)
                 continue
 
             if result.status_code == 413:
-                # Too large for the endpoint: replay will retry it in smaller batches
                 self._spill_events(batch_events)
                 break
 
             if result.verdict == 'permfail':
-                # The endpoint keeps rejecting this batch; spilling it would block the queue
                 self._quarantine_records([(MAX_SPILL_ATTEMPTS, event) for event in batch_events])
                 continue
 
@@ -425,18 +344,6 @@ class QueueWorkerMixin:
             break
 
     def _replay_spilled_events(self, max_batches: int = 10) -> None:
-        """
-        Replay events previously spilled to QUEUE_FILE when network was down.
-
-        Batches the endpoint permanently rejects move to QUARANTINE_FILE so the rest of the
-        backlog still gets delivered; a transport failure stops the pass with the file intact.
-
-        Args:
-            max_batches: Maximum number of batches sent in one replay pass.
-
-        Returns:
-            None
-        """
         path = resolve_project_path(QUEUE_FILE) or QUEUE_FILE
         try:
             with self._lock:
@@ -461,7 +368,7 @@ class QueueWorkerMixin:
 
         seen_ids = {str(event.get('id') or '') for _attempts, event in records}
         if unreadable or not records:
-            self._bump_dropped(unreadable)
+            self._bump_dropped(unreadable, reason='unreadable_record')
             self._write_spill_records(records, seen_ids)
         if not records:
             return
@@ -498,22 +405,12 @@ class QueueWorkerMixin:
                 (dead if attempts + 1 >= MAX_SPILL_ATTEMPTS else kept).append((attempts + 1, event))
             self._quarantine_records(dead)
 
-            # Records that stay in the queue are written back, but not re-sent in this pass
             records = kept + records[cursor + len(chunk):]
             cursor = len(kept)
             batches_sent += 1
             self._write_spill_records(records, seen_ids)
 
     def _load_location_aliases(self) -> dict[str, str]:
-        """
-        Read the local alias to label map so camera history survives a restart.
-
-        Args:
-            None
-
-        Returns:
-            dict[str, str]: Known aliases and the labels they stand for.
-        """
         path = resolve_project_path(LOCATIONS_FILE) or LOCATIONS_FILE
         try:
             with open(path, 'r', encoding='utf-8') as handle:
@@ -525,45 +422,35 @@ class QueueWorkerMixin:
         return {str(k): str(v) for k, v in stored.items()}
 
     def _pseudonymize_locations(self, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """
-        Replace readable camera labels with their stable pseudonyms for transport.
-
-        queue.jsonl, the in-memory ring buffer and the downloaded report keep the label; only the
-        batch handed to the endpoint is rewritten, and the map stays on this machine.
-
-        Args:
-            events: Events about to be sent.
-
-        Returns:
-            list[dict[str, Any]]: Copies of the events with props.location aliased.
-        """
+        """Replace camera labels and dataset names with stable 8-char hex pseudonyms on wire."""
         found: dict[str, str] = {}
         outbound: list[dict[str, Any]] = []
         for event in events:
             props = event.get('props') if isinstance(event.get('props'), dict) else None
-            label = str((props or {}).get('location') or '').strip()
-            if not label:
+            if not props:
                 outbound.append(event)
                 continue
-            alias = _location_alias(label)
-            found[alias] = label
-            rewritten = dict(event)
-            rewritten['props'] = {**props, 'location': alias}
-            outbound.append(rewritten)
+            new_props = None
+            label = str(props.get('location') or '').strip()
+            if label:
+                alias = _location_alias(label, salt=self._install_id)
+                found[alias] = label
+                new_props = {**props, 'location': alias}
+            dataset = str(props.get('dataset') or '').strip()
+            if dataset:
+                base = new_props if new_props is not None else props
+                new_props = {**base, 'dataset': _dataset_alias(dataset, salt=self._install_id)}
+            if new_props is not None:
+                rewritten = dict(event)
+                rewritten['props'] = new_props
+                outbound.append(rewritten)
+            else:
+                outbound.append(event)
         if found:
             self._remember_location_aliases(found)
         return outbound
 
     def _remember_location_aliases(self, aliases: dict[str, str]) -> None:
-        """
-        Persist the alias to label map locally, where the operator can reverse it.
-
-        Args:
-            aliases: Alias to label pairs carried by this batch.
-
-        Returns:
-            None
-        """
         path = resolve_project_path(LOCATIONS_FILE) or LOCATIONS_FILE
         with self._lock:
             known = dict(self._location_aliases)
@@ -584,31 +471,19 @@ class QueueWorkerMixin:
             self._log_local(f'Telemetry location map not saved: {exc}')
 
     def _build_batch(
-            self,
-            events: list[dict[str, Any]],
-            mode: str,
-            wire: bool = True,
+        self,
+        events: list[dict[str, Any]],
+        mode: str,
+        wire: bool = True,
     ) -> dict[str, Any]:
-        """
-        Build a batch of events.
-        
-        Args:
-            events: The events to build the batch from.
-            mode: The mode of the batch.
-            wire: Whether camera labels become pseudonyms. Anything handed to the endpoint must
-                use it; a report the operator downloads locally must not.
-            
-        Returns:
-            dict[str, Any]: The batch of events.
-        """
         with self._lock:
             dropped_total = self._dropped
             dropped_window = self._dropped_window
+            dropped_by_reason = dict(self._dropped_by_reason)
 
         if wire:
             events = self._pseudonymize_locations(events)
 
-        # Stable across retries of the same events, so the receiver can dedup an at-least-once resend
         fingerprint = '|'.join(sorted(str(event.get('id') or '') for event in events))
 
         return {
@@ -623,20 +498,12 @@ class QueueWorkerMixin:
                 'batch_id': hashlib.sha1(fingerprint.encode('utf-8')).hexdigest()[:16],
                 'dropped': dropped_total,
                 'dropped_window': dropped_window,
+                'dropped_by_reason': dropped_by_reason,
                 'uptime_sec': int(time.monotonic() - self._started_at),
             },
         }
 
     def _spill_events(self, events: list[dict[str, Any]]) -> None:
-        """
-        Spill events to a file for a later replay pass.
-        
-        Args:
-            events: The events to spill.
-            
-        Returns:
-            None
-        """
         if not events:
             return
         path = resolve_project_path(QUEUE_FILE) or QUEUE_FILE
@@ -644,32 +511,23 @@ class QueueWorkerMixin:
             with self._lock:
                 ensure_parent_dir(path)
                 if os.path.exists(path) and os.path.getsize(path) > MAX_QUEUE_DISK_BYTES:
-                    # Retain the most recent events (FIFO eviction of the oldest ones)
                     evicted = self._trim_jsonl(path)
                     if evicted:
-                        self._bump_dropped(evicted)
+                        self._bump_dropped(evicted, reason='disk_eviction')
                         self._log_local(f'Telemetry queue overflow, dropped {evicted} spilled event(s)')
                 with open(path, 'a', encoding='utf-8') as handle:
                     for event in events:
                         handle.write(_write_spill_record(1, event) + '\n')
         except OSError as exc:
-            # The events are gone with this write; say so instead of losing them silently
             if hasattr(self, 'capture_spill_failure'):
                 self.capture_spill_failure(exc)
-            self._bump_dropped(len(events))
+            self._bump_dropped(len(events), reason='spill_error')
 
-    def _write_spill_records(self, records: list[tuple[int, dict[str, Any]]], seen_ids: Optional[set[str]] = None) -> None:
-        """
-        Replace the replay queue file with the given records.
-
-        Args:
-            records: Attempt counters and events still waiting for delivery.
-            seen_ids: Event ids read at the start of the pass. Lines outside this set were
-                appended while a batch was in flight and must not be dropped by the rewrite.
-
-        Returns:
-            None
-        """
+    def _write_spill_records(
+        self,
+        records: list[tuple[int, dict[str, Any]]],
+        seen_ids: Optional[set[str]] = None,
+    ) -> None:
         path = resolve_project_path(QUEUE_FILE) or QUEUE_FILE
         try:
             with self._lock:
@@ -684,7 +542,7 @@ class QueueWorkerMixin:
                             continue
                         if str(event.get('id') or '') not in seen_ids:
                             merged.append((_attempts, event))
-                tmp_path = f"{path}.tmp"
+                tmp_path = f'{path}.tmp'
                 with open(tmp_path, 'w', encoding='utf-8') as handle:
                     for attempts, event in merged:
                         handle.write(_write_spill_record(attempts, event) + '\n')
@@ -693,15 +551,6 @@ class QueueWorkerMixin:
             pass
 
     def _quarantine_records(self, records: list[tuple[int, dict[str, Any]]]) -> None:
-        """
-        Park batches the endpoint permanently rejects, out of the replay queue.
-
-        Args:
-            records: Attempt counters and events to keep for operator inspection.
-
-        Returns:
-            None
-        """
         if not records:
             return
         path = resolve_project_path(QUARANTINE_FILE) or QUARANTINE_FILE
@@ -712,21 +561,11 @@ class QueueWorkerMixin:
                     for attempts, event in records:
                         handle.write(_write_spill_record(attempts, event) + '\n')
                 self._trim_jsonl(path, max_lines=MAX_QUARANTINE_LINES)
-            self._bump_dropped(len(records))
+            self._bump_dropped(len(records), reason='quarantine')
         except OSError:
             pass
 
     def _trim_jsonl(self, path: str, max_lines: Optional[int] = None) -> int:
-        """
-        Trim a JSONL file to its most recent entries. The caller must hold self._lock.
-
-        Args:
-            path: File to trim.
-            max_lines: Keep at most this many trailing lines, or a share of them when omitted.
-
-        Returns:
-            int: How many lines were evicted.
-        """
         try:
             with open(path, 'r', encoding='utf-8', errors='replace') as handle:
                 lines = handle.readlines()
@@ -743,7 +582,7 @@ class QueueWorkerMixin:
         if evicted <= 0:
             return 0
         try:
-            tmp_path = f"{path}.tmp"
+            tmp_path = f'{path}.tmp'
             with open(tmp_path, 'w', encoding='utf-8') as handle:
                 handle.writelines(keep)
             os.replace(tmp_path, path)

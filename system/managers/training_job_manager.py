@@ -484,22 +484,66 @@ class TrainingJobManager:
                             self._history.append(dict(self._job))
                     self._append_log(f'Training complete: {weights_str or result.weights}')
                     self._emit({'event': 'job_complete', 'job': self.status().get('job')})
+                    try:
+                        from system.utils.telemetry import get_telemetry
+                        job_snap = self.status().get('job') or {}
+                        duration = max(0, int((job_snap.get('finished_at') or time.time()) - (job_snap.get('started_at') or time.time())))
+                        get_telemetry().track('training_finished', {
+                            'dataset': config_name,
+                            'provider': provider_id,
+                            'task': request.task,
+                            'epochs': request.epochs,
+                            'imgsz': request.img_size,
+                            'device': str(request.device),
+                            'duration_sec': duration,
+                            'status': 'completed',
+                        })
+                    except Exception:
+                        pass
                 except TrainingCancelledError:
                     self.logger.info(f'Training job {job_id} cancelled by user')
                     self._finish_job(job_id, 'cancelled')
                     self._append_log('Training cancelled by user')
                     self._emit({'event': 'job_cancelled', 'job': self.status().get('job')})
+                    try:
+                        from system.utils.telemetry import get_telemetry
+                        get_telemetry().track('training_cancelled', {
+                            'dataset': config_name,
+                            'provider': provider_id,
+                        })
+                    except Exception:
+                        pass
                 except Exception as exc:
                     if self._cancel.is_set():
                         self.logger.info(f'Training job {job_id} stopped after cancel request: {exc}')
                         self._finish_job(job_id, 'cancelled')
                         self._append_log('Training cancelled by user')
                         self._emit({'event': 'job_cancelled', 'job': self.status().get('job')})
+                        try:
+                            from system.utils.telemetry import get_telemetry
+                            get_telemetry().track('training_cancelled', {
+                                'dataset': config_name,
+                                'provider': provider_id,
+                            })
+                        except Exception:
+                            pass
                     else:
                         self.logger.error(f'Training job failed: {exc}')
-                        self.logger.log_exception()
                         self._finish_job(job_id, 'failed', str(exc))
                         self._append_log(f'Error: {exc}')
+                        try:
+                            from system.utils.telemetry import get_telemetry
+                            get_telemetry().track('training_failed', {
+                                'dataset': config_name,
+                                'provider': provider_id,
+                                'task': request.task,
+                                'epochs': request.epochs,
+                                'imgsz': request.img_size,
+                                'device': str(request.device),
+                                'error_type': type(exc).__name__,
+                            })
+                        except Exception:
+                            pass
                         self._emit({
                             'event': 'job_failed',
                             'error': str(exc),

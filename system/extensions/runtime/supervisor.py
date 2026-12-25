@@ -107,7 +107,7 @@ class ExtensionSupervisor:
                     group.append(runner_key)
             try:
                 runner.start()
-            except Exception:
+            except Exception as exc:
                 self._statuses[extension_id] = ExtensionStatus.FAILED
                 self._runners.pop(runner_key, None)
                 self._worker_owner.pop(runner_key, None)
@@ -117,6 +117,15 @@ class ExtensionSupervisor:
                     ]
                     if not self._worker_groups[extension_id]:
                         self._worker_groups.pop(extension_id, None)
+                try:
+                    from system.utils.telemetry import get_telemetry
+                    get_telemetry().track('extension_event', {
+                        'extension_id': extension_id,
+                        'action': 'start_failed',
+                        'error_type': type(exc).__name__,
+                    })
+                except Exception:
+                    pass
                 raise
 
     def stop(self, extension_id: str, timeout: float = 5.0) -> bool:
@@ -184,6 +193,15 @@ class ExtensionSupervisor:
                     self._statuses[extension_id] = ExtensionStatus.FAILED
                     message = event.get("error") or event.get("message") or "Extension failed"
                     self._last_errors[extension_id] = str(message)[:500]
+                    try:
+                        from system.utils.telemetry import get_telemetry
+                        get_telemetry().track('extension_event', {
+                            'extension_id': extension_id,
+                            'action': 'crashed',
+                            'error_type': str(event.get('error_type') or 'ExtensionError')[:80],
+                        })
+                    except Exception:
+                        pass
                 elif event.get("type") == "lifecycle" and event.get("status") == "running":
                     self._statuses[extension_id] = ExtensionStatus.RUNNING
                     self._last_errors.pop(extension_id, None)

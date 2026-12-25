@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import shutil
 import threading
+import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -387,6 +388,8 @@ class ModelExportManager:
         request: ExportRequest,
     ) -> None:
         """Worker thread executing YOLO export."""
+        started = time.monotonic()
+        fmt = request.export_format
         try:
             from system.utils.ultralytics_home import prepare_ultralytics
             prepare_ultralytics()
@@ -452,12 +455,31 @@ class ModelExportManager:
                 self.status = 'completed'
                 self.result_path = rel_result
                 self.logs.append(f"Model successfully exported: {rel_result}")
+            try:
+                from system.utils.telemetry import get_telemetry
+                get_telemetry().track('model_exported', {
+                    'format': fmt,
+                    'ok': True,
+                    'duration_sec': int(time.monotonic() - started),
+                })
+            except Exception:
+                pass
 
         except Exception as exc:
             with self.state_lock:
                 self.status = 'error'
                 self.error_message = str(exc)
                 self.logs.append(f"Export failed: {exc}")
+            try:
+                from system.utils.telemetry import get_telemetry
+                get_telemetry().track('model_exported', {
+                    'format': fmt,
+                    'ok': False,
+                    'duration_sec': int(time.monotonic() - started),
+                    'error_type': type(exc).__name__,
+                })
+            except Exception:
+                pass
 
     def _append_log(self, text: str) -> None:
         with self.state_lock:

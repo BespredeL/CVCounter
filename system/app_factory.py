@@ -508,7 +508,6 @@ def register_error_handlers(app: Flask, context: dict):
     def internal_server_error(error):
         """Handle 500 Internal Server Error."""
         logger.error(f"Internal Server Error: {request.url} - {str(error)}")
-        logger.log_exception()
         if _is_api_request():
             return jsonify({'success': False, 'error': {'code': 'internal_server_error', 'message': str(error)}}), 500
         return render_template('errors/500.html', error=error), 500

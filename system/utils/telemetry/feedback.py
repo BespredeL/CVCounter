@@ -4,29 +4,29 @@
 # Developed by: Aleksandr Kireev
 # Website: https://bespredel.name
 
-from .constants import *
+from __future__ import annotations
+
+import os
+import threading
+import uuid
+
+from system.utils.paths import resolve_project_path
+
+from .constants import DEFAULT_LOG_PATH, _utc_now_iso
 
 
 class FeedbackMixin:
-    """Immediate feedback reports sent to the telemetry endpoint."""
+    """Non-blocking user feedback reports delivered via a background thread."""
 
     def submit_feedback(
-            self,
-            comment: str,
-            email: str = '',
-            include_logs: bool = True,
+        self,
+        comment: str,
+        email: str = '',
+        include_logs: bool = True,
     ) -> tuple[bool, str]:
         """
-        Submit user feedback with optional logs and diagnostics.
-        Sends report immediately to the telemetry endpoint.
-        
-        Args:
-            comment: User feedback or bug description.
-            email: Optional user email for follow-up.
-            include_logs: Whether to attach recent server log lines.
-            
-        Returns:
-            tuple[bool, str]: Success flag and human-readable message.
+        Queue user feedback with optional logs and diagnostics without blocking
+        the Flask HTTP request thread.
         """
         clean_comment = str(comment or '').strip()
         if not clean_comment:
@@ -43,8 +43,10 @@ class FeedbackMixin:
             except Exception as e:
                 logs_content = f'Error reading logs: {e}'
 
+        with self._lock:
+            recent_count = len(self._recent_events)
+
         item = {
-            '_cmd': _CMD_EVENT,
             'id': str(uuid.uuid4()),
             'ts': _utc_now_iso(),
             'type': 'feedback',
@@ -55,7 +57,7 @@ class FeedbackMixin:
                 'logs': logs_content,
             },
             'props': {
-                'recent_events_count': len(self._recent_events),
+                'recent_events_count': recent_count,
             },
         }
 
@@ -63,13 +65,26 @@ class FeedbackMixin:
         with self._lock:
             self._recent_events.append(normalized)
 
-        # Build an immediate single-batch report for user feedback
-        report = self._build_batch([normalized], mode='feedback')
-        result = self._post_batch(report)
-        self._write_last_send(result, 'feedback', event_count=1)
-        if not result.ok:
-            # Spill if endpoint is offline so feedback is never lost
-            self._spill_events([normalized])
-            return True, 'Feedback recorded locally and will be delivered once connection is restored'
-        return True, 'Feedback submitted successfully'
+        thread = threading.Thread(
+            target=self._send_feedback_async,
+            args=(normalized,),
+            name='TelemetryFeedbackSend',
+            daemon=True,
+        )
+        thread.start()
+        return True, 'Feedback queued for delivery'
 
+    def _send_feedback_async(self, normalized: dict) -> None:
+        """Send feedback in the background; spill to disk queue if delivery fails."""
+        try:
+            report = self._build_batch([normalized], mode='feedback')
+            result = self._post_batch(report)
+            self._write_last_send(result, 'feedback', event_count=1)
+            if not result.ok:
+                self._spill_events([normalized])
+        except Exception as exc:
+            self._log_local(f'Telemetry feedback send failed: {exc}')
+            try:
+                self._spill_events([normalized])
+            except Exception:
+                pass

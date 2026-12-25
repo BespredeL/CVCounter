@@ -278,6 +278,10 @@
                             </div>
                             {% if telemetry_status %}
                                 <div class="d-inline-flex align-items-center gap-1 bg-body-tertiary border rounded-2 px-2 py-1">
+                                    <span class="text-body-secondary">Schema:</span>
+                                    <span class="fw-semibold">v{{ telemetry_status.schema_version | default(2) }}</span>
+                                </div>
+                                <div class="d-inline-flex align-items-center gap-1 bg-body-tertiary border rounded-2 px-2 py-1">
                                     <span class="text-body-secondary">{{ trans('Queue in memory') }}:</span>
                                     <span class="fw-semibold">{{ telemetry_status.pending_count }}</span>
                                 </div>
@@ -288,7 +292,8 @@
                                     </div>
                                 {% endif %}
                                 {% if telemetry_status.dropped_count > 0 %}
-                                    <div class="d-inline-flex align-items-center gap-1 bg-danger-subtle text-danger border border-danger-subtle rounded-2 px-2 py-1">
+                                    <div class="d-inline-flex align-items-center gap-1 bg-danger-subtle text-danger border border-danger-subtle rounded-2 px-2 py-1"
+                                         {% if telemetry_status.dropped_by_reason %}title="{% for k, v in telemetry_status.dropped_by_reason.items() %}{{ k }}: {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}"{% endif %}>
                                         <span>{{ trans('Dropped events') }}:</span>
                                         <span class="fw-semibold">{{ telemetry_status.dropped_count }}</span>
                                     </div>

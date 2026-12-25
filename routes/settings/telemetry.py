@@ -11,6 +11,14 @@ from system.auth import login_required
 from system.utils.app_context import get_app_context
 from system.utils.i18n import trans as translate
 from system.utils.telemetry import get_telemetry
+from system.utils.telemetry.schema import ALLOWED_CLIENT_EVENT_NAMES
+
+
+def _safe_int(value, default: int = 0) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
 
 
 @settings_bp.route('/settings/telemetry/send', methods=['POST'])
@@ -95,37 +103,48 @@ def system_doctor():
 @settings_bp.route('/api/telemetry/client-event', methods=['POST'])
 def telemetry_client_event():
     """
-    Ingest client-side errors and interaction events from browser frontend.
+    Ingest client-side errors and allowed events from browser frontend.
 
-    Returns:
-        Response: JSON status
+    Protected by enabled-check, per-IP rate limit, payload size limit, and event allowlist.
     """
     try:
+        telemetry = get_telemetry()
+        if not telemetry.enabled:
+            return jsonify({'ok': True, 'ignored': 'disabled'}), 200
+
+        client_ip = request.remote_addr or 'unknown'
+        if not telemetry.allow_client_request(client_ip):
+            return jsonify({'ok': False, 'error': 'rate_limited'}), 429
+
         # Enforce max body size to avoid flooding memory
         if request.content_length and request.content_length > 65536:
             return jsonify({'ok': False, 'error': 'payload_too_large'}), 413
 
-        data = request.get_json(silent=True) or {}
+        data = request.get_json(silent=True)
         if not isinstance(data, dict):
             return jsonify({'ok': False, 'error': 'invalid_payload'}), 400
 
-        event_type = data.get('type', 'usage')
-        telemetry = get_telemetry()
+        event_type = str(data.get('type') or 'usage').strip()
         if event_type == 'error':
-            error_data = data.get('error') or {}
-            props = data.get('props') or {}
+            error_data = data.get('error') if isinstance(data.get('error'), dict) else {}
+            props = data.get('props') if isinstance(data.get('props'), dict) else {}
             telemetry.capture_client_error(
                 message=str(error_data.get('message') or 'Client error'),
-                url=str(props.get('url') or ''),
-                line=int(props.get('line') or 0),
-                col=int(props.get('col') or 0),
+                url=str(props.get('page_path') or props.get('url') or ''),
+                line=_safe_int(props.get('line'), 0),
+                col=_safe_int(props.get('col'), 0),
                 stack=str(error_data.get('stack') or ''),
                 breadcrumbs=props.get('breadcrumbs'),
+                error_type=str(error_data.get('type') or 'JavaScriptError'),
             )
-        else:
-            name = str(data.get('name') or 'client_event')
-            props = data.get('props') or {}
-            telemetry.track(name, props)
+            return jsonify({'ok': True}), 200
+
+        name = str(data.get('name') or '').strip()
+        if name not in ALLOWED_CLIENT_EVENT_NAMES:
+            return jsonify({'ok': False, 'error': 'event_not_allowed'}), 400
+
+        props = data.get('props') if isinstance(data.get('props'), dict) else {}
+        telemetry.track(name, props)
         return jsonify({'ok': True}), 200
     except Exception:
-        return jsonify({'ok': False}), 200
+        return jsonify({'ok': False}), 500

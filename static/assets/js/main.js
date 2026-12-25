@@ -563,6 +563,7 @@ const Diagnostics = {
     },
 
     track(eventName, props = {}) {
+        if (!this.isEnabled()) return;
         this.addBreadcrumb("event", eventName, props);
         this.send({
             type: "usage",
@@ -571,7 +572,12 @@ const Diagnostics = {
         });
     },
 
+    isEnabled() {
+        return window.TELEMETRY_ENABLED !== false;
+    },
+
     captureError(err, context = {}) {
+        if (!this.isEnabled()) return;
         const message = String(err?.message || err || "Unknown client error").slice(0, 500);
         const stack = String(err?.stack || "").slice(0, 4000);
         const dedupKey = `${message}:${context.filename || ""}:${context.lineno || ""}`;
@@ -592,11 +598,10 @@ const Diagnostics = {
                 stack: stack,
             },
             props: {
-                url: window.location.pathname + window.location.search,
+                page_path: window.location.pathname,
                 line: context.lineno || 0,
                 col: context.colno || 0,
                 breadcrumbs: this.breadcrumbs,
-                ...context,
             },
         });
     },
