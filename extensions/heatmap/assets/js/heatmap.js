@@ -1,3 +1,12 @@
+/**
+ * CVCounter Heatmap extension.
+ * Handles heatmap visualization, live preview, snapshot management,
+ * and download.
+ *
+ * Developed by: Aleksandr Kireev
+ * Website: https://bespredel.name
+ */
+
 (function () {
     "use strict";
 

@@ -22,6 +22,15 @@ bp = Blueprint("barcode_qr", __name__)
 
 
 def _query_scans(session, *, camera_id: str = "", search: str = "", only_unlinked: bool = False):
+    """
+    Query barcode/QR scans from the database.
+
+    Args:
+        session: Database session.
+        camera_id: Camera ID.
+        search: Search query.
+        only_unlinked: Only unlinked scans.
+    """
     query = session.query(BarcodeScan)
     if camera_id:
         query = query.filter(BarcodeScan.camera_id == camera_id)
@@ -35,7 +44,12 @@ def _query_scans(session, *, camera_id: str = "", search: str = "", only_unlinke
 @bp.route("/status", methods=["GET"])
 @login_required
 def status():
-    """Return runtime status, decoder engine, frame broker metrics and scan counts."""
+    """
+    Return runtime status, decoder engine, frame broker metrics and scan counts.
+
+    Returns:
+        Runtime status, decoder engine, frame broker metrics and scan counts.
+    """
     context = get_app_context()
     manager = context.get("extension_manager") if context else None
     config = context.get("config").read_config() if context and context.get("config") else {}
@@ -84,7 +98,12 @@ def status():
 @bp.route("/scans", methods=["GET"])
 @login_required
 def list_scans():
-    """Return recent barcode/QR scans as JSON."""
+    """
+    Return recent barcode/QR scans as JSON.
+
+    Returns:
+        Recent barcode/QR scans as JSON.
+    """
     context = get_app_context()
     db_manager = context.get("db_manager") if context else None
     if db_manager is None:
@@ -142,7 +161,12 @@ def list_scans():
 @bp.route("/export.csv", methods=["GET"])
 @login_required
 def export_csv():
-    """Export matching barcode/QR scans as UTF-8 CSV."""
+    """
+    Export matching barcode/QR scans as UTF-8 CSV.
+
+    Returns:
+        Export matching barcode/QR scans as UTF-8 CSV.
+    """
     context = get_app_context()
     db_manager = context.get("db_manager") if context else None
     if db_manager is None:
@@ -185,7 +209,12 @@ def export_csv():
 @bp.route("/", methods=["GET"])
 @login_required
 def journal_page():
-    """Render the searchable barcode/QR scan journal page."""
+    """
+    Render the searchable barcode/QR scan journal page.
+
+    Returns:
+        Render the searchable barcode/QR scan journal page.
+    """
     context = get_app_context()
     db_manager = context.get("db_manager") if context else None
     camera_id = str(request.args.get("camera_id") or "").strip()

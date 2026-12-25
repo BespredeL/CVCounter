@@ -31,6 +31,12 @@ class HeatmapExtension:
     """Accumulate per-camera motion activity heatmaps from FrameBroker frames."""
 
     def __init__(self, *, clock: Callable[[], float] = time.monotonic) -> None:
+        """
+        Initialize the heatmap extension.
+
+        Args:
+            clock: Clock function.
+        """
         self.context: ExtensionContext | None = None
         self._clock = clock
         self._states: dict[str, CameraHeatmapState] = {}
@@ -42,7 +48,12 @@ class HeatmapExtension:
         self._emit_interval = 3.0
 
     def initialize(self, context: ExtensionContext) -> None:
-        """Configure the extension worker from startup context."""
+        """
+        Configure the extension worker from startup context.
+
+        Args:
+            context: Startup context.
+        """
         self.context = context
         self._apply_settings(context.config, context.camera_settings)
         self._states.clear()
@@ -53,6 +64,16 @@ class HeatmapExtension:
         global_config: Mapping[str, Any] | None,
         camera_settings: Mapping[str, Any] | None,
     ) -> None:
+        """
+        Apply settings to the extension.
+
+        Args:
+            global_config: Global configuration.
+            camera_settings: Camera settings.
+
+        Returns:
+            None
+        """
         self._global_cfg = dict(global_config or {})
         self._persist_interval = max(5.0, min(300.0, float(self._global_cfg.get("persist_interval_sec", 15))))
         self._snapshot_interval = max(0.0, float(self._global_cfg.get("snapshot_interval_sec", 0)))
@@ -75,9 +96,28 @@ class HeatmapExtension:
             )
 
     def _camera_effective_cfg(self, camera_id: str) -> dict[str, Any]:
+        """
+        Get the effective configuration for a camera.
+
+        Args:
+            camera_id: Camera ID.
+
+        Returns:
+            Effective configuration for a camera.
+        """
         cam = self._camera_cfg.get(camera_id, {})
 
         def _pick(key: str, default: Any) -> Any:
+            """
+            Return camera override value or fall back to global/default config.
+
+            Args:
+                key: Configuration key name.
+                default: Fallback value when neither camera nor global config sets it.
+
+            Returns:
+                Resolved configuration value.
+            """
             val = cam.get(key)
             if val is None or val == "":
                 return self._global_cfg.get(key, default)
@@ -94,6 +134,15 @@ class HeatmapExtension:
         }
 
     def _get_or_create_state(self, camera_id: str) -> CameraHeatmapState:
+        """
+        Get or create the state for a camera.
+
+        Args:
+            camera_id: Camera ID.
+
+        Returns:
+            State for a camera.
+        """
         state = self._states.get(camera_id)
         if state is not None:
             return state
@@ -115,6 +164,16 @@ class HeatmapExtension:
         return state
 
     def _check_reset_marker(self, camera_id: str, emit: Callable[[dict[str, Any]], None]) -> None:
+        """
+        Check for a reset marker and reset the state if found.
+
+        Args:
+            camera_id: Camera ID.
+            emit: Event emitter.
+
+        Returns:
+            None
+        """
         if self.context is None:
             return
         marker = live_paths(self.context.data_dir, camera_id)["reset_marker"]
@@ -130,6 +189,15 @@ class HeatmapExtension:
             emit({"type": "reset", "camera_id": camera_id})
 
     def _handle_host_events(self, emit: Callable[[dict[str, Any]], None]) -> None:
+        """
+        Handle host events.
+
+        Args:
+            emit: Event emitter.
+
+        Returns:
+            None
+        """
         if self.context is None or self.context.host is None:
             return
         try:
@@ -155,7 +223,16 @@ class HeatmapExtension:
                         emit({"type": "reset", "camera_id": cam_id})
 
     def run(self, stop_event: Any, emit: Callable[[dict[str, Any]], None]) -> None:
-        """Main worker loop consuming frames and maintaining live heatmaps."""
+        """
+        Main worker loop consuming frames and maintaining live heatmaps.
+
+        Args:
+            stop_event: Stop event.
+            emit: Event emitter.
+
+        Returns:
+            None
+        """
         if self.context is None:
             return
 
@@ -202,6 +279,16 @@ class HeatmapExtension:
         self._flush_all()
 
     def _process_packet(self, packet: FramePacket | Any, emit: Callable[[dict[str, Any]], None]) -> None:
+        """
+        Process a frame packet and emit events.
+
+        Args:
+            packet: Frame packet.
+            emit: Event emitter.
+
+        Returns:
+            None
+        """
         if self.context is None:
             return
         camera_id = str(packet.camera_id)
@@ -257,6 +344,15 @@ class HeatmapExtension:
                 pass
 
     def _flush_due_states(self, emit: Callable[[dict[str, Any]], None]) -> None:
+        """
+        Flush due states.
+
+        Args:
+            emit: Event emitter.
+
+        Returns:
+            None
+        """
         if self.context is None:
             return
         now = self._clock()
@@ -274,6 +370,12 @@ class HeatmapExtension:
                     })
 
     def _flush_all(self) -> None:
+        """
+        Flush all states.
+
+        Returns:
+            None
+        """
         if self.context is None:
             return
         for state in list(self._states.values()):
@@ -283,7 +385,19 @@ class HeatmapExtension:
                 pass
 
     def stop(self) -> None:
+        """
+        Stop the extension.
+
+        Returns:
+            None
+        """
         self._flush_all()
 
     def shutdown(self) -> None:
+        """
+        Shutdown the extension.
+
+        Returns:
+            None
+        """
         self._flush_all()

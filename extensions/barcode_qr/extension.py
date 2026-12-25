@@ -41,7 +41,15 @@ _EXTERNAL_SOURCE_PREFIX = "__stream__:"
 
 
 def _parse_formats(raw: Any) -> list[str] | None:
-    """Parse comma-separated or list format configuration."""
+    """
+    Parse comma-separated or list format configuration.
+
+    Args:
+        raw: Raw format configuration.
+
+    Returns:
+        List of human-readable barcode formats to decode (e.g. "QRCode", "EAN13", "Code128", "DataMatrix").
+    """
     if raw is None:
         return None
     if isinstance(raw, (list, tuple)):
@@ -58,6 +66,13 @@ class BarcodeQRExtension:
     """Scan barcodes and QR codes from frames supplied by CVCounter's FrameBroker."""
 
     def __init__(self, backend: Any = None, *, clock: Callable[[], float] = time.monotonic) -> None:
+        """
+        Initialize the barcode and QR code scanner extension.
+
+        Args:
+            backend: Decoder backend instance.
+            clock: Clock function.
+        """
         self.context: ExtensionContext | None = None
         self.backend = backend
         self._clock = clock
@@ -83,7 +98,15 @@ class BarcodeQRExtension:
         self._external_threads: list[threading.Thread] = []
 
     def initialize(self, context: ExtensionContext) -> None:
-        """Configure the extension from the startup context."""
+        """
+        Configure the extension from the startup context.
+
+        Args:
+            context: Startup context.
+
+        Returns:
+            None
+        """
         self.context = context
         settings = dict(context.config)
         self._cooldown = max(0.0, float(settings.get("duplicate_cooldown", 3.0)))
@@ -149,6 +172,15 @@ class BarcodeQRExtension:
             self.backend = BarcodeQRBackend(formats=_parse_formats(settings.get("formats")))
 
     def _camera_process_fps(self, source_camera_id: str) -> float:
+        """
+        Get the process FPS for a camera.
+
+        Args:
+            source_camera_id: Source camera ID.
+
+        Returns:
+            Process FPS.
+        """
         if self.context is None:
             return self._process_fps
         settings = self._source_settings.get(source_camera_id)
@@ -162,6 +194,15 @@ class BarcodeQRExtension:
         return self._process_fps
 
     def _camera_cooldown(self, camera_id: str) -> float:
+        """
+        Get the cooldown for a camera.
+
+        Args:
+            camera_id: Camera ID.
+
+        Returns:
+            Cooldown.
+        """
         if self.context is None:
             return self._cooldown
         settings = self.context.camera_settings.get(camera_id, {})
@@ -173,6 +214,15 @@ class BarcodeQRExtension:
         return self._cooldown
 
     def _camera_unique_only(self, camera_id: str) -> bool:
+        """
+        Check if the camera should only scan unique codes.
+
+        Args:
+            camera_id: Camera ID.
+
+        Returns:
+            True if the camera should only scan unique codes, False otherwise.
+        """
         if self.context is None:
             return False
         settings = self.context.camera_settings.get(camera_id, {})
@@ -181,6 +231,15 @@ class BarcodeQRExtension:
         return bool(self.context.config.get("unique_only", False))
 
     def _compiled_pattern(self, pattern: str) -> re.Pattern[str] | None:
+        """
+        Compile a regex pattern for code validation.
+
+        Args:
+            pattern: Regex pattern to compile.
+
+        Returns:
+            Compiled regex pattern.
+        """
         pattern = str(pattern or "").strip()
         if not pattern:
             return None
@@ -193,7 +252,12 @@ class BarcodeQRExtension:
         return self._pattern_cache[pattern]
 
     def _handle_host_events(self) -> None:
-        """Reset per-batch uniqueness cache when a counter is saved or reset."""
+        """
+        Reset per-batch uniqueness cache when a counter is saved or reset.
+
+        Returns:
+            None
+        """
         if self.context is None or self.context.host is None:
             return
         try:
@@ -217,6 +281,17 @@ class BarcodeQRExtension:
             rr_order: deque[str],
             last_external_sequence: dict[str, int],
     ) -> None:
+        """
+        Drain pending frame packets from the FrameBroker.
+
+        Args:
+            pending: Pending frame packets.
+            rr_order: Round-robin order of cameras.
+            last_external_sequence: Last external sequence number for each source camera.
+
+        Returns:
+            None
+        """
         if self.context is not None and self.context.frames is not None:
             while True:
                 try:
@@ -254,6 +329,16 @@ class BarcodeQRExtension:
                     rr_order.append(source_key)
 
     def _release_stale_shm_packets(self, pending: dict[str, FramePacket], now: float) -> None:
+        """
+        Release stale shared memory frame packets.
+
+        Args:
+            pending: Pending frame packets.
+            now: Current time.
+
+        Returns:
+            None
+        """
         for cam_id, packet in list(pending.items()):
             if not isinstance(packet.frame, SharedFrameRef):
                 continue
@@ -273,6 +358,17 @@ class BarcodeQRExtension:
             rr_order: deque[str],
             now: float,
     ) -> tuple[FramePacket | None, float]:
+        """
+        Select the next frame packet to process.
+
+        Args:
+            pending: Pending frame packets.
+            rr_order: Round-robin order of cameras.
+            now: Current time.
+
+        Returns:
+            Next frame packet to process and the wait time.
+        """
         if not pending:
             return None, 0.05 if self._external_streams else 0.25
 
@@ -315,7 +411,16 @@ class BarcodeQRExtension:
         return None, nearest_wait
 
     def run(self, stop_event: Any, emit: Callable[[dict[str, Any]], None]) -> None:
-        """Main loop with fair weighted overdue round-robin scheduling."""
+        """
+        Main loop with fair weighted overdue round-robin scheduling.
+
+        Args:
+            stop_event: Stop event.
+            emit: Event emitter.
+
+        Returns:
+            None
+        """
         if self.context is None:
             raise RuntimeError("Extension must be initialized before run()")
         if self.context.frames is None:
@@ -378,6 +483,15 @@ class BarcodeQRExtension:
             self._stop_external_streams()
 
     def _start_external_streams(self, emit: Callable[[dict[str, Any]], None]) -> None:
+        """
+        Start external streams.
+
+        Args:
+            emit: Event emitter.
+
+        Returns:
+            None
+        """
         if not self._external_streams:
             return
         self._external_stop = threading.Event()
@@ -393,6 +507,12 @@ class BarcodeQRExtension:
             self._external_threads.append(thread)
 
     def _stop_external_streams(self) -> None:
+        """
+        Stop external streams.
+
+        Returns:
+            None
+        """
         self._external_stop.set()
         for thread in list(self._external_threads):
             if thread.is_alive():
@@ -406,6 +526,18 @@ class BarcodeQRExtension:
             stop_event: threading.Event,
             emit: Callable[[dict[str, Any]], None],
     ) -> None:
+        """
+        External stream loop.
+
+        Args:
+            source_key: Source key.
+            source: Source.
+            stop_event: Stop event.
+            emit: Event emitter.
+
+        Returns:
+            None
+        """
         try:
             import cv2
         except Exception as exc:
@@ -462,7 +594,16 @@ class BarcodeQRExtension:
                 stop_event.wait(2.0)
 
     def process_packet(self, packet: FramePacket, emit: Callable[[dict[str, Any]], None]) -> int:
-        """Process one frame packet and emit ``barcode_scanned`` events."""
+        """
+        Process one frame packet and emit ``barcode_scanned`` events.
+
+        Args:
+            packet: Frame packet.
+            emit: Event emitter.
+
+        Returns:
+            Number of events emitted.
+        """
         if self.context is None or self.backend is None:
             raise RuntimeError("Barcode/QR backend is not initialized")
 
@@ -607,9 +748,21 @@ class BarcodeQRExtension:
             close_frame()
 
     def stop(self) -> None:
+        """
+        Stop the extension.
+
+        Returns:
+            None
+        """
         self._external_stop.set()
 
     def shutdown(self) -> None:
+        """
+        Shutdown the extension.
+
+        Returns:
+            None
+        """
         self._stop_external_streams()
         close = getattr(self.backend, "close", None)
         if callable(close):

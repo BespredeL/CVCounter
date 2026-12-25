@@ -1,9 +1,12 @@
 /**
- * CVCounter Barcode & QR Scanner extension script.
- * - On settings pages: adds clickable multi-select chips for Barcode formats
- *   while keeping manual comma-separated entry.
- * - On counter pages: displays recent scans and updates live via Socket.IO.
+ * CVCounter Barcode and QR code scanner extension.
+ * Handles barcode and QR code scanning, live preview, recent scans management,
+ * and batch synchronization.
+ *
+ * Developed by: Aleksandr Kireev
+ * Website: https://bespredel.name
  */
+
 (() => {
     "use strict";
 

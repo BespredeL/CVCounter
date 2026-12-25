@@ -32,6 +32,12 @@ bp = Blueprint("heatmap", __name__)
 
 
 def _get_manager_and_cfg():
+    """
+    Retrieve app context, extension manager, config dict, and database manager.
+
+    Returns:
+        Tuple of ``(context, manager, config, db_manager)``.
+    """
     context = get_app_context() or {}
     manager = context.get("extension_manager")
     config = context.get("config").read_config() if context.get("config") else {}
@@ -40,6 +46,16 @@ def _get_manager_and_cfg():
 
 
 def _enabled_cameras(manager, config) -> list[str]:
+    """
+    Return sorted camera IDs where the heatmap extension is enabled.
+
+    Args:
+        manager: Extension manager instance.
+        config: Application configuration mapping.
+
+    Returns:
+        Sorted list of enabled camera IDs.
+    """
     if manager is None:
         return []
     try:
@@ -52,6 +68,17 @@ def _enabled_cameras(manager, config) -> list[str]:
 
 
 def _effective_camera_cfg(manager, config, camera_id: str) -> dict:
+    """
+    Merge global heatmap settings with per-camera overrides.
+
+    Args:
+        manager: Extension manager instance.
+        config: Application configuration mapping.
+        camera_id: Camera identifier.
+
+    Returns:
+        Merged settings dictionary for the camera.
+    """
     if manager is None:
         return {}
     try:
@@ -68,6 +95,17 @@ def _effective_camera_cfg(manager, config, camera_id: str) -> dict:
 
 
 def _all_known_locations(manager, config, db_manager) -> list[str]:
+    """
+    Collect all known camera locations from settings, config, and snapshots DB.
+
+    Args:
+        manager: Extension manager instance.
+        config: Application configuration mapping.
+        db_manager: Database manager instance.
+
+    Returns:
+        Sorted list of unique camera location identifiers.
+    """
     locations = set(_enabled_cameras(manager, config))
     if isinstance(config, dict):
         for loc in (config.get("cameras") or {}).keys():
@@ -174,7 +212,15 @@ def status():
 @bp.route("/meta/<path:camera_id>", methods=["GET"])
 @login_required
 def camera_meta(camera_id: str):
-    """Return current live heatmap metadata for a camera."""
+    """
+    Return current live heatmap metadata for a camera.
+
+    Args:
+        camera_id: Camera identifier.
+
+    Returns:
+        Flask JSON response with live metadata.
+    """
     _, manager, config, _ = _get_manager_and_cfg()
     data_dir = get_data_dir(manager)
     meta = load_live_meta(data_dir, camera_id)
@@ -189,7 +235,15 @@ def camera_meta(camera_id: str):
 @bp.route("/image/<path:camera_id>.png", methods=["GET"])
 @login_required
 def live_image(camera_id: str):
-    """Render and serve the live heatmap PNG for a camera."""
+    """
+    Render and serve the live heatmap PNG for a camera.
+
+    Args:
+        camera_id: Camera identifier.
+
+    Returns:
+        Flask PNG image response.
+    """
     _, manager, config, _ = _get_manager_and_cfg()
     data_dir = get_data_dir(manager)
     cam_cfg = _effective_camera_cfg(manager, config, camera_id)
@@ -230,7 +284,15 @@ def live_image(camera_id: str):
 @bp.route("/bg/<path:camera_id>.jpg", methods=["GET"])
 @login_required
 def live_bg(camera_id: str):
-    """Serve the latest saved reference JPEG frame for a camera."""
+    """
+    Serve the latest saved reference JPEG frame for a camera.
+
+    Args:
+        camera_id: Camera identifier.
+
+    Returns:
+        Flask JPEG image response.
+    """
     _, manager, _, _ = _get_manager_and_cfg()
     bg_path = live_paths(get_data_dir(manager), camera_id)["bg"]
     if not bg_path.is_file():
@@ -241,7 +303,15 @@ def live_bg(camera_id: str):
 @bp.route("/reset/<path:camera_id>", methods=["POST"])
 @login_required
 def reset_camera(camera_id: str):
-    """Clear the live heatmap accumulator for a camera and signal the worker."""
+    """
+    Clear the live heatmap accumulator for a camera and signal the worker.
+
+    Args:
+        camera_id: Camera identifier.
+
+    Returns:
+        Flask JSON response confirming reset.
+    """
     _, manager, _, _ = _get_manager_and_cfg()
     clear_live_files(get_data_dir(manager), camera_id, write_reset_marker=True)
     if manager is not None:
@@ -259,7 +329,15 @@ def reset_camera(camera_id: str):
 @bp.route("/snapshot/<path:camera_id>", methods=["POST"])
 @login_required
 def create_snapshot(camera_id: str):
-    """Save the current live heatmap as a persistent snapshot in the database."""
+    """
+    Save the current live heatmap as a persistent snapshot in the database.
+
+    Args:
+        camera_id: Camera identifier.
+
+    Returns:
+        Flask JSON response with saved snapshot metadata.
+    """
     _, manager, _, db_manager = _get_manager_and_cfg()
     if manager is None or db_manager is None:
         return jsonify({"success": False, "error": "Service unavailable"}), 503
@@ -320,7 +398,15 @@ def list_snapshots():
 @bp.route("/snapshots/<int:snapshot_id>/image.png", methods=["GET"])
 @login_required
 def snapshot_image(snapshot_id: int):
-    """Serve a saved snapshot PNG image."""
+    """
+    Serve a saved snapshot PNG image.
+
+    Args:
+        snapshot_id: Database ID of the heatmap snapshot.
+
+    Returns:
+        Flask PNG image response.
+    """
     _, manager, _, db_manager = _get_manager_and_cfg()
     if db_manager is None:
         abort(503)
@@ -348,7 +434,15 @@ def snapshot_image(snapshot_id: int):
 @bp.route("/snapshots/<int:snapshot_id>", methods=["DELETE"])
 @login_required
 def delete_snapshot(snapshot_id: int):
-    """Delete a saved snapshot row and its image files from disk."""
+    """
+    Delete a saved snapshot row and its image files from disk.
+
+    Args:
+        snapshot_id: Database ID of the heatmap snapshot.
+
+    Returns:
+        Flask JSON response confirming deletion.
+    """
     _, manager, _, db_manager = _get_manager_and_cfg()
     if db_manager is None:
         return jsonify({"success": False, "error": "Database unavailable"}), 503

@@ -29,6 +29,15 @@ from system.utils.logger import Logger
 
 
 def _parse_iso(value: Any) -> datetime | None:
+    """
+    Parse ISO date string.
+
+    Args:
+        value: Value.
+
+    Returns:
+        ISO date string.
+    """
     if not value:
         return None
     try:
@@ -38,7 +47,15 @@ def _parse_iso(value: Any) -> datetime | None:
 
 
 def get_data_dir(manager: Any) -> Path:
-    """Resolve the heatmap extension data directory."""
+    """
+    Resolve the heatmap extension data directory.
+
+    Args:
+        manager: Manager.
+
+    Returns:
+        Heatmap extension data directory.
+    """
     if manager is not None and hasattr(manager, "data_dir"):
         try:
             return Path(manager.data_dir("heatmap"))
@@ -58,7 +75,21 @@ def save_snapshot_to_db(
     alpha: float | None = None,
     blur_sigma: float | None = None,
 ) -> dict[str, Any] | None:
-    """Render and persist the current live heatmap for a camera into DB and disk."""
+    """
+    Render and persist the current live heatmap for a camera into DB and disk.
+
+    Args:
+        manager: Manager.
+        camera_id: Camera ID.
+        trigger: Trigger.
+        counter_id: Counter ID.
+        colormap: Colormap.
+        alpha: Alpha.
+        blur_sigma: Blur sigma.
+
+    Returns:
+        Dictionary containing the snapshot information.
+    """
     db_manager = getattr(manager, "db_manager", None)
     if db_manager is None:
         return None
@@ -164,6 +195,18 @@ def save_snapshot_to_db(
 
 
 def _camera_setting(manager: Any, camera_id: str, key: str, default: Any) -> Any:
+    """
+    Get a camera setting.
+
+    Args:
+        manager: Manager.
+        camera_id: Camera ID.
+        key: Key.
+        default: Default value.
+
+    Returns:
+        Camera setting.
+    """
     try:
         raw_cfg = manager.config.read_config() if hasattr(manager, "config") and manager.config else {}
         g_cfg, c_cfg = manager.settings_registry.runtime_settings("heatmap", raw_cfg)
@@ -176,7 +219,16 @@ def _camera_setting(manager: Any, camera_id: str, key: str, default: Any) -> Any
 
 
 def _handle_counter_saved(event: dict[str, Any], manager: Any) -> None:
-    """Save a heatmap snapshot linked to the newly saved report and optionally reset."""
+    """
+    Save a heatmap snapshot linked to the newly saved report and optionally reset.
+
+    Args:
+        event: Event.
+        manager: Manager.
+
+    Returns:
+        None
+    """
     db_manager = getattr(manager, "db_manager", None)
     if db_manager is None:
         return
@@ -218,7 +270,16 @@ def _handle_counter_saved(event: dict[str, Any], manager: Any) -> None:
 
 
 def _handle_snapshot_requested(event: dict[str, Any], manager: Any) -> None:
-    """Persist a periodic snapshot requested by the heatmap worker."""
+    """
+    Persist a periodic snapshot requested by the heatmap worker.
+
+    Args:
+        event: Event.
+        manager: Manager.
+
+    Returns:
+        None
+    """
     payload = event.get("payload")
     if not isinstance(payload, dict):
         return
@@ -230,7 +291,15 @@ def _handle_snapshot_requested(event: dict[str, Any], manager: Any) -> None:
 
 
 def register_event_handlers(manager: Any = None) -> dict[str, Any]:
-    """Return EventBus patterns mapped to main-process handlers."""
+    """
+    Return EventBus patterns mapped to main-process handlers.
+
+    Args:
+        manager: Manager.
+
+    Returns:
+        EventBus patterns mapped to main-process handlers.
+    """
     return {
         "counter.saved": _handle_counter_saved,
         "extension.heatmap.snapshot_requested": _handle_snapshot_requested,

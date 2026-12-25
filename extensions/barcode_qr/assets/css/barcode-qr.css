@@ -1,3 +1,10 @@
+/**
+ * CVCounter Barcode and QR code scanner extension styles.
+ *
+ * Developed by: Aleksandr Kireev
+ * Website: https://bespredel.name
+ */
+
 .barcode-qr-widget__counter {
     display: inline-flex;
     align-items: center;

@@ -1,3 +1,10 @@
+/**
+ * CVCounter Heatmap extension styles.
+ *
+ * Developed by: Aleksandr Kireev
+ * Website: https://bespredel.name
+ */
+
 .heatmap-widget__preview {
     background: #121212;
     aspect-ratio: 16 / 9;

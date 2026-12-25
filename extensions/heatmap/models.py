@@ -49,5 +49,13 @@ class HeatmapSnapshot(Base):
 
 
 def register_models(base: Any = None) -> list[Any]:
-    """Return extension-owned SQLAlchemy models for table creation."""
+    """
+    Return extension-owned SQLAlchemy models for table creation.
+
+    Args:
+        base: Base model.
+
+    Returns:
+        List of extension-owned SQLAlchemy models for table creation.
+    """
     return [HeatmapSnapshot]

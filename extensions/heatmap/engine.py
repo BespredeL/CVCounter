@@ -41,7 +41,15 @@ _SAFE_RE = re.compile(r"[^a-zA-Z0-9_-]+")
 
 
 def safe_camera_key(camera_id: str) -> str:
-    """Return a filesystem-safe deterministic key for a camera identifier."""
+    """
+    Return a filesystem-safe deterministic key for a camera identifier.
+
+    Args:
+        camera_id: Camera ID.
+
+    Returns:
+        Filesystem-safe deterministic key for a camera identifier.
+    """
     raw = str(camera_id or "default").strip() or "default"
     slug = _SAFE_RE.sub("_", raw).strip("_")[:48] or "cam"
     digest = hashlib.sha1(raw.encode("utf-8")).hexdigest()[:10]
@@ -49,7 +57,16 @@ def safe_camera_key(camera_id: str) -> str:
 
 
 def normalize_colormap(name: Any, default: str = "inferno") -> str:
-    """Return a validated colormap name."""
+    """
+    Return a validated colormap name.
+
+    Args:
+        name: Name.
+        default: Default colormap name.
+
+    Returns:
+        Validated colormap name.
+    """
     candidate = str(name or "").strip().lower()
     if candidate in COLORMAPS:
         return candidate
@@ -57,7 +74,16 @@ def normalize_colormap(name: Any, default: str = "inferno") -> str:
 
 
 def live_paths(data_dir: str | Path, camera_id: str) -> dict[str, Path]:
-    """Return live accumulator file paths for a camera."""
+    """
+    Return live accumulator file paths for a camera.
+
+    Args:
+        data_dir: Data directory.
+        camera_id: Camera ID.
+
+    Returns:
+        Live accumulator file paths for a camera.
+    """
     base = Path(data_dir) / "live"
     key = safe_camera_key(camera_id)
     return {
@@ -70,11 +96,29 @@ def live_paths(data_dir: str | Path, camera_id: str) -> dict[str, Path]:
 
 
 def snapshots_dir(data_dir: str | Path) -> Path:
-    """Return the snapshots directory path."""
+    """
+    Return the snapshots directory path.
+
+    Args:
+        data_dir: Data directory.
+
+    Returns:
+        Snapshots directory path.
+    """
     return Path(data_dir) / "snapshots"
 
 
 def _atomic_write_bytes(path: Path, data: bytes) -> None:
+    """
+    Atomic write bytes to a file.
+
+    Args:
+        path: File path.
+        data: Bytes.
+
+    Returns:
+        None
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_bytes(data)
@@ -82,6 +126,16 @@ def _atomic_write_bytes(path: Path, data: bytes) -> None:
 
 
 def _atomic_save_npy(path: Path, array: np.ndarray) -> None:
+    """
+    Atomic save NumPy array to a file.
+
+    Args:
+        path: File path.
+        array: NumPy array.
+
+    Returns:
+        None
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp.npy")
     np.save(str(tmp), array.astype(np.float32, copy=False))
@@ -89,7 +143,17 @@ def _atomic_save_npy(path: Path, array: np.ndarray) -> None:
 
 
 def build_zone_mask(zone_cfg: Any, width: int, height: int) -> np.ndarray | None:
-    """Build a uint8 binary mask (0/1) for a normalized polygon zone, or None."""
+    """
+    Build a uint8 binary mask (0/1) for a normalized polygon zone, or None.
+
+    Args:
+        zone_cfg: Zone configuration.
+        width: Width.
+        height: Height.
+
+    Returns:
+        Uint8 binary mask (0/1) for a normalized polygon zone, or None.
+    """
     if not zone_cfg:
         return None
     try:
@@ -120,6 +184,20 @@ class CameraHeatmapState:
         decay_per_minute: float = 0.0,
         zone: Any = None,
     ) -> None:
+        """
+        Initialize the CameraHeatmapState.
+
+        Args:
+            camera_id: Camera ID.
+            width: Heatmap grid width in pixels.
+            height: Heatmap grid height in pixels.
+            motion_threshold: Sensitivity threshold for motion detection.
+            decay_per_minute: Exponential decay factor applied per minute.
+            zone: Optional normalized polygon zone restricting accumulation.
+
+        Returns:
+            None
+        """
         self.camera_id = camera_id
         self.width = max(40, min(640, int(width)))
         self.height = max(30, min(360, int(height)))
@@ -157,7 +235,19 @@ class CameraHeatmapState:
         decay_per_minute: float | None = None,
         zone: Any = None,
     ) -> None:
-        """Update runtime parameters without losing accumulated grid unless resized."""
+        """
+        Update runtime parameters without losing accumulated grid unless resized.
+
+        Args:
+            width: Width.
+            height: Height.
+            motion_threshold: Motion threshold.
+            decay_per_minute: Decay per minute.
+            zone: Zone.
+
+        Returns:
+            None
+        """
         if width is not None and height is not None:
             new_w = max(40, min(640, int(width)))
             new_h = max(30, min(360, int(height)))
@@ -181,7 +271,12 @@ class CameraHeatmapState:
             self._mask = build_zone_mask(zone, self.width, self.height)
 
     def reset(self) -> None:
-        """Clear accumulated heatmap values and statistics."""
+        """
+        Clear accumulated heatmap values and statistics.
+
+        Returns:
+            None
+        """
         self.grid.fill(0.0)
         self._bg_subtractor = cv2.createBackgroundSubtractorMOG2(
             history=300,
@@ -198,7 +293,15 @@ class CameraHeatmapState:
         self._dirty = True
 
     def load_from_disk(self, data_dir: str | Path) -> bool:
-        """Restore previously persisted grid and metadata if compatible."""
+        """
+        Restore previously persisted grid and metadata if compatible.
+
+        Args:
+            data_dir: Data directory.
+
+        Returns:
+            True if successfully restored, False otherwise.
+        """
         paths = live_paths(data_dir, self.camera_id)
         if not paths["grid"].is_file():
             return False
@@ -225,7 +328,16 @@ class CameraHeatmapState:
             return False
 
     def process_frame(self, frame: np.ndarray, *, now_mono: float | None = None) -> dict[str, Any]:
-        """Update the accumulator with a single BGR video frame."""
+        """
+        Update the accumulator with a single BGR video frame.
+
+        Args:
+            frame: BGR video frame.
+            now_mono: Current time in monotonic seconds.
+
+        Returns:
+            Dictionary containing the accumulator's metadata.
+        """
         if now_mono is None:
             now_mono = time.monotonic()
 
@@ -268,7 +380,12 @@ class CameraHeatmapState:
         return self.metadata()
 
     def metadata(self) -> dict[str, Any]:
-        """Return JSON-serializable summary metadata for this camera heatmap."""
+        """
+        Return JSON-serializable summary metadata for this camera heatmap.
+
+        Returns:
+            Dictionary containing the accumulator's metadata.
+        """
         peak = float(self.grid.max()) if self.grid.size else 0.0
         total = float(self.grid.sum()) if self.grid.size else 0.0
         return {
@@ -286,7 +403,17 @@ class CameraHeatmapState:
         }
 
     def persist(self, data_dir: str | Path, *, force: bool = False, max_bg_width: int = 960) -> bool:
-        """Atomically persist grid, metadata and reference frame JPEG to disk."""
+        """
+        Atomically persist grid, metadata and reference frame JPEG to disk.
+
+        Args:
+            data_dir: Data directory.
+            force: Force persist.
+            max_bg_width: Maximum background width.
+
+        Returns:
+            True if successfully persisted, False otherwise.
+        """
         if not force and not self._dirty:
             return False
         paths = live_paths(data_dir, self.camera_id)
@@ -311,7 +438,17 @@ class CameraHeatmapState:
 
 
 def clear_live_files(data_dir: str | Path, camera_id: str, *, write_reset_marker: bool = True) -> None:
-    """Clear persisted live heatmap files for a camera and optionally signal the worker."""
+    """
+    Clear persisted live heatmap files for a camera and optionally signal the worker.
+
+    Args:
+        data_dir: Data directory.
+        camera_id: Camera ID.
+        write_reset_marker: Write reset marker.
+
+    Returns:
+        None
+    """
     paths = live_paths(data_dir, camera_id)
     for key in ("grid", "meta"):
         try:
@@ -328,7 +465,16 @@ def clear_live_files(data_dir: str | Path, camera_id: str, *, write_reset_marker
 
 
 def load_live_grid(data_dir: str | Path, camera_id: str) -> np.ndarray | None:
-    """Load the current live float32 heatmap grid for a camera, or None."""
+    """
+    Load the current live float32 heatmap grid for a camera, or None.
+
+    Args:
+        data_dir: Data directory.
+        camera_id: Camera ID.
+
+    Returns:
+        Current live float32 heatmap grid for a camera, or None.
+    """
     paths = live_paths(data_dir, camera_id)
     if not paths["grid"].is_file():
         return None
@@ -342,7 +488,16 @@ def load_live_grid(data_dir: str | Path, camera_id: str) -> np.ndarray | None:
 
 
 def load_live_meta(data_dir: str | Path, camera_id: str) -> dict[str, Any]:
-    """Load persisted live metadata for a camera, or return an empty default dict."""
+    """
+    Load persisted live metadata for a camera, or return an empty default dict.
+
+    Args:
+        data_dir: Data directory.
+        camera_id: Camera ID.
+
+    Returns:
+        Persisted live metadata for a camera, or an empty default dict.
+    """
     paths = live_paths(data_dir, camera_id)
     if not paths["meta"].is_file():
         return {
@@ -362,7 +517,16 @@ def load_live_meta(data_dir: str | Path, camera_id: str) -> dict[str, Any]:
 
 
 def load_live_bg(data_dir: str | Path, camera_id: str) -> np.ndarray | None:
-    """Load the latest saved BGR reference frame for a camera, or None."""
+    """
+    Load the latest saved BGR reference frame for a camera, or None.
+
+    Args:
+        data_dir: Data directory.
+        camera_id: Camera ID.
+
+    Returns:
+        Latest saved BGR reference frame for a camera, or None.
+    """
     paths = live_paths(data_dir, camera_id)
     if not paths["bg"].is_file():
         return None
@@ -373,7 +537,16 @@ def load_live_bg(data_dir: str | Path, camera_id: str) -> np.ndarray | None:
 
 
 def _normalize_grid(grid: np.ndarray, blur_sigma: float = 3.0) -> np.ndarray:
-    """Smooth and normalize a float32 grid into [0.0, 1.0]."""
+    """
+    Smooth and normalize a float32 grid into [0.0, 1.0].
+
+    Args:
+        grid: Float32 grid.
+        blur_sigma: Blur sigma.
+
+    Returns:
+        Smooth and normalized float32 grid.
+    """
     arr = np.nan_to_num(grid.astype(np.float32, copy=True), nan=0.0, posinf=0.0, neginf=0.0)
     np.maximum(arr, 0.0, out=arr)
     if arr.size == 0 or float(arr.max()) <= 0.0:
@@ -407,7 +580,21 @@ def render_heatmap_png(
     transparent: bool = False,
     out_size: tuple[int, int] | None = None,
 ) -> bytes:
-    """Render a heatmap grid to PNG bytes (standalone, overlaid on bg, or RGBA overlay)."""
+    """
+    Render a heatmap grid to PNG bytes (standalone, overlaid on bg, or RGBA overlay).
+
+    Args:
+        grid: Float32 grid.
+        colormap: Colormap.
+        alpha: Alpha.
+        blur_sigma: Blur sigma.
+        bg_frame: Background frame.
+        transparent: Transparent.
+        out_size: Output size.
+
+    Returns:
+        PNG bytes.
+    """
     cmap_name = normalize_colormap(colormap)
     cmap_id = COLORMAPS[cmap_name]
     alpha_val = max(0.1, min(1.0, float(alpha)))

@@ -23,7 +23,15 @@ class BarcodeQRBackend:
     """
 
     def __init__(self, *, formats: list[str] | tuple[str, ...] | None = None) -> None:
-        """Initialize the decoder backend."""
+        """
+        Initialize the decoder backend.
+
+        Args:
+            formats: List of human-readable barcode formats to decode (e.g. "QRCode", "EAN13", "Code128", "DataMatrix").
+
+        Returns:
+            None
+        """
         import os
         os.environ.setdefault("OMP_NUM_THREADS", "1")
         os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")
@@ -55,7 +63,16 @@ class BarcodeQRBackend:
 
     @staticmethod
     def _resolve_formats(zxingcpp: Any, formats: list[str] | tuple[str, ...] | None) -> Any:
-        """Resolve human-readable format names into a zxing-cpp BarcodeFormat bitmask."""
+        """
+        Resolve human-readable format names into a zxing-cpp BarcodeFormat bitmask.
+
+        Args:
+            zxingcpp: zxing-cpp module.
+            formats: List of human-readable barcode formats to decode (e.g. "QRCode", "EAN13", "Code128", "DataMatrix").
+
+        Returns:
+            zxing-cpp BarcodeFormat bitmask.
+        """
         if not formats:
             return None
         combined = None
@@ -76,7 +93,11 @@ class BarcodeQRBackend:
         """
         Detect and decode barcodes/QR codes in a BGR frame.
 
-        Returns a list of ``{"text": str, "symbology": str, "bbox": [x1, y1, x2, y2]}``.
+        Args:
+            frame: BGR frame to detect barcodes/QR codes in.
+
+        Returns:
+            List of detected barcodes/QR codes.
         """
         if frame is None or not isinstance(frame, np.ndarray) or frame.size == 0:
             return []
@@ -94,7 +115,15 @@ class BarcodeQRBackend:
         return []
 
     def _detect_zxing(self, gray: np.ndarray) -> list[dict[str, Any]]:
-        """Decode all matching codes via zxing-cpp."""
+        """
+        Decode all matching codes via zxing-cpp.
+
+        Args:
+            gray: Grayscale frame to detect barcodes/QR codes in.
+
+        Returns:
+            List of detected barcodes/QR codes.
+        """
         kwargs: dict[str, Any] = {}
         if self._zxing_formats is not None:
             kwargs["formats"] = self._zxing_formats
@@ -119,7 +148,15 @@ class BarcodeQRBackend:
 
     @staticmethod
     def _zxing_bbox(position: Any) -> list[int] | None:
-        """Convert zxing-cpp quad Position into [x1, y1, x2, y2]."""
+        """
+        Convert zxing-cpp quad Position into [x1, y1, x2, y2].
+
+        Args:
+            position: zxing-cpp quad Position.
+
+        Returns:
+            Bounding box [x1, y1, x2, y2].
+        """
         if position is None:
             return None
         try:
@@ -136,7 +173,15 @@ class BarcodeQRBackend:
             return None
 
     def _detect_opencv_qr(self, gray: np.ndarray) -> list[dict[str, Any]]:
-        """Fallback QR-only detection via OpenCV."""
+        """
+        Fallback QR-only detection via OpenCV.
+
+        Args:
+            gray: Grayscale frame to detect QR codes in.
+
+        Returns:
+            List of detected QR codes.
+        """
         detections: list[dict[str, Any]] = []
         try:
             if hasattr(self._cv2_qr, "detectAndDecodeMulti"):
@@ -171,6 +216,11 @@ class BarcodeQRBackend:
         return detections
 
     def close(self) -> None:
-        """Release decoder references."""
+        """
+        Release decoder references.
+
+        Returns:
+            None
+        """
         self._zxing = None
         self._cv2_qr = None

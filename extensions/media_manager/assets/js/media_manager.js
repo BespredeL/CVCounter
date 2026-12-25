@@ -1,3 +1,12 @@
+/**
+ * CVCounter Media Manager extension.
+ * Handles media management, browsing, selection, preview, download, delete,
+ * and ZIP archive creation.
+ *
+ * Developed by: Aleksandr Kireev
+ * Website: https://bespredel.name
+ */
+
 (function () {
     "use strict";
 

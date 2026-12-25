@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 # ! python3
 
 # Developed by: Aleksandr Kireev
@@ -87,6 +88,12 @@ class FastALPRBackend:
             raise ValueError("ANPR device must be cpu, cuda, or auto")
 
         def session_options():
+            """
+            Build single-threaded ONNX Runtime session options.
+
+            Returns:
+                Configured ONNX Runtime SessionOptions instance.
+            """
             options = ort.SessionOptions()
             options.intra_op_num_threads = 1
             options.inter_op_num_threads = 1

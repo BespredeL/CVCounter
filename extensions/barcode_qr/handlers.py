@@ -17,7 +17,16 @@ from system.utils.logger import Logger
 
 
 def _handle_barcode_scanned(event: dict[str, Any], manager: Any) -> None:
-    """Persist one scanned barcode/QR event into ``ext_barcode_qr_scans``."""
+    """
+    Persist one scanned barcode/QR event into ``ext_barcode_qr_scans``.
+
+    Args:
+        event: Event.
+        manager: Manager.
+
+    Returns:
+        None
+    """
     db_manager = getattr(manager, "db_manager", None)
     if db_manager is None:
         return
@@ -54,7 +63,16 @@ def _handle_barcode_scanned(event: dict[str, Any], manager: Any) -> None:
 
 
 def _handle_counter_saved(event: dict[str, Any], manager: Any) -> None:
-    """Attach unlinked scans of a camera to its newly saved CVCounter report."""
+    """
+    Attach unlinked scans of a camera to its newly saved CVCounter report.
+
+    Args:
+        event: Event.
+        manager: Manager.
+
+    Returns:
+        None
+    """
     db_manager = getattr(manager, "db_manager", None)
     if db_manager is None:
         return
@@ -90,7 +108,15 @@ def _handle_counter_saved(event: dict[str, Any], manager: Any) -> None:
 
 
 def register_event_handlers(manager: Any = None) -> dict[str, Any]:
-    """Return EventBus patterns mapped to main-process handlers."""
+    """
+    Return EventBus patterns mapped to main-process handlers.
+
+    Args:
+        manager: Manager.
+
+    Returns:
+        EventBus patterns mapped to main-process handlers.
+    """
     return {
         "extension.barcode_qr.barcode_scanned": _handle_barcode_scanned,
         "counter.saved": _handle_counter_saved,

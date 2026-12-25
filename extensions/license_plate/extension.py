@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 # ! python3
 
 # Developed by: Aleksandr Kireev
@@ -174,7 +175,15 @@ class LicensePlateExtension:
             )
 
     def _camera_process_fps(self, source_camera_id: str) -> float:
-        """Resolve effective process_fps for one source camera."""
+        """
+        Resolve effective process_fps for one source camera.
+
+        Args:
+            source_camera_id: Identifier of the source camera.
+
+        Returns:
+            Effective processing rate in frames per second.
+        """
         if self.context is None:
             return self._process_fps
         settings = self._source_settings.get(source_camera_id)
@@ -188,7 +197,15 @@ class LicensePlateExtension:
         return self._process_fps
 
     def _camera_cooldown(self, camera_id: str) -> float:
-        """Resolve duplicate suppression interval for one target camera."""
+        """
+        Resolve duplicate suppression interval for one target camera.
+
+        Args:
+            camera_id: Identifier of the target camera.
+
+        Returns:
+            Duplicate suppression cooldown in seconds.
+        """
         if self.context is None:
             return self._cooldown
         settings = self.context.camera_settings.get(camera_id, {})
@@ -205,7 +222,17 @@ class LicensePlateExtension:
             rr_order: deque[str],
             last_external_sequence: dict[str, int],
     ) -> None:
-        """Non-blockingly drain broker and external frames, keeping latest per camera."""
+        """
+        Non-blockingly drain broker and external frames, keeping latest per camera.
+
+        Args:
+            pending: Mapping of camera ID to the latest queued frame packet.
+            rr_order: Round-robin queue of camera identifiers.
+            last_external_sequence: Last processed sequence number per external source.
+
+        Returns:
+            None
+        """
         if self.context is not None and self.context.frames is not None:
             while True:
                 try:
@@ -254,6 +281,13 @@ class LicensePlateExtension:
         in FrameBroker and blocks delivery of fresher frames until the timer
         expires. Releasing it early lets the broker supply the newest frame
         when the camera's turn actually arrives.
+
+        Args:
+            pending: Mapping of camera ID to the latest queued frame packet.
+            now: Current monotonic timestamp in seconds.
+
+        Returns:
+            None
         """
         for cam_id, packet in list(pending.items()):
             if not isinstance(packet.frame, SharedFrameRef):
@@ -282,7 +316,13 @@ class LicensePlateExtension:
         starvation and preserves configured FPS ratios under overload in a
         single worker process.
 
-        Returns ``(packet, sleep_hint_seconds)``.
+        Args:
+            pending: Mapping of camera ID to the latest queued frame packet.
+            rr_order: Round-robin queue of camera identifiers.
+            now: Current monotonic timestamp in seconds.
+
+        Returns:
+            Tuple of ``(packet, sleep_hint_seconds)``.
         """
         if not pending:
             return None, 0.05 if self._external_streams else 0.25

@@ -46,7 +46,7 @@
             </div>
         </a>
 
-        {% set show_ext_hover_menu = (request.endpoint != 'main.index') and (extension_ui_pages is defined and extension_ui_pages) %}
+        {% set show_ext_hover_menu = extension_ui_pages is defined and extension_ui_pages %}
         {% if show_ext_hover_menu %}
             <div class="nav-card-dropdown">
                 <a href="{{ url_for('settings.settings') }}"
@@ -132,7 +132,7 @@
         </a>
     </div>
 </nav>
-{% if (request.endpoint != 'main.index') and (extension_ui_pages is defined and extension_ui_pages) %}
+{% if extension_ui_pages is defined and extension_ui_pages %}
     <div class="offcanvas offcanvas-bottom extension-pages-sheet d-md-none"
          tabindex="-1"
          id="extensionPagesOffcanvas"

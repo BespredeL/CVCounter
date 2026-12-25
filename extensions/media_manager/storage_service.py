@@ -53,6 +53,15 @@ _WINDOWS_DRIVE_RE = re.compile(r"^[A-Za-z]:")
 
 
 def _format_size(num_bytes: int) -> str:
+    """
+    Format a size in bytes into a human-readable string.
+
+    Args:
+        num_bytes: Number of bytes.
+
+    Returns:
+        Human-readable string.
+    """
     return format_bytes(
         int(max(0, num_bytes)),
         places={"B": 0, "KB": 1, "MB": 1, "GB": 1},
@@ -61,6 +70,15 @@ def _format_size(num_bytes: int) -> str:
 
 
 def _thumb_lock(key: str) -> threading.Lock:
+    """
+    Get a lock for a thumbnail cache key.
+
+    Args:
+        key: Key.
+
+    Returns:
+        Lock.
+    """
     with _thumb_locks_guard:
         lock = _thumb_locks.get(key)
         if lock is None:
@@ -70,7 +88,15 @@ def _thumb_lock(key: str) -> threading.Lock:
 
 
 def get_storage_root(storage_root: Optional[Path] = None) -> Path:
-    """Return the canonical absolute path to the project's ``storage`` folder."""
+    """
+    Return the canonical absolute path to the project's ``storage`` folder.
+
+    Args:
+        storage_root: Storage root.
+
+    Returns:
+        Canonical absolute path to the project's ``storage`` folder.
+    """
     if storage_root is not None:
         return Path(storage_root).resolve()
     root = get_project_root()
@@ -78,10 +104,16 @@ def get_storage_root(storage_root: Optional[Path] = None) -> Path:
 
 
 def normalize_rel_path(raw: str | None) -> Optional[str]:
-    """Normalize a relative POSIX path inside ``storage``, rejecting unsafe inputs.
-
+    """
+    Normalize a relative POSIX path inside ``storage``, rejecting unsafe inputs.
     Returns ``""`` for an empty string (referring to the ``storage`` root itself),
     or ``None`` if the path is invalid or attempts directory traversal.
+
+    Args:
+        raw: Raw path.
+
+    Returns:
+        Normalized path.
     """
     if raw is None:
         return ""
@@ -114,10 +146,20 @@ def resolve_storage_path(
     allow_root: bool = False,
     must_exist: bool = True,
 ) -> Optional[tuple[Path, str]]:
-    """Safely resolve a relative path strictly inside ``storage``.
+    """
+    Safely resolve a relative path strictly inside ``storage``.
 
     Blocks absolute paths, ``..`` traversal, and symlinks escaping ``storage``.
     Returns ``(resolved_path, normalized_rel_path)`` or ``None`` if rejected.
+
+    Args:
+        rel_path: Relative path.
+        storage_root: Storage root.
+        allow_root: Allow root.
+        must_exist: Must exist.
+
+    Returns:
+        Tuple containing the resolved path and normalized relative path.
     """
     norm = normalize_rel_path(rel_path)
     if norm is None:
@@ -154,7 +196,15 @@ def resolve_storage_path(
 
 
 def classify_media_type(filename: str) -> str:
-    """Return ``'image'``, ``'video'``, or ``'other'`` based on file extension."""
+    """
+    Return ``'image'``, ``'video'``, or ``'other'`` based on file extension.
+
+    Args:
+        filename: Filename.
+
+    Returns:
+        Media type.
+    """
     ext = Path(filename).suffix.lower()
     if ext in IMAGE_EXTENSIONS:
         return "image"
@@ -164,11 +214,28 @@ def classify_media_type(filename: str) -> str:
 
 
 def _is_inside_thumb_cache(rel_path: str) -> bool:
+    """
+    Check if a path is inside the thumbnail cache.
+
+    Args:
+        rel_path: Relative path.
+
+    Returns:
+        True if the path is inside the thumbnail cache, False otherwise.
+    """
     return rel_path == THUMB_CACHE_REL or rel_path.startswith(f"{THUMB_CACHE_REL}/")
 
 
 def _extract_location(rel_path: str) -> str:
-    """Extract camera/location key for known counter folders."""
+    """
+    Extract camera/location key for known counter folders.
+
+    Args:
+        rel_path: Relative path.
+
+    Returns:
+        Camera/location key.
+    """
     parts = rel_path.split("/")
     if len(parts) >= 3 and parts[0] in ("saved_images", "saved_recordings", "saved_recordings_web"):
         return parts[1]
@@ -176,7 +243,15 @@ def _extract_location(rel_path: str) -> str:
 
 
 def _location_display_map(config: Any) -> dict[str, str]:
-    """Build a mapping from location/camera key to human-readable name from config."""
+    """
+    Build a mapping from location/camera key to human-readable name from config.
+
+    Args:
+        config: Configuration.
+
+    Returns:
+        Mapping from location/camera key to human-readable name.
+    """
     mapping: dict[str, str] = {}
     if not config:
         return mapping
@@ -211,6 +286,20 @@ def _matches_filters(
     filter_type: str,
     query_lower: str,
 ) -> bool:
+    """
+    Check if a file matches the filters.
+
+    Args:
+        name: Name.
+        rel_path: Relative path.
+        media_type: Media type.
+        include_other: Include other.
+        filter_type: Filter type.
+        query_lower: Query lower.
+
+    Returns:
+        True if the file matches the filters, False otherwise.
+    """
     if not include_other and media_type == "other":
         return False
     if filter_type in ("image", "video", "other") and media_type != filter_type:
@@ -227,7 +316,17 @@ def _iter_storage_files(
     include_all: bool,
     folder_filter: str = "",
 ):
-    """Yield ``(entry_path, rel_path, stat_result)`` for files inside ``storage`` safely."""
+    """
+    Yield ``(entry_path, rel_path, stat_result)`` for files inside ``storage`` safely.
+
+    Args:
+        root: Root.
+        include_all: Include all.
+        folder_filter: Folder filter.
+
+    Returns:
+        Generator yielding tuples of (entry_path, rel_path, stat_result).
+    """
     if not root.is_dir():
         return
 
@@ -295,13 +394,33 @@ def list_folders(
     storage_root: Optional[Path] = None,
     config: Any = None,
 ) -> dict[str, Any]:
-    """Build folder summary grouped by top-level category and subfolder."""
+    """
+    Build folder summary grouped by top-level category and subfolder.
+
+    Args:
+        include_all: Include all.
+        include_other: Include other.
+        storage_root: Storage root.
+        config: Configuration.
+
+    Returns:
+        Folder summary grouped by top-level category and subfolder.
+    """
     root = get_storage_root(storage_root)
     loc_map = _location_display_map(config)
 
     categories: dict[str, dict[str, Any]] = {}
 
     def ensure_category(cat: str) -> dict[str, Any]:
+        """
+        Return or initialize the folder summary entry for a category.
+
+        Args:
+            cat: Top-level category folder name.
+
+        Returns:
+            Category summary dictionary.
+        """
         info = categories.get(cat)
         if info is None:
             info = {
@@ -412,7 +531,24 @@ def list_items(
     storage_root: Optional[Path] = None,
     config: Any = None,
 ) -> dict[str, Any]:
-    """List paginated, filtered, sorted files inside ``storage``."""
+    """
+    List paginated, filtered, sorted files inside ``storage``.
+
+    Args:
+        folder: Folder.
+        include_all: Include all.
+        include_other: Include other.
+        filter_type: Filter type.
+        query: Query.
+        sort: Sort.
+        page: Page.
+        per_page: Per page.
+        storage_root: Storage root.
+        config: Configuration.
+
+    Returns:
+        List of paginated, filtered, sorted files inside ``storage``.
+    """
     root = get_storage_root(storage_root)
     norm_folder = normalize_rel_path(folder)
     if norm_folder is None:
@@ -521,7 +657,17 @@ def get_file_meta(
     storage_root: Optional[Path] = None,
     config: Any = None,
 ) -> Optional[dict[str, Any]]:
-    """Return detailed metadata for a single file inside ``storage``."""
+    """
+    Return detailed metadata for a single file inside `storage`.
+
+    Args:
+        rel_path: Relative path.
+        storage_root: Storage root.
+        config: Configuration.
+
+    Returns:
+        Detailed metadata for a single file inside `storage`.
+    """
     resolved_pair = resolve_storage_path(rel_path, storage_root=storage_root, allow_root=False, must_exist=True)
     if resolved_pair is None:
         return None
@@ -592,6 +738,16 @@ def get_file_meta(
 
 
 def _thumb_cache_path(rel_path: str, storage_root: Path) -> Path:
+    """
+    Get the path to the thumbnail cache for a given relative path.
+
+    Args:
+        rel_path: Relative path.
+        storage_root: Storage root.
+
+    Returns:
+        Path to the thumbnail cache for the given relative path.
+    """
     digest = hashlib.sha1(rel_path.encode("utf-8", errors="ignore")).hexdigest()
     return storage_root / THUMB_CACHE_REL / f"{digest}.jpg"
 
@@ -602,7 +758,17 @@ def get_or_create_thumbnail(
     storage_root: Optional[Path] = None,
     max_width: int = 480,
 ) -> Optional[Path]:
-    """Return a cached JPEG thumbnail/poster path for an image or video inside ``storage``."""
+    """
+    Return a cached JPEG thumbnail/poster path for an image or video inside `storage`.
+
+    Args:
+        rel_path: Relative path.
+        storage_root: Storage root.
+        max_width: Max width.
+
+    Returns:
+        Path to the cached JPEG thumbnail/poster for the given relative path.
+    """
     root = get_storage_root(storage_root)
     resolved_pair = resolve_storage_path(rel_path, storage_root=root, allow_root=False, must_exist=True)
     if resolved_pair is None:
@@ -679,7 +845,16 @@ def resolve_playable_video(
     *,
     storage_root: Optional[Path] = None,
 ) -> Optional[Path]:
-    """Return a browser-playable video path for a video file inside ``storage``."""
+    """
+    Return a browser-playable video path for a video file inside `storage`.
+
+    Args:
+        rel_path: Relative path.
+        storage_root: Storage root.
+
+    Returns:
+        Path to the browser-playable video for the given relative path.
+    """
     root = get_storage_root(storage_root)
     resolved_pair = resolve_storage_path(rel_path, storage_root=root, allow_root=False, must_exist=True)
     if resolved_pair is None:
@@ -705,7 +880,16 @@ def delete_files(
     *,
     storage_root: Optional[Path] = None,
 ) -> dict[str, Any]:
-    """Delete one or more regular files strictly inside ``storage``."""
+    """
+    Delete one or more regular files strictly inside `storage`.
+
+    Args:
+        rel_paths: List of relative paths.
+        storage_root: Storage root.
+
+    Returns:
+        Dictionary containing the deleted paths, failed paths, and freed bytes.
+    """
     root = get_storage_root(storage_root)
     deleted: list[str] = []
     failed: list[str] = []
@@ -775,9 +959,18 @@ def collect_zip_candidates(
     max_files: int = MAX_ZIP_FILES,
     max_bytes: int = MAX_ZIP_BYTES,
 ) -> tuple[list[tuple[Path, str]], Optional[str]]:
-    """Validate selected relative paths for ZIP download.
+    """
+    Validate selected relative paths for ZIP download.
+    Returns `(items, error_message)` where each item is `(abs_path, arcname)`.
 
-    Returns ``(items, error_message)`` where each item is ``(abs_path, arcname)``.
+    Args:
+        rel_paths: List of relative paths.
+        storage_root: Storage root.
+        max_files: Max files.
+        max_bytes: Max bytes.
+
+    Returns:
+        Tuple containing the validated items and error message.
     """
     root = get_storage_root(storage_root)
     seen: set[str] = set()
@@ -811,7 +1004,16 @@ def collect_zip_candidates(
 
 
 def write_zip_archive(items: list[tuple[Path, str]], fileobj) -> None:
-    """Write validated ``(abs_path, arcname)`` pairs into ``fileobj`` as a ZIP archive."""
+    """
+    Write validated `(abs_path, arcname)` pairs into `fileobj` as a ZIP archive.
+
+    Args:
+        items: List of tuples containing the absolute path and archive name.
+        fileobj: File object to write the ZIP archive to.
+
+    Returns:
+        None
+    """
     with zipfile.ZipFile(fileobj, mode="w", compression=zipfile.ZIP_STORED, allowZip64=True) as zf:
         for abs_path, arcname in items:
             try:
