@@ -170,9 +170,46 @@ class ExtensionDependencyInstaller:
         thread.start()
         return True, None
 
+    def _prepare_requirements(self, req_path: str) -> tuple[str, str | None]:
+        """
+        Avoid clobbering an installed ``onnxruntime-gpu`` with CPU ``onnxruntime``.
+
+        When ``onnxruntime-gpu`` is already installed and a requirements file asks
+        for ``fast-alpr[onnx]``, pip tries to install CPU ``onnxruntime`` into
+        the exact same ``onnxruntime/`` package folder, which can corrupt DLLs
+        (especially on Windows while the app is running).
+        """
+        import tempfile
+
+        try:
+            metadata.version("onnxruntime-gpu")
+            has_ort_gpu = True
+        except metadata.PackageNotFoundError:
+            has_ort_gpu = False
+
+        if not has_ort_gpu:
+            return req_path, None
+
+        try:
+            raw = open(req_path, "r", encoding="utf-8").read()
+        except OSError:
+            return req_path, None
+
+        if "fast-alpr[onnx]" not in raw:
+            return req_path, None
+
+        patched = raw.replace("fast-alpr[onnx]", "fast-alpr[onnx-gpu]")
+        fd, temp_path = tempfile.mkstemp(prefix="cv_ext_req_", suffix=".txt")
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            stream.write(patched)
+        return temp_path, temp_path
+
     def _run_pip(self, extension_id: str, req_path: str, job: dict[str, Any]) -> None:
-        cmd = [sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "-r", req_path]
+        effective_req, temp_path = self._prepare_requirements(req_path)
+        cmd = [sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "-r", effective_req]
         with self._lock:
+            if temp_path is not None:
+                job["logs"].append("INFO: onnxruntime-gpu detected, using fast-alpr[onnx-gpu] to avoid overwriting GPU runtime.")
             job["logs"].append(f"$ {' '.join(cmd)}")
         try:
             proc = subprocess.Popen(
@@ -205,6 +242,12 @@ class ExtensionDependencyInstaller:
                 job["error"] = str(exc)
                 job["finished_at"] = time.time()
                 job["logs"].append(f"ERROR: {exc}")
+        finally:
+            if temp_path is not None:
+                try:
+                    os.unlink(temp_path)
+                except OSError:
+                    pass
 
 
 dependency_installer = ExtensionDependencyInstaller()

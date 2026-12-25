@@ -79,8 +79,8 @@ class FastALPRBackend:
             from fast_alpr import ALPR
         except ImportError as exc:
             raise RuntimeError(
-                "FastALPR is not installed. Run: "
-                "pip install -r extensions/license_plate/requirements.txt"
+                f"FastALPR import failed ({type(exc).__name__}: {exc}). "
+                "Run: pip install -r extensions/license_plate/requirements.txt"
             ) from exc
 
         if device not in {"cpu", "cuda", "auto"}:
