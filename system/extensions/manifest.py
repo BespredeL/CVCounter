@@ -80,6 +80,7 @@ class ExtensionManifest:
     settings: Mapping[str, Any] = field(default_factory=dict)
     assets: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     ui_components: tuple[Mapping[str, str], ...] = ()
+    ui_pages: tuple[Mapping[str, str], ...] = ()
     ui_live_events: bool = False
     routes: str | None = None
     models: str | None = None
@@ -155,6 +156,7 @@ class ExtensionManifest:
 
         raw_ui = contributes.get("ui", {})
         ui_components = cls._normalize_ui(extension_id, raw_ui)
+        ui_pages = cls._normalize_ui_pages(extension_id, raw_ui)
         ui_live_events = cls._normalize_ui_live_events(extension_id, raw_ui)
 
         return cls(
@@ -171,6 +173,7 @@ class ExtensionManifest:
             settings=settings,
             assets=cls._normalize_assets(extension_id, contributes.get("assets", {})),
             ui_components=ui_components,
+            ui_pages=ui_pages,
             ui_live_events=ui_live_events,
             routes=cls._normalize_routes(extension_id, contributes.get("routes")),
             models=cls._normalize_entrypoint_ref(extension_id, "models", contributes.get("models")),
@@ -323,6 +326,53 @@ class ExtensionManifest:
                 "placement": placement,
             })
         return tuple(ui_components)
+
+    @staticmethod
+    def _normalize_ui_pages(extension_id: str, raw_ui: Any) -> tuple[Mapping[str, str], ...]:
+        """Validate optional standalone extension page declarations in ``ui.pages``."""
+        if not isinstance(raw_ui, Mapping):
+            return ()
+
+        raw_pages = raw_ui.get("pages", [])
+        if raw_pages is None:
+            return ()
+        if not isinstance(raw_pages, list):
+            raise ValueError(f"Extension '{extension_id}': ui.pages must be a list")
+
+        pages: list[dict[str, str]] = []
+        page_ids: set[str] = set()
+        for page in raw_pages:
+            if not isinstance(page, Mapping):
+                raise ValueError(f"Extension '{extension_id}': each UI page must be an object")
+
+            page_id = page.get("id")
+            title = page.get("title")
+            path = page.get("path", "/")
+            hint = page.get("hint", "")
+
+            if not isinstance(page_id, str) or not _COMPONENT_ID_RE.fullmatch(page_id):
+                raise ValueError(f"Extension '{extension_id}': UI page id is invalid")
+            if page_id in page_ids:
+                raise ValueError(f"Extension '{extension_id}': duplicate UI page id '{page_id}'")
+            if not isinstance(title, str) or not title.strip():
+                raise ValueError(f"Extension '{extension_id}': UI page '{page_id}' requires a non-empty title")
+            if not isinstance(path, str):
+                raise ValueError(f"Extension '{extension_id}': UI page '{page_id}' path must be a string")
+
+            normalized_path = path.strip() or "/"
+            if not normalized_path.startswith("/") or "://" in normalized_path or "\\" in normalized_path:
+                raise ValueError(f"Extension '{extension_id}': UI page '{page_id}' has an invalid path '{path}'")
+            if any(part == ".." for part in normalized_path.split("/")):
+                raise ValueError(f"Extension '{extension_id}': UI page '{page_id}' has an unsafe path '{path}'")
+
+            page_ids.add(page_id)
+            pages.append({
+                "id": page_id,
+                "title": title.strip(),
+                "path": normalized_path,
+                "hint": str(hint or "").strip(),
+            })
+        return tuple(pages)
 
     @staticmethod
     def _normalize_ui_live_events(extension_id: str, raw_ui: Any) -> bool:

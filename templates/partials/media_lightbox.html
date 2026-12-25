@@ -1,0 +1,89 @@
+{# Reusable Lightbox Media Modal (images & videos) with navigation, download and optional delete. #}
+{# Optional context variables:
+     lightbox_modal_id: DOM id of modal (default: 'reportsMediaModal')
+     lightbox_title: default header title (default: trans('Saved media'))
+     lightbox_show_delete: whether to render the delete button (default: is_admin)
+#}
+{% set _lb_id = lightbox_modal_id | default('reportsMediaModal') %}
+{% set _lb_title = lightbox_title | default(trans('Saved media')) %}
+{% set _lb_show_delete = lightbox_show_delete if lightbox_show_delete is defined else (is_admin | default(false)) %}
+
+<div class="modal fade" id="{{ _lb_id }}" tabindex="-1" aria-labelledby="{{ _lb_id }}Label" aria-hidden="true" data-cv-media-lightbox>
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content reports-media__modal cv-card border">
+            <div class="modal-header border-bottom py-2 px-3">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <h5 class="modal-title fs-6 fw-semibold text-truncate mb-0" id="{{ _lb_id }}Label">{{ _lb_title }}</h5>
+                    <span id="{{ _lb_id }}Counter" data-lb-counter class="badge bg-secondary-subtle text-secondary-emphasis font-monospace fs-2xs"></span>
+                    <span class="text-body-secondary small d-none d-md-inline text-truncate" id="{{ _lb_id }}Meta" data-lb-meta></span>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ trans('Close') }}"></button>
+                </div>
+            </div>
+
+            <div class="modal-body reports-media__modal-body position-relative">
+                <!-- Previous Button -->
+                <button type="button" class="reports-media__nav-btn reports-media__nav-btn--prev" id="{{ _lb_id == 'reportsMediaModal' and 'reportsMediaBtnPrev' or (_lb_id ~ 'BtnPrev') }}" data-lb-prev title="{{ trans('Previous media') }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" class="bi bi-chevron-left" viewBox="0 0 16 16">
+                        <path fill-rule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/>
+                    </svg>
+                </button>
+
+                <!-- Loading / Error overlays -->
+                <div id="{{ _lb_id }}Loading" data-lb-loading class="reports-media__loading d-none" role="status">
+                    <div class="spinner-border text-primary" aria-hidden="true"></div>
+                    <div class="reports-media__loading-text" id="{{ _lb_id }}LoadingText" data-lb-loading-text></div>
+                </div>
+                <div id="{{ _lb_id }}Error" data-lb-error class="reports-media__error d-none" role="alert"></div>
+
+                <!-- Media content -->
+                <img id="{{ _lb_id }}Image" data-lb-image class="reports-media__modal-image d-none" alt="">
+                <video id="{{ _lb_id }}Video"
+                       data-lb-video
+                       class="reports-media__modal-video d-none"
+                       controls
+                       playsinline
+                       preload="metadata"></video>
+
+                <!-- Next Button -->
+                <button type="button" class="reports-media__nav-btn reports-media__nav-btn--next" id="{{ _lb_id == 'reportsMediaModal' and 'reportsMediaBtnNext' or (_lb_id ~ 'BtnNext') }}" data-lb-next title="{{ trans('Next media') }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" class="bi bi-chevron-right" viewBox="0 0 16 16">
+                        <path fill-rule="evenodd" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="modal-footer reports-media__modal-footer py-2 px-3 border-top d-flex justify-content-between align-items-center">
+                <!-- Video Playback Speed Selector -->
+                <div class="d-flex align-items-center gap-1 d-none" id="{{ _lb_id == 'reportsMediaModal' and 'reportsMediaVideoSpeedWrap' or (_lb_id ~ 'SpeedWrap') }}" data-lb-speed-wrap>
+                    <span class="small text-body-secondary me-1">{{ trans('Playback speed') }}:</span>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-outline-secondary py-0 px-2 reports-media-speed-btn" data-speed="0.5">0.5x</button>
+                        <button type="button" class="btn btn-outline-secondary py-0 px-2 reports-media-speed-btn active" data-speed="1.0">1x</button>
+                        <button type="button" class="btn btn-outline-secondary py-0 px-2 reports-media-speed-btn" data-speed="1.5">1.5x</button>
+                        <button type="button" class="btn btn-outline-secondary py-0 px-2 reports-media-speed-btn" data-speed="2.0">2x</button>
+                    </div>
+                </div>
+
+                <div class="ms-auto d-flex align-items-center gap-2">
+                    {% if _lb_show_delete %}
+                        <button type="button"
+                                id="{{ _lb_id }}Delete"
+                                data-lb-delete
+                                class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1"
+                                title="{{ trans('Delete') }}">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/></svg>
+                            <span>{{ trans('Delete') }}</span>
+                        </button>
+                    {% endif %}
+                    <a id="{{ _lb_id }}Download" data-lb-download class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" href="#" download>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true" class="bi bi-download"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/></svg>
+                        <span>{{ trans('Download') }}</span>
+                    </a>
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ trans('Close') }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

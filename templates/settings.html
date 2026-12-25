@@ -1197,6 +1197,43 @@ curl -X DELETE -H "X-API-Key: YOUR_KEY" {{ request.host_url }}api/v1/reports/REP
                                                             </div>
                                                         </div>
                                                         <div class="d-flex align-items-center gap-2 flex-wrap">
+                                                            {% if extension.enabled and extension.pages %}
+                                                                {% if extension.pages|length == 1 %}
+                                                                    {% set ext_page = extension.pages[0] %}
+                                                                    <a href="{{ ext_page.url }}"
+                                                                       class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 py-1 px-2"
+                                                                       onclick="event.stopPropagation();"
+                                                                       title="{{ translations.get('extension.' ~ extension.id ~ '.' ~ ext_page.title, ext_page.title) }}">
+                                                                        <span>{{ translations.get('extension.' ~ extension.id ~ '.' ~ ext_page.title, ext_page.title) }}</span>
+                                                                        <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                                                                            <path fill-rule="evenodd" d="M8.636 3.5a.5.5 0 0 0-.5-.5H1.5A1.5 1.5 0 0 0 0 4.5v10A1.5 1.5 0 0 0 1.5 16h10a1.5 1.5 0 0 0 1.5-1.5V7.864a.5.5 0 0 0-1 0V14.5a.5.5 0 0 1-.5.5h-10a.5.5 0 0 1-.5-.5v-10a.5.5 0 0 1 .5-.5h6.636a.5.5 0 0 0 .5-.5"/>
+                                                                            <path fill-rule="evenodd" d="M16 .5a.5.5 0 0 0-.5-.5h-5a.5.5 0 0 0 0 1h3.793L6.146 9.146a.5.5 0 1 0 .708.708L15 1.707V5.5a.5.5 0 0 0 1 0z"/>
+                                                                        </svg>
+                                                                    </a>
+                                                                {% else %}
+                                                                    <div class="dropdown d-inline-block" onclick="event.stopPropagation();">
+                                                                        <button type="button"
+                                                                                class="btn btn-sm btn-outline-primary dropdown-toggle d-inline-flex align-items-center gap-1 py-1 px-2"
+                                                                                data-bs-toggle="dropdown"
+                                                                                aria-expanded="false">
+                                                                            <span>{{ trans('Open') }}</span>
+                                                                            <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill">{{ extension.pages|length }}</span>
+                                                                        </button>
+                                                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                                                            {% for ext_page in extension.pages %}
+                                                                                <li>
+                                                                                    <a class="dropdown-item" href="{{ ext_page.url }}">
+                                                                                        <div class="fw-medium">{{ translations.get('extension.' ~ extension.id ~ '.' ~ ext_page.title, ext_page.title) }}</div>
+                                                                                        {% if ext_page.hint %}
+                                                                                            <div class="small text-body-secondary">{{ translations.get('extension.' ~ extension.id ~ '.' ~ ext_page.hint, ext_page.hint) }}</div>
+                                                                                        {% endif %}
+                                                                                    </a>
+                                                                                </li>
+                                                                            {% endfor %}
+                                                                        </ul>
+                                                                    </div>
+                                                                {% endif %}
+                                                            {% endif %}
                                                             <span data-settings-extension-status="{{ extension.id }}"
                                                                   class="d-inline-flex">
                                                                 {{ extension_status_badge(extension.status or 'discovered') }}

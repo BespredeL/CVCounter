@@ -33,6 +33,7 @@
     "Regular expression applied to the full normalized plate on this camera. Leave empty to use the extension-wide pattern.": "Regular expression applied to the full normalized plate on this camera. Leave empty to use the extension-wide pattern.",
     "Lock plate field": "Lock plate field",
     "Unlock plate field": "Unlock plate field",
+    "Show more recent plates": "Show more recent plates",
     "Enable extension for this camera": "Enable extension for this camera",
     "Performance": "Performance",
     "Worker scaling mode": "Worker scaling mode",

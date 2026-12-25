@@ -46,19 +46,75 @@
             </div>
         </a>
 
-        <a href="{{ url_for('settings.settings') }}"
-           class="nav-card{% if request.endpoint == 'settings.settings' %} active{% endif %}">
-            <div class="nav-card__icon">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-gear" viewBox="0 0 16 16">
-                    <path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492M5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0"/>
-                    <path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115z"/>
-                </svg>
+        {% set show_ext_hover_menu = (request.endpoint != 'main.index') and (extension_ui_pages is defined and extension_ui_pages) %}
+        {% if show_ext_hover_menu %}
+            <div class="nav-card-dropdown">
+                <a href="{{ url_for('settings.settings') }}"
+                   class="nav-card{% if request.endpoint == 'settings.settings' or request.path.startswith('/extensions/') %} active{% endif %}">
+                    <div class="nav-card__icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-gear" viewBox="0 0 16 16">
+                            <path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492M5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0"/>
+                            <path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115z"/>
+                        </svg>
+                    </div>
+                    <div class="nav-card__content">
+                        <div class="nav-card__label">{{ trans('Settings') }}</div>
+                        <div class="nav-card__hint">{{ trans('Configuration') }}</div>
+                    </div>
+                    <button type="button"
+                            class="nav-card__ext-toggle d-md-none"
+                            data-bs-toggle="offcanvas"
+                            data-bs-target="#extensionPagesOffcanvas"
+                            aria-controls="extensionPagesOffcanvas"
+                            aria-label="{{ trans('Extensions') }}"
+                            onclick="event.preventDefault(); event.stopPropagation();">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708"/>
+                        </svg>
+                    </button>
+                </a>
+                <div class="nav-card-dropdown__menu">
+                    <ul class="dropdown-menu show position-static shadow-sm w-100 m-0">
+                        {% for group in extension_ui_pages | groupby('extension_id') %}
+                            {% if not loop.first %}
+                                <li><hr class="dropdown-divider my-1"></li>
+                            {% endif %}
+                            {% set ext_first = group.list[0] %}
+                            <li>
+                                <h6 class="dropdown-header small text-uppercase text-body-secondary py-1">
+                                    {{ translations.get('extension.' ~ ext_first.extension_id ~ '.' ~ ext_first.extension_name, ext_first.extension_name) }}
+                                </h6>
+                            </li>
+                            {% for ext_page in group.list %}
+                                <li>
+                                    <a class="dropdown-item{% if request.path.rstrip('/') == ext_page.url.rstrip('/') %} active{% endif %}"
+                                       href="{{ ext_page.url }}">
+                                        <div class="fw-medium">{{ translations.get('extension.' ~ ext_page.extension_id ~ '.' ~ ext_page.title, ext_page.title) }}</div>
+                                        {% if ext_page.hint %}
+                                            <div class="small text-body-secondary">{{ translations.get('extension.' ~ ext_page.extension_id ~ '.' ~ ext_page.hint, ext_page.hint) }}</div>
+                                        {% endif %}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        {% endfor %}
+                    </ul>
+                </div>
             </div>
-            <div class="nav-card__content">
-                <div class="nav-card__label">{{ trans('Settings') }}</div>
-                <div class="nav-card__hint">{{ trans('Configuration') }}</div>
-            </div>
-        </a>
+        {% else %}
+            <a href="{{ url_for('settings.settings') }}"
+               class="nav-card{% if request.endpoint == 'settings.settings' %} active{% endif %}">
+                <div class="nav-card__icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-gear" viewBox="0 0 16 16">
+                        <path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492M5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0"/>
+                        <path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115z"/>
+                    </svg>
+                </div>
+                <div class="nav-card__content">
+                    <div class="nav-card__label">{{ trans('Settings') }}</div>
+                    <div class="nav-card__hint">{{ trans('Configuration') }}</div>
+                </div>
+            </a>
+        {% endif %}
 
         <a href="{{ url_for('settings.system_info') }}"
            class="nav-card{% if request.endpoint == 'settings.system_info' %} active{% endif %}">
@@ -76,6 +132,39 @@
         </a>
     </div>
 </nav>
+{% if (request.endpoint != 'main.index') and (extension_ui_pages is defined and extension_ui_pages) %}
+    <div class="offcanvas offcanvas-bottom extension-pages-sheet d-md-none"
+         tabindex="-1"
+         id="extensionPagesOffcanvas"
+         aria-labelledby="extensionPagesOffcanvasLabel">
+        <div class="offcanvas-header border-bottom py-2 px-3">
+            <h5 class="offcanvas-title fs-6 mb-0" id="extensionPagesOffcanvasLabel">{{ trans('Extensions') }}</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{{ trans('Close') }}"></button>
+        </div>
+        <div class="offcanvas-body p-2">
+            {% for group in extension_ui_pages | groupby('extension_id') %}
+                {% if not loop.first %}
+                    <hr class="my-2">
+                {% endif %}
+                {% set ext_first = group.list[0] %}
+                <div class="small text-uppercase text-body-secondary fw-semibold px-2 pt-1 pb-1">
+                    {{ translations.get('extension.' ~ ext_first.extension_id ~ '.' ~ ext_first.extension_name, ext_first.extension_name) }}
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for ext_page in group.list %}
+                        <a class="list-group-item list-group-item-action rounded border-0 py-2 px-2{% if request.path.rstrip('/') == ext_page.url.rstrip('/') %} active{% endif %}"
+                           href="{{ ext_page.url }}">
+                            <div class="fw-medium">{{ translations.get('extension.' ~ ext_page.extension_id ~ '.' ~ ext_page.title, ext_page.title) }}</div>
+                            {% if ext_page.hint %}
+                                <div class="small {% if request.path.rstrip('/') == ext_page.url.rstrip('/') %}text-white-50{% else %}text-body-secondary{% endif %}">{{ translations.get('extension.' ~ ext_page.extension_id ~ '.' ~ ext_page.hint, ext_page.hint) }}</div>
+                            {% endif %}
+                        </a>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}
 <script>
     (function () {
         const activeNavCard = document.querySelector('.app-nav-cards .nav-card.active');

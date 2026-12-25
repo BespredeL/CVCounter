@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ translations.get('extension.heatmap.Heatmaps', 'Heatmaps') }}{% endblock %}
+
+{% block header %}
+    {% with page_title=translations.get('extension.heatmap.Heatmaps', 'Heatmaps'), page_subtitle=translations.get('extension.heatmap.Motion activity heatmaps across cameras with live overlay and saved snapshots.', 'Motion activity heatmaps across cameras with live overlay and saved snapshots.') %}
+        {% include 'partials/page_header.html' %}
+    {% endwith %}
+{% endblock %}
+
+{% block breadcrumb %}
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">{{ trans('Home') }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('settings.settings', _anchor='pills-extensions') }}">{{ trans('Extensions') }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ translations.get('extension.heatmap.Heatmaps', 'Heatmaps') }}</li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% block content %}
+    {% include 'partials/inner_page_nav.html' %}
+
+    <div class="page-content heatmap-viewer"
+         data-heatmap-viewer
+         data-camera-id="{{ selected_camera }}"
+         data-confirm-reset="{{ translations.get('extension.heatmap.Confirm reset', 'Reset the accumulated heatmap for this camera?') }}"
+         data-confirm-delete="{{ translations.get('extension.heatmap.Confirm delete snapshot', 'Delete this heatmap snapshot?') }}"
+         data-msg-snapshot-saved="{{ translations.get('extension.heatmap.Snapshot saved', 'Heatmap snapshot saved') }}"
+         data-msg-reset="{{ translations.get('extension.heatmap.Heatmap reset', 'Heatmap reset') }}"
+         data-msg-deleted="{{ translations.get('extension.heatmap.Snapshot deleted', 'Snapshot deleted') }}">
+
+        <div class="cv-card p-3 mb-3">
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-md-3">
+                    <label class="form-label small mb-1" for="heatmapCameraSelect">{{ translations.get('extension.heatmap.Camera', 'Camera') }}</label>
+                    <select id="heatmapCameraSelect" class="form-select form-select-sm cv-form-control cv-form-select">
+                        {% if not locations %}
+                            <option value="">{{ translations.get('extension.heatmap.No cameras configured yet.', 'No cameras configured yet.') }}</option>
+                        {% endif %}
+                        {% for loc in locations %}
+                            <option value="{{ loc }}" {% if loc == selected_camera %}selected{% endif %}>{{ loc }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1" for="heatmapColormapSelect">{{ translations.get('extension.heatmap.Colormap', 'Colormap') }}</label>
+                    <select id="heatmapColormapSelect" class="form-select form-select-sm cv-form-control cv-form-select">
+                        {% for cmap in colormaps %}
+                            <option value="{{ cmap }}" {% if cmap == default_colormap %}selected{% endif %}>{{ cmap }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1" for="heatmapAlphaRange">
+                        {{ translations.get('extension.heatmap.Opacity', 'Opacity') }}:
+                        <span data-heatmap-alpha-val>{{ '%.2f'|format(default_alpha) }}</span>
+                    </label>
+                    <input type="range" id="heatmapAlphaRange" class="form-range"
+                           min="0.1" max="1.0" step="0.05" value="{{ default_alpha }}">
+                </div>
+
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1" for="heatmapBlurRange">
+                        {{ translations.get('extension.heatmap.Smoothing', 'Smoothing') }}:
+                        <span data-heatmap-blur-val>{{ '%.1f'|format(default_blur) }}</span>
+                    </label>
+                    <input type="range" id="heatmapBlurRange" class="form-range"
+                           min="0" max="15" step="0.5" value="{{ default_blur }}">
+                </div>
+
+                <div class="col-6 col-md-3 d-flex flex-wrap gap-3 align-items-center pb-1">
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="heatmapBgToggle" checked>
+                        <label class="form-check-label small" for="heatmapBgToggle">
+                            {{ translations.get('extension.heatmap.Background overlay', 'Background overlay') }}
+                        </label>
+                    </div>
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="heatmapAutoRefresh" checked>
+                        <label class="form-check-label small" for="heatmapAutoRefresh">
+                            {{ translations.get('extension.heatmap.Auto-refresh', 'Auto-refresh') }}
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top border-secondary-subtle justify-content-between align-items-center">
+                <div class="d-flex flex-wrap gap-3 small text-body-secondary">
+                    <span>{{ translations.get('extension.heatmap.Frames', 'Frames') }}: <strong class="text-body" data-heatmap-stat-frames>{{ meta.get('frames_processed', 0) }}</strong></span>
+                    <span>{{ translations.get('extension.heatmap.Active', 'Active') }}: <strong class="text-body" data-heatmap-stat-active>{{ meta.get('active_frames', 0) }}</strong></span>
+                    <span>{{ translations.get('extension.heatmap.Motion', 'Motion') }}: <strong class="text-body" data-heatmap-stat-motion>{{ '%.1f%%'|format((meta.get('motion_ratio', 0.0) or 0.0) * 100) }}</strong></span>
+                    <span>{{ translations.get('extension.heatmap.Peak', 'Peak') }}: <strong class="text-body" data-heatmap-stat-peak>{{ '%.1f'|format(meta.get('peak_value', 0.0) or 0.0) }}</strong></span>
+                    <span>{{ translations.get('extension.heatmap.Updated', 'Updated') }}: <strong class="text-body" data-heatmap-stat-updated>{{ meta.get('updated_at') or '—' }}</strong></span>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-heatmap-refresh>
+                        {{ translations.get('extension.heatmap.Refresh', 'Refresh') }}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-primary" data-heatmap-save-snapshot {% if not selected_camera %}disabled{% endif %}>
+                        {{ translations.get('extension.heatmap.Save snapshot', 'Save snapshot') }}
+                    </button>
+                    <a class="btn btn-sm btn-outline-primary {% if not selected_camera %}disabled{% endif %}"
+                       data-heatmap-download
+                       href="{% if selected_camera %}/extensions/heatmap/image/{{ selected_camera }}.png?download=1{% else %}#{% endif %}">
+                        {{ translations.get('extension.heatmap.Download PNG', 'Download PNG') }}
+                    </a>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-heatmap-reset {% if not selected_camera %}disabled{% endif %}>
+                        {{ translations.get('extension.heatmap.Reset', 'Reset') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="cv-card p-3 mb-4">
+            <div class="heatmap-stage rounded overflow-hidden border border-secondary-subtle">
+                {% if selected_camera %}
+                    <img id="heatmapLiveImage"
+                         src="/extensions/heatmap/image/{{ selected_camera }}.png?colormap={{ default_colormap }}&alpha={{ default_alpha }}&blur={{ default_blur }}&bg=1"
+                         alt="{{ translations.get('extension.heatmap.Heatmap', 'Heatmap') }}"
+                         class="heatmap-stage__img w-100 d-block"
+                         role="button"
+                         data-heatmap-open-live>
+                {% else %}
+                    <div class="p-5 text-center text-muted">
+                        {{ translations.get('extension.heatmap.No cameras configured yet.', 'No cameras configured yet.') }}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="cv-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 mb-0">{{ translations.get('extension.heatmap.Saved snapshots', 'Saved snapshots') }}</h2>
+                <span class="badge bg-secondary-subtle text-body-secondary border border-secondary-subtle" data-heatmap-snapshot-count>{{ snapshots|length }}</span>
+            </div>
+
+            <div class="row g-3" data-heatmap-snapshot-grid>
+                {% if snapshots %}
+                    {% for snap in snapshots %}
+                        <div class="col-12 col-sm-6 col-lg-4" data-snapshot-card="{{ snap.id }}">
+                            <div class="border border-secondary-subtle rounded overflow-hidden h-100 d-flex flex-column heatmap-snap-card">
+                                <a href="{{ snap.image_url }}"
+                                   class="d-block bg-dark"
+                                   data-heatmap-open-snapshot="{{ snap.id }}"
+                                   data-snapshot-url="{{ snap.image_url }}"
+                                   data-snapshot-download="{{ snap.image_url }}?download=1"
+                                   data-snapshot-title="{{ snap.camera_id }} · #{{ snap.id }}"
+                                   data-snapshot-meta="{{ snap.created_at }} · {{ snap.colormap }} · {{ translations.get('extension.heatmap.Frames', 'Frames') }}: {{ snap.frames_processed }} · {{ translations.get('extension.heatmap.Peak', 'Peak') }}: {{ '%.1f'|format(snap.peak_value) }}">
+                                    <img src="{{ snap.image_url }}" alt="Heatmap #{{ snap.id }}" class="w-100 d-block heatmap-snap-card__img" loading="lazy">
+                                </a>
+                                <div class="p-2 d-flex flex-column gap-1 flex-grow-1 small">
+                                    <div class="d-flex justify-content-between align-items-center gap-2">
+                                        <span class="font-monospace fw-medium text-truncate">{{ snap.camera_id }}</span>
+                                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">{{ snap.colormap }}</span>
+                                    </div>
+                                    <div class="text-body-secondary d-flex justify-content-between">
+                                        <span>{{ snap.created_at }}</span>
+                                        {% if snap.counter_id %}
+                                            <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">{{ translations.get('extension.heatmap.Report', 'Report') }} #{{ snap.counter_id }}</span>
+                                        {% else %}
+                                            <span class="text-muted">
+                                                {% if snap.trigger == 'periodic' %}
+                                                    {{ translations.get('extension.heatmap.Periodic', 'Periodic') }}
+                                                {% elif snap.trigger == 'counter_saved' %}
+                                                    {{ translations.get('extension.heatmap.On report save', 'On report save') }}
+                                                {% else %}
+                                                    {{ translations.get('extension.heatmap.Manual', 'Manual') }}
+                                                {% endif %}
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="text-body-secondary d-flex justify-content-between mt-auto pt-1 border-top border-secondary-subtle">
+                                        <span>{{ translations.get('extension.heatmap.Frames', 'Frames') }}: {{ snap.frames_processed }} · {{ translations.get('extension.heatmap.Peak', 'Peak') }}: {{ '%.1f'|format(snap.peak_value) }}</span>
+                                        <button type="button"
+                                                class="btn btn-link btn-sm text-danger p-0 text-decoration-none"
+                                                data-heatmap-delete-snapshot="{{ snap.id }}">
+                                            {{ translations.get('extension.heatmap.Delete', 'Delete') }}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="col-12 text-center text-muted py-4" data-heatmap-snapshot-empty>
+                        {{ translations.get('extension.heatmap.No snapshots saved yet.', 'No snapshots saved yet.') }}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% with lightbox_modal_id='heatmapMediaModal', lightbox_title=translations.get('extension.heatmap.Heatmaps', 'Heatmaps'), lightbox_show_delete=true %}
+        {% include 'partials/media_lightbox.html' %}
+    {% endwith %}
+{% endblock %}
+
+{% block footer_assets %}
+    <script src="{{ url_for('static', filename='assets/js/media-lightbox.js') }}"></script>
+{% endblock %}

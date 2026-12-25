@@ -33,6 +33,7 @@
     "Regular expression applied to the full normalized plate on this camera. Leave empty to use the extension-wide pattern.": "Регулярное выражение, применяемое ко всему нормализованному номеру на этой камере. Оставьте пустым, чтобы использовать общий шаблон расширения.",
     "Lock plate field": "Заблокировать поле номера",
     "Unlock plate field": "Разблокировать поле номера",
+    "Show more recent plates": "Показать ещё недавние номера",
     "Enable extension for this camera": "Включить расширение для этой камеры",
     "Performance": "Производительность",
     "Worker scaling mode": "Режим масштабирования воркеров",

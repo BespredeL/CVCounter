@@ -148,6 +148,7 @@ class ExtensionManager:
             "frame_delivery",
             "workers",
             "active_workers",
+            "pages",
             "enabled",
             "status",
             "error",
@@ -261,6 +262,28 @@ class ExtensionManager:
             List of component descriptors in extension ID order.
         """
         return list(self.ui_components().get(str(slot_name), []))
+
+    def ui_pages(self) -> list[dict[str, str]]:
+        """Return standalone pages declared by enabled extensions."""
+        pages: list[dict[str, str]] = []
+        for extension_id, descriptor in sorted(self._extensions.items()):
+            if not self.is_enabled(extension_id):
+                continue
+            manifest = descriptor.manifest
+            for page in getattr(manifest, "ui_pages", ()):
+                rel_path = str(page.get("path") or "/")
+                if not rel_path.startswith("/"):
+                    rel_path = f"/{rel_path}"
+                pages.append({
+                    "extension_id": extension_id,
+                    "extension_name": manifest.name,
+                    "id": page["id"],
+                    "title": page["title"],
+                    "hint": page.get("hint", ""),
+                    "path": rel_path,
+                    "url": f"/extensions/{extension_id}{rel_path}",
+                })
+        return pages
 
     def set_db_manager(self, db_manager: Any) -> None:
         """Attach the main application DatabaseManager for extension-owned tables."""
@@ -934,6 +957,16 @@ class ExtensionManager:
                 "active_workers": len(self._supervisor.worker_keys(extension_id)),
                 "events": {key: list(value) for key, value in manifest.events.items()},
                 "ui_live_events": bool(getattr(manifest, "ui_live_events", False)),
+                "pages": [
+                    {
+                        "id": page["id"],
+                        "title": page["title"],
+                        "hint": page.get("hint", ""),
+                        "path": page["path"],
+                        "url": f"/extensions/{extension_id}{page['path']}",
+                    }
+                    for page in getattr(manifest, "ui_pages", ())
+                ],
                 "dependencies": inspect_dependencies(descriptor),
                 "enabled": self.is_enabled(extension_id),
                 "status": status,

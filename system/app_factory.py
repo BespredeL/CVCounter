@@ -395,6 +395,7 @@ def register_template_helpers(app: Flask, context: dict):
             translations=load_translations(lang or 'ru', extension_dirs=context['extension_manager'].translation_dirs()),
             extension_assets=context['extension_manager'].frontend_assets() if context.get('extension_manager') else [],
             extension_ui_components=context['extension_manager'].ui_components() if context.get('extension_manager') else {},
+            extension_ui_pages=context['extension_manager'].ui_pages() if context.get('extension_manager') else [],
             extension_is_enabled_for_camera=(
                 context['extension_manager'].is_enabled_for_camera
                 if context.get('extension_manager')

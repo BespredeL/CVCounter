@@ -16,27 +16,114 @@
 
     if (!location || fields.length === 0) return;
 
-    const MAX_RECENT = 3;
+    const MAX_VISIBLE_RECENT = 3;
+    const MAX_EXTRA_RECENT = 10;
+    const MAX_RECENT = MAX_VISIBLE_RECENT + MAX_EXTRA_RECENT;
+    const HOVER_CLOSE_DELAY_MS = 150;
     const previousValues = Object.create(null);
     const recentValues = Object.create(null);
+    const dropdownState = Object.create(null);
+
+    const STORAGE_PREFIX = "license_plate.recent.";
 
     const lockGroup = (field) => field.closest(".license-plate-field");
     const lockButton = (field) => lockGroup(field)?.querySelector("[data-license-plate-lock]");
     const recentContainer = (field) => lockGroup(field)?.parentElement?.querySelector("[data-license-plate-recent]");
     const isLocked = (field) => field.dataset.extensionLocked === "true";
+    const storageKey = (field) => `${STORAGE_PREFIX}${location}.${field.dataset.extensionField}`;
+
+    const loadRecent = (field) => {
+        try {
+            const raw = window.localStorage.getItem(storageKey(field));
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) return [];
+            const unique = [];
+            for (const item of parsed) {
+                const plate = typeof item === "string" ? item : String(item ?? "");
+                if (!plate || unique.includes(plate)) continue;
+                unique.push(plate);
+                if (unique.length >= MAX_RECENT) break;
+            }
+            return unique;
+        } catch (err) {
+            return [];
+        }
+    };
+
+    const saveRecent = (field, list) => {
+        try {
+            if (!list || list.length === 0) {
+                window.localStorage.removeItem(storageKey(field));
+            } else {
+                window.localStorage.setItem(storageKey(field), JSON.stringify(list));
+            }
+        } catch (err) {
+            // Ignore storage quota or privacy-mode errors.
+        }
+    };
+
+    const getDropdownState = (field) => {
+        const key = field.dataset.extensionField;
+        return dropdownState[key] || (dropdownState[key] = {
+            open: false,
+            pinned: false,
+            closeTimer: null,
+        });
+    };
+
+    const clearCloseTimer = (state) => {
+        if (state.closeTimer) {
+            clearTimeout(state.closeTimer);
+            state.closeTimer = null;
+        }
+    };
+
+    const setDropdownOpen = (field, open, {pinned = undefined} = {}) => {
+        const state = getDropdownState(field);
+        clearCloseTimer(state);
+        state.open = open;
+        if (pinned !== undefined) {
+            state.pinned = pinned;
+        } else if (!open) {
+            state.pinned = false;
+        }
+
+        const container = recentContainer(field);
+        if (!container) return;
+        const button = container.querySelector(".license-plate-recent__more-btn");
+        const menu = container.querySelector(".license-plate-recent__menu");
+        if (button) {
+            button.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+        if (menu) {
+            menu.hidden = !open;
+        }
+    };
 
     const syncRecentActive = (field) => {
         const container = recentContainer(field);
         if (!container) return;
         const value = String(field.value || "");
+        let activeInMenu = false;
         container.querySelectorAll(".license-plate-recent__item").forEach((item) => {
-            item.classList.toggle("active", item.dataset.plate === value);
+            const isActive = item.dataset.plate === value;
+            item.classList.toggle("active", isActive);
+            if (isActive && item.closest(".license-plate-recent__menu")) {
+                activeInMenu = true;
+            }
         });
+        const moreBtn = container.querySelector(".license-plate-recent__more-btn");
+        if (moreBtn) {
+            moreBtn.classList.toggle("active", activeInMenu);
+        }
     };
 
     const clearRecent = (field) => {
         const key = field.dataset.extensionField;
         delete recentValues[key];
+        saveRecent(field, []);
+        setDropdownOpen(field, false, {pinned: false});
         const container = recentContainer(field);
         if (container) {
             container.replaceChildren();
@@ -49,14 +136,22 @@
         if (!container) return;
 
         const values = recentValues[field.dataset.extensionField] || [];
+        const state = getDropdownState(field);
+        const keepOpen = state.open && values.length > MAX_VISIBLE_RECENT;
+        clearCloseTimer(state);
         container.replaceChildren();
         if (values.length === 0) {
+            state.open = false;
+            state.pinned = false;
             container.hidden = true;
             return;
         }
 
         container.hidden = false;
-        values.forEach((plate) => {
+        const visibleValues = values.slice(0, MAX_VISIBLE_RECENT);
+        const extraValues = values.slice(MAX_VISIBLE_RECENT);
+
+        visibleValues.forEach((plate) => {
             const item = document.createElement("button");
             item.type = "button";
             item.className = "btn btn-sm btn-outline-secondary license-plate-recent__item";
@@ -65,6 +160,98 @@
             item.addEventListener("click", () => selectRecentPlate(field, plate));
             container.append(item);
         });
+
+        if (extraValues.length > 0) {
+            const moreWrapper = document.createElement("div");
+            moreWrapper.className = "license-plate-recent__more";
+
+            const moreLabel = container.dataset.labelMore || "Show more recent plates";
+            const moreButton = document.createElement("button");
+            moreButton.type = "button";
+            moreButton.className = "btn btn-sm btn-outline-secondary license-plate-recent__more-btn";
+            moreButton.setAttribute("aria-haspopup", "menu");
+            moreButton.setAttribute("aria-expanded", keepOpen ? "true" : "false");
+            moreButton.setAttribute("aria-label", `${moreLabel} (${extraValues.length})`);
+            moreButton.title = `${moreLabel} (${extraValues.length})`;
+
+            const countSpan = document.createElement("span");
+            countSpan.textContent = `+${extraValues.length}`;
+            moreButton.append(countSpan);
+
+            const chevronSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            chevronSvg.setAttribute("class", "license-plate-recent__chevron");
+            chevronSvg.setAttribute("width", "10");
+            chevronSvg.setAttribute("height", "10");
+            chevronSvg.setAttribute("viewBox", "0 0 16 16");
+            chevronSvg.setAttribute("fill", "currentColor");
+            chevronSvg.setAttribute("aria-hidden", "true");
+            const chevronPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            chevronPath.setAttribute("fill-rule", "evenodd");
+            chevronPath.setAttribute("d", "M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708");
+            chevronSvg.append(chevronPath);
+            moreButton.append(chevronSvg);
+
+            const menu = document.createElement("div");
+            menu.className = "license-plate-recent__menu";
+            menu.setAttribute("role", "menu");
+            menu.hidden = !keepOpen;
+
+            extraValues.forEach((plate) => {
+                const item = document.createElement("button");
+                item.type = "button";
+                item.className = "license-plate-recent__item license-plate-recent__menu-item";
+                item.setAttribute("role", "menuitem");
+                item.dataset.plate = plate;
+                item.textContent = plate;
+                item.addEventListener("click", () => {
+                    selectRecentPlate(field, plate);
+                    setDropdownOpen(field, false, {pinned: false});
+                });
+                menu.append(item);
+            });
+
+            moreButton.addEventListener("click", (event) => {
+                event.stopPropagation();
+                if (state.open && state.pinned) {
+                    setDropdownOpen(field, false, {pinned: false});
+                } else {
+                    setDropdownOpen(field, true, {pinned: true});
+                }
+            });
+
+            moreWrapper.addEventListener("mouseenter", () => {
+                clearCloseTimer(state);
+                if (!state.open) {
+                    setDropdownOpen(field, true);
+                }
+            });
+
+            moreWrapper.addEventListener("mouseleave", () => {
+                if (state.pinned) return;
+                clearCloseTimer(state);
+                state.closeTimer = setTimeout(() => {
+                    state.closeTimer = null;
+                    if (!state.pinned) {
+                        setDropdownOpen(field, false);
+                    }
+                }, HOVER_CLOSE_DELAY_MS);
+            });
+
+            moreWrapper.addEventListener("keydown", (event) => {
+                if (event.key === "Escape" && state.open) {
+                    event.stopPropagation();
+                    setDropdownOpen(field, false, {pinned: false});
+                    moreButton.focus();
+                }
+            });
+
+            moreWrapper.append(moreButton, menu);
+            container.append(moreWrapper);
+        } else {
+            state.open = false;
+            state.pinned = false;
+        }
+
         syncRecentActive(field);
     };
 
@@ -83,6 +270,7 @@
         if (list.length > MAX_RECENT) {
             list.length = MAX_RECENT;
         }
+        saveRecent(field, list);
         renderRecent(field);
     };
 
@@ -166,6 +354,12 @@
 
         updateLockUI(field);
 
+        const stored = loadRecent(field);
+        if (stored.length > 0) {
+            recentValues[field.dataset.extensionField] = stored;
+            renderRecent(field);
+        }
+
         field.addEventListener("input", () => {
             if (field.dataset.extensionAutofilling === "true") return;
             if (String(field.value || "") === "") {
@@ -217,6 +411,18 @@
             setFieldValue(field, value, {autofilled: true, lock: true});
         });
     };
+
+    document.addEventListener("click", (event) => {
+        fields.forEach((field) => {
+            const state = getDropdownState(field);
+            if (!state.open) return;
+            const container = recentContainer(field);
+            const moreWrapper = container?.querySelector(".license-plate-recent__more");
+            if (moreWrapper && !moreWrapper.contains(event.target)) {
+                setDropdownOpen(field, false, {pinned: false});
+            }
+        });
+    });
 
     document.addEventListener("counter:saved", () => {
         fields.forEach((field) => {

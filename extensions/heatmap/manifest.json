@@ -1,0 +1,326 @@
+{
+    "id": "heatmap",
+    "name": "Heatmaps",
+    "version": "0.1.0",
+    "entrypoint": "extensions.heatmap.extension:HeatmapExtension",
+    "execution": "process",
+    "frame_delivery": "latest",
+    "workers": "single",
+    "description": "Accumulates motion activity heatmaps per camera with live overlays, colormaps, decay and report-linked snapshots.",
+    "author": "Aleksandr Kireev",
+    "contributes": {
+        "capabilities": [
+            "frame_consumer",
+            "storage",
+            "events:subscribe"
+        ],
+        "models": "extensions.heatmap.models:register_models",
+        "event_handlers": "extensions.heatmap.handlers:register_event_handlers",
+        "settings": {
+            "tabs": [
+                {
+                    "id": "heatmap",
+                    "title": "Heatmaps",
+                    "description": "Motion activity heatmap accumulation, decay, visual style and snapshot settings."
+                }
+            ],
+            "fields": [
+                {
+                    "key": "colormap",
+                    "label": "Colormap",
+                    "type": "select",
+                    "scope": "extension",
+                    "tab": "heatmap",
+                    "group": "Appearance",
+                    "default": "inferno",
+                    "options": [
+                        "inferno",
+                        "turbo",
+                        "jet",
+                        "hot",
+                        "plasma",
+                        "viridis",
+                        "magma"
+                    ],
+                    "help": "Color palette used to render activity density."
+                },
+                {
+                    "key": "overlay_alpha",
+                    "label": "Overlay opacity",
+                    "type": "number",
+                    "scope": "extension",
+                    "tab": "heatmap",
+                    "group": "Appearance",
+                    "default": 0.65,
+                    "min": 0.1,
+                    "max": 1.0,
+                    "step": 0.05,
+                    "help": "Opacity of the heatmap when blended over the reference camera frame."
+                },
+                {
+                    "key": "blur_sigma",
+                    "label": "Smoothing sigma",
+                    "type": "number",
+                    "scope": "extension",
+                    "tab": "heatmap",
+                    "group": "Appearance",
+                    "default": 3.0,
+                    "min": 0.0,
+                    "max": 15.0,
+                    "step": 0.5,
+                    "help": "Gaussian blur applied when rendering the heatmap image. Higher values produce smoother zones."
+                },
+                {
+                    "key": "grid_width",
+                    "label": "Grid width (px)",
+                    "type": "integer",
+                    "scope": "extension",
+                    "tab": "heatmap",
+                    "group": "Accumulation",
+                    "default": 160,
+                    "min": 40,
+                    "max": 640,
+                    "help": "Internal heatmap accumulator resolution width. Lower values use less CPU and memory."
+                },
+                {
+                    "key": "grid_height",
+                    "label": "Grid height (px)",
+                    "type": "integer",
+                    "scope": "extension",
+                    "tab": "heatmap",
+                    "group": "Accumulation",
+                    "default": 90,
+                    "min": 30,
+                    "max": 360,
+                    "help": "Internal heatmap accumulator resolution height."
+                },
+                {
+                    "key": "motion_threshold",
+                    "label": "Motion threshold",
+                    "type": "integer",
+                    "scope": "extension",
+                    "tab": "heatmap",
+                    "group": "Accumulation",
+                    "default": 25,
+                    "min": 5,
+                    "max": 100,
+                    "help": "Sensitivity threshold for foreground motion detection (lower = more sensitive)."
+                },
+                {
+                    "key": "decay_per_minute",
+                    "label": "Decay per minute",
+                    "type": "number",
+                    "scope": "extension",
+                    "tab": "heatmap",
+                    "group": "Accumulation",
+                    "default": 0.0,
+                    "min": 0.0,
+                    "max": 0.99,
+                    "step": 0.01,
+                    "help": "0 = cumulative heatmap until reset. Values like 0.1–0.5 fade older activity over time."
+                },
+                {
+                    "key": "process_fps",
+                    "label": "Maximum processing FPS",
+                    "type": "number",
+                    "scope": "extension",
+                    "tab": "heatmap",
+                    "group": "Performance",
+                    "default": 2,
+                    "min": 0.5,
+                    "max": 15,
+                    "step": 0.5,
+                    "help": "Maximum source frames sampled per second per camera."
+                },
+                {
+                    "key": "persist_interval_sec",
+                    "label": "Disk save interval (sec.)",
+                    "type": "integer",
+                    "scope": "extension",
+                    "tab": "heatmap",
+                    "group": "Performance",
+                    "default": 15,
+                    "min": 5,
+                    "max": 300,
+                    "help": "How often live heatmap data and reference frames are flushed to disk."
+                },
+                {
+                    "key": "save_on_counter_saved",
+                    "label": "Save snapshot on report save",
+                    "type": "checkbox",
+                    "scope": "extension",
+                    "tab": "heatmap",
+                    "group": "Snapshots",
+                    "default": true,
+                    "help": "Automatically save a heatmap snapshot linked to the report whenever a batch is saved."
+                },
+                {
+                    "key": "auto_reset_on_save",
+                    "label": "Reset heatmap after report save",
+                    "type": "checkbox",
+                    "scope": "extension",
+                    "tab": "heatmap",
+                    "group": "Snapshots",
+                    "default": false,
+                    "help": "Clear the live heatmap accumulator after saving a report snapshot."
+                },
+                {
+                    "key": "snapshot_interval_sec",
+                    "label": "Periodic snapshot interval (sec.)",
+                    "type": "integer",
+                    "scope": "extension",
+                    "tab": "heatmap",
+                    "group": "Snapshots",
+                    "default": 0,
+                    "min": 0,
+                    "max": 86400,
+                    "help": "0 = disabled. Saves an unlinked snapshot automatically at this interval."
+                },
+                {
+                    "key": "enabled",
+                    "label": "Build heatmap on this camera",
+                    "type": "checkbox",
+                    "scope": "camera_default",
+                    "tab": "camera_default",
+                    "default": false
+                },
+                {
+                    "key": "zone",
+                    "label": "Active zone (ROI)",
+                    "type": "zone",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "group": "Accumulation",
+                    "default": null,
+                    "help": "Optional polygon area where activity is accumulated. Leave empty to use the entire frame."
+                },
+                {
+                    "key": "colormap",
+                    "label": "Colormap",
+                    "type": "select",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "group": "Appearance",
+                    "default": "inferno",
+                    "options": [
+                        "inferno",
+                        "turbo",
+                        "jet",
+                        "hot",
+                        "plasma",
+                        "viridis",
+                        "magma"
+                    ]
+                },
+                {
+                    "key": "overlay_alpha",
+                    "label": "Overlay opacity",
+                    "type": "number",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "group": "Appearance",
+                    "default": 0.65,
+                    "min": 0.1,
+                    "max": 1.0,
+                    "step": 0.05
+                },
+                {
+                    "key": "motion_threshold",
+                    "label": "Motion threshold",
+                    "type": "integer",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "group": "Accumulation",
+                    "default": 25,
+                    "min": 5,
+                    "max": 100
+                },
+                {
+                    "key": "decay_per_minute",
+                    "label": "Decay per minute",
+                    "type": "number",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "group": "Accumulation",
+                    "default": 0.0,
+                    "min": 0.0,
+                    "max": 0.99,
+                    "step": 0.01
+                },
+                {
+                    "key": "process_fps",
+                    "label": "Maximum processing FPS",
+                    "type": "number",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "group": "Performance",
+                    "default": 2,
+                    "min": 0.5,
+                    "max": 15,
+                    "step": 0.5
+                },
+                {
+                    "key": "save_on_counter_saved",
+                    "label": "Save snapshot on report save",
+                    "type": "checkbox",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "group": "Snapshots",
+                    "default": true
+                },
+                {
+                    "key": "auto_reset_on_save",
+                    "label": "Reset heatmap after report save",
+                    "type": "checkbox",
+                    "scope": "camera",
+                    "tab": "camera",
+                    "group": "Snapshots",
+                    "default": false
+                }
+            ]
+        },
+        "ui": {
+            "live_events": true,
+            "pages": [
+                {
+                    "id": "viewer",
+                    "title": "Heatmaps",
+                    "hint": "Saved snapshots",
+                    "path": "/"
+                }
+            ],
+            "components": [
+                {
+                    "id": "heatmap_widget",
+                    "template": "components/heatmap_widget.html",
+                    "placement": "counter.sidebar.after_fields"
+                }
+            ]
+        },
+        "events": {
+            "publishes": [
+                "extension.heatmap.ready",
+                "extension.heatmap.updated",
+                "extension.heatmap.reset",
+                "extension.heatmap.snapshot_saved",
+                "extension.heatmap.snapshot_requested",
+                "extension.heatmap.processing_error"
+            ],
+            "subscribes": [
+                "counter.saved",
+                "counter.reset",
+                "counter.reset_current",
+                "settings.changed"
+            ]
+        },
+        "routes": "extensions.heatmap.routes:bp",
+        "assets": {
+            "css": [
+                "assets/css/heatmap.css"
+            ],
+            "js": [
+                "assets/js/heatmap.js"
+            ]
+        }
+    }
+}

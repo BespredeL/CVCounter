@@ -41,6 +41,7 @@
 .license-plate-recent {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: .25rem;
     margin-top: .35rem;
 }
@@ -60,4 +61,78 @@
     color: var(--bs-btn-active-color);
     background-color: var(--bs-btn-active-bg);
     border-color: var(--bs-btn-active-border-color);
+}
+
+.license-plate-recent__more {
+    position: relative;
+    display: inline-flex;
+}
+
+.license-plate-recent__more-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 4px !important;
+    font-size: 12px !important;
+    line-height: 1.5;
+}
+
+.license-plate-recent__more-btn.active,
+.license-plate-recent__more-btn[aria-expanded="true"] {
+    color: var(--bs-btn-active-color);
+    background-color: var(--bs-btn-active-bg);
+    border-color: var(--bs-btn-active-border-color);
+}
+
+.license-plate-recent__chevron {
+    transition: transform .15s ease-in-out;
+}
+
+.license-plate-recent__more-btn[aria-expanded="true"] .license-plate-recent__chevron {
+    transform: rotate(180deg);
+}
+
+.license-plate-recent__menu {
+    position: absolute;
+    top: calc(100% + 2px);
+    right: 0;
+    z-index: 1050;
+    display: flex;
+    flex-direction: column;
+    min-width: 7.5rem;
+    max-height: 18rem;
+    overflow-y: auto;
+    padding: .2rem;
+    background-color: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-sm, .25rem);
+    box-shadow: var(--bs-box-shadow, 0 .5rem 1rem rgba(0, 0, 0, .35));
+}
+
+.license-plate-recent__menu[hidden] {
+    display: none;
+}
+
+.license-plate-recent__menu-item {
+    display: block;
+    width: 100%;
+    padding: .2rem .45rem !important;
+    text-align: left;
+    color: var(--bs-body-color);
+    background-color: transparent;
+    border: 0;
+    border-radius: var(--bs-border-radius-sm, .2rem);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.license-plate-recent__menu-item:hover,
+.license-plate-recent__menu-item:focus-visible {
+    background-color: var(--bs-secondary-bg);
+    outline: none;
+}
+
+.license-plate-recent__menu-item.active {
+    color: var(--bs-btn-active-color);
+    background-color: var(--bs-btn-active-bg);
 }

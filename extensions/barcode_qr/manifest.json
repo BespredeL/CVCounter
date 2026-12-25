@@ -195,6 +195,14 @@
         },
         "ui": {
             "live_events": true,
+            "pages": [
+                {
+                    "id": "journal",
+                    "title": "Barcode & QR scan journal",
+                    "hint": "Barcode & QR scans",
+                    "path": "/"
+                }
+            ],
             "components": [
                 {
                     "id": "recent_scans",
