@@ -6,13 +6,45 @@
 [![Readme RU](https://img.shields.io/badge/README-RU-blue.svg)](https://github.com/BespredeL/CVCounter/blob/master/README_RU.md)
 [![GitHub license](https://img.shields.io/badge/license-AGPL--3.0-458a7b.svg)](https://github.com/BespredeL/CVCounter/blob/master/LICENSE)
 
-🧠 Production-ready computer vision system for real-time object detection, tracking, and counting.
+🧠 An open-source, self-hosted computer vision platform for real-time object detection, tracking, and counting.
 
-CVCounter is a flexible and high-performance web-based computer vision system designed for live video stream analysis.
-Delivered as a self-hosted Flask web application, it eliminates the need to install any client-side software on operator
-workstations.
+CVCounter transforms video streams into actionable data. It combines configurable counting zones, multiple detection
+architectures, hardware-accelerated inference, custom model training, datasets, extensions, and a REST API in one
+web-based platform.
+
+Designed for production environments, CVCounter can run on a local server and be accessed through a browser — without
+installing client software on operator workstations.
+
+### 🔗 Quick Links
+
+- 🌐 [Project Website](https://cvcounter.createdby.ru)
+- 📚 [Documentation](docs/README.md)
+- 💬 [Community Discussions](https://github.com/BespredeL/CVCounter/discussions)
+- 🐛 [Report a Bug](https://github.com/BespredeL/CVCounter/issues)
+- 💡 [Request a Feature](https://github.com/BespredeL/CVCounter/discussions/new)
+
+
+### 📑 Table of Contents
+
+- [Project Demo](#project-demo)
+- [Features](#features)
+- [Use Cases](#use-cases)
+- [How It Works](#how-it-works)
+- [Installation](#installation)
+- [Usage & Operating Modes](#usage-operating-modes)
+- [Datasets & Training](#datasets-training)
+- [Extensions](#extensions)
+- [Supported Architectures & Inference Backends](#supported-architectures-inference-backends)
+- [Configuration](#configuration)
+- [Screenshots](#screenshots)
+- [Author](#author)
+- [Useful Links](#useful-links)
+- [License](#license)
+- [Support](#support)
 
 ---
+
+<a id="project-demo"></a>
 
 ## 🎬 Project Demo
 
@@ -26,6 +58,8 @@ Take a look at CVCounter in action and explore its main features in this video.
 
 ---
 
+<a id="features"></a>
+
 ## ✨ Features
 
 - 🎯 **Detection & Tracking:** Robust object tracking and real-time counting across single or multiple customizable
@@ -36,9 +70,7 @@ Take a look at CVCounter in action and explore its main features in this video.
 - 📚 **Dataset Management:** In-browser frame capture (from stream, ZIP upload, recordings), bounding box/polygon
   annotation, YOLO + COCO export, training through pluggable training providers (Ultralytics YOLO, torchvision), and
   one-click deployment of trained weights.
-- 🧠 **Multi-Architecture Object Detection Platform:** Pluggable Detection Engine supporting **Ultralytics YOLO**, *
-  *Roboflow RF-DETR**, **Peterande D-FINE**, and **OpenMMLab RTMDet**, alongside generic ONNX Runtime. Read more: [
-  `docs/multi_architecture_guide.md`](docs/multi_architecture_guide.md).
+- 🧠 **Multi-Architecture Object Detection Platform:** Pluggable Detection Engine supporting **Ultralytics YOLO**, **Roboflow RF-DETR**, **Peterande D-FINE**, and **OpenMMLab RTMDet**, alongside generic ONNX Runtime. Read more: [`docs/multi_architecture_guide.md`](docs/multi_architecture_guide.md).
 - ⚡ **Multi-Backend Inference:** PyTorch CUDA, PyTorch CPU, ONNX Runtime (CPU/CUDA), and NVIDIA TensorRT FP16
   acceleration.
 - 🏋️ **Training Engine & Fine-tuning:** Independent background training subsystem with checkpoint management (
@@ -70,6 +102,8 @@ Take a look at CVCounter in action and explore its main features in this video.
 
 ---
 
+<a id="use-cases"></a>
+
 ## 🚀 Use Cases
 
 - 🏭 **Manufacturing & Logistics:** Counting products on conveyor belts, monitoring crates and pallets.
@@ -78,6 +112,8 @@ Take a look at CVCounter in action and explore its main features in this video.
 - 🛡️ **Security & Surveillance:** Perimeter crossing and restricted area monitoring.
 
 ---
+
+<a id="how-it-works"></a>
 
 ## 🧠 How It Works
 
@@ -99,6 +135,8 @@ flowchart LR
    from events (for example a recognized plate). Counting does not wait on the extension.
 
 ---
+
+<a id="installation"></a>
 
 ## 📦 Installation
 
@@ -198,6 +236,11 @@ OpenCV is included in Core and used for video ingestion and image processing.
    ```
    Open your browser at `http://localhost:8080` (default login/password: `admin` / `admin`).
 
+   > ⚠️ **Security**
+   >
+   > Change the default administrator password immediately after the first login.
+   > Never expose the application to an untrusted network with default credentials.
+
 ---
 
 ### Method 3: Docker Compose
@@ -216,6 +259,8 @@ docker compose -f docker-compose.core.yml up --build
 ```
 
 ---
+
+<a id="usage-operating-modes"></a>
 
 ## 🖥️ Usage & Operating Modes
 
@@ -244,6 +289,8 @@ The web interface is optimized for operators on desktop screens and tablets:
 
 ---
 
+<a id="datasets-training"></a>
+
 ## 📚 Datasets & Training
 
 The built-in dataset suite lets you train custom vision models tailored to your specific objects:
@@ -266,6 +313,8 @@ python train.py export --config my-dataset --export onnx
 ```
 
 ---
+
+<a id="extensions"></a>
 
 ## 🧩 Extensions
 
@@ -293,6 +342,8 @@ The CPU backend uses `fast-alpr[onnx]`. GPU inference needs a compatible ONNX Ru
 Development and operations guide: [`docs/extensions.md`](docs/extensions.md).
 
 ---
+
+<a id="supported-architectures-inference-backends"></a>
 
 ## 🧠 Supported Architectures & Inference Backends
 
@@ -323,6 +374,8 @@ format):
 | `recording`         | All              | Event-driven video recording (base path `storage/saved_recordings`, camera subfolder created automatically) |
 
 ---
+
+<a id="configuration"></a>
 
 ## ⚙️ Configuration
 
@@ -371,6 +424,8 @@ Sample configuration structure:
 
 ---
 
+<a id="screenshots"></a>
+
 ## 📸 Screenshots
 
 <p align="center">
@@ -405,6 +460,8 @@ Sample configuration structure:
 
 ---
 
+<a id="author"></a>
+
 ## 👨‍💻 Author
 
 **Aleksandr Kireev**
@@ -415,9 +472,11 @@ Sample configuration structure:
 
 ---
 
+<a id="useful-links"></a>
+
 ## 🔗 Useful Links
 
-- **Documentation home:** [Documentation index (EN)](docs/README.md) | [Русский](docs/README_ru.md)
+- **Documentation home:** [English](docs/README.md) | [Русский](docs/README_ru.md)
 - Project Website: [https://cvcounter.createdby.ru](https://cvcounter.createdby.ru)
 - Documentation (Wiki EN): [docs/wiki.md](docs/wiki.md)
 - Extensions: [docs/extensions.md](docs/extensions.md)
@@ -429,11 +488,15 @@ Sample configuration structure:
 
 ---
 
+<a id="license"></a>
+
 ## 📄 License
 
 This project is licensed under the open-source **[GNU AGPLv3](LICENSE)** license.
 
 ---
+
+<a id="support"></a>
 
 ## ⭐ Support
 

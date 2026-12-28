@@ -6,13 +6,42 @@
 [![Readme RU](https://img.shields.io/badge/README-RU-blue.svg)](https://github.com/BespredeL/CVCounter/blob/master/README_RU.md)
 [![GitHub license](https://img.shields.io/badge/license-AGPL--3.0-458a7b.svg)](https://github.com/BespredeL/CVCounter/blob/master/LICENSE)
 
-🧠 Готовая система компьютерного зрения для детекции, трекинга и подсчёта объектов в реальном времени.
+🧠 Открытая self-hosted платформа компьютерного зрения для обнаружения, отслеживания и подсчёта объектов в реальном времени.
 
-CVCounter — это гибкая и производительная веб-система компьютерного зрения для анализа видеопотоков. Решение
-разворачивается в виде локального веб-сервиса на Flask, что избавляет от необходимости устанавливать клиентское ПО на
-рабочие места операторов.
+CVCounter превращает видеопотоки в полезные данные. Платформа объединяет настраиваемые зоны подсчёта, различные архитектуры детекции, аппаратное ускорение, обучение собственных моделей, работу с датасетами, расширения и REST API.
+
+CVCounter можно развернуть на локальном сервере и использовать через браузер — без установки клиентского программного обеспечения на рабочие места операторов.
+
+### 🔗 Быстрые ссылки
+
+- 🌐 [Сайт проекта](https://cvcounter.createdby.ru)
+- 📚 [Документация](docs/README_ru.md)
+- 💬 [Обсуждения сообщества](https://github.com/BespredeL/CVCounter/discussions)
+- 🐛 [Сообщить об ошибке](https://github.com/BespredeL/CVCounter/issues)
+- 💡 [Предложить улучшение](https://github.com/BespredeL/CVCounter/discussions/new)
+
+
+### 📑 Содержание
+
+- [Демонстрация проекта](#demo)
+- [Возможности](#features)
+- [Применение](#use-cases)
+- [Как это работает](#how-it-works)
+- [Установка](#installation)
+- [Использование и режимы работы](#usage-operating-modes)
+- [Датасеты и обучение](#datasets-training)
+- [Расширения](#extensions)
+- [Поддерживаемые архитектуры и бэкенды детекции](#supported-architectures-inference-backends)
+- [Конфигурация](#configuration)
+- [Скриншоты](#screenshots)
+- [Автор](#author)
+- [Полезные ссылки](#useful-links)
+- [Лицензия](#license)
+- [Поддержка](#support)
 
 ---
+
+<a id="demo"></a>
 
 ## 🎬 Демонстрация проекта
 
@@ -26,6 +55,8 @@ CVCounter — это гибкая и производительная веб-с�
 
 ---
 
+<a id="features"></a>
+
 ## ✨ Возможности
 
 - 🎯 **Детекция и трекинг:** отслеживание объектов и подсчёт в реальном времени в одной или нескольких настраиваемых
@@ -36,8 +67,7 @@ CVCounter — это гибкая и производительная веб-с�
 - 📚 **Работа с датасетами:** импорт кадров (из потока, архивов ZIP, записей), разметка боксов и полигонов, выгрузка в
   YOLO и COCO, обучение через подключаемые training provider-ы (Ultralytics YOLO, torchvision) и применение обученных
   весов.
-- 🧠 **Мультиархитектурная платформа Object Detection:** независимый Detection Engine с поддержкой архитектур *
-  *Ultralytics YOLO**, **Roboflow RF-DETR**, **Peterande D-FINE** и **OpenMMLab RTMDet**, а также универсального ONNX
+- 🧠 **Мультиархитектурная платформа Object Detection:** независимый Detection Engine с поддержкой архитектур **Ultralytics YOLO**, **Roboflow RF-DETR**, **Peterande D-FINE** и **OpenMMLab RTMDet**, а также универсального ONNX
   Runtime. Подробнее: [`docs/multi_architecture_guide.md`](docs/multi_architecture_guide.md).
 - ⚡ **Аппаратные бэкенды инференса:** полноценная поддержка PyTorch CUDA, PyTorch CPU, ONNX Runtime (CPU/CUDA) и NVIDIA
   TensorRT FP16.
@@ -70,6 +100,8 @@ CVCounter — это гибкая и производительная веб-с�
 
 ---
 
+<a id="use-cases"></a>
+
 ## 🚀 Применение
 
 - 🏭 **Производство и склады:** подсчёт готовой продукции на конвейере, контроль тары и паллет.
@@ -78,6 +110,8 @@ CVCounter — это гибкая и производительная веб-с�
 - 🛡️ **Безопасность:** контроль пересечения периметра и запретных зон.
 
 ---
+
+<a id="how-it-works"></a>
 
 ## 🧠 Как это работает
 
@@ -99,6 +133,8 @@ flowchart LR
    счётчика по событиям (например, распознанный номер). Подсчёт не ждёт расширение.
 
 ---
+
+<a id="installation"></a>
 
 ## 📦 Установка
 
@@ -199,6 +235,10 @@ OpenCV входит в Core и используется для захвата в
    ```
    Сервер будет доступен по адресу: `http://localhost:8080` (по умолчанию логин/пароль: `admin` / `admin`).
 
+   > ⚠️ **Безопасность**
+   >
+   > Сразу после первого входа измените стандартный пароль администратора.
+   > Не открывайте доступ к приложению из недоверенных сетей со стандартными учётными данными.
 ---
 
 ### Вариант 3: Установка через Docker Compose
@@ -217,6 +257,8 @@ docker compose -f docker-compose.core.yml up --build
 ```
 
 ---
+
+<a id="usage-operating-modes"></a>
 
 ## 🖥️ Использование и режимы работы
 
@@ -245,6 +287,8 @@ docker compose -f docker-compose.core.yml up --build
 
 ---
 
+<a id="datasets-training"></a>
+
 ## 📚 Датасеты и обучение
 
 Встроенный модуль работы с датасетами позволяет обучать кастомные модели под ваши объекты:
@@ -268,6 +312,8 @@ python train.py export --config my-dataset --export onnx
 ```
 
 ---
+
+<a id="extensions"></a>
 
 ## 🧩 Расширения
 
@@ -294,6 +340,8 @@ CPU-backend использует `fast-alpr[onnx]`. Для GPU нужны сов
 Руководство по разработке и эксплуатации: [`docs/extensions_ru.md`](docs/extensions_ru.md).
 
 ---
+
+<a id="supported-architectures-inference-backends"></a>
 
 ## 🧠 Поддерживаемые архитектуры и бэкенды детекции
 
@@ -323,6 +371,8 @@ CPU-backend использует `fast-alpr[onnx]`. Для GPU нужны сов
 | `recording`         | Все              | Автозапись видео при детекции (базовый путь `storage/saved_recordings`, подпапка камеры создаётся автоматически) |
 
 ---
+
+<a id="configuration"></a>
 
 ## ⚙️ Конфигурация
 
@@ -371,6 +421,8 @@ CPU-backend использует `fast-alpr[onnx]`. Для GPU нужны сов
 
 ---
 
+<a id="screenshots"></a>
+
 ## 📸 Скриншоты
 
 <p align="center">
@@ -405,6 +457,8 @@ CPU-backend использует `fast-alpr[onnx]`. Для GPU нужны сов
 
 ---
 
+<a id="author"></a>
+
 ## 👨‍💻 Автор
 
 **Александр Киреев**
@@ -414,6 +468,8 @@ CPU-backend использует `fast-alpr[onnx]`. Для GPU нужны сов
 - GitHub: [@BespredeL](https://github.com/BespredeL)
 
 ---
+
+<a id="useful-links"></a>
 
 ## 🔗 Полезные ссылки
 
@@ -430,11 +486,15 @@ CPU-backend использует `fast-alpr[onnx]`. Для GPU нужны сов
 
 ---
 
+<a id="license"></a>
+
 ## 📄 Лицензия
 
 Проект распространяется под свободной лицензией **[GNU AGPLv3](LICENSE)**.
 
 ---
+
+<a id="support"></a>
 
 ## ⭐ Поддержка
 
